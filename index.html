@@ -41,7 +41,7 @@ kbd{font:600 11px Inter,sans-serif;background:var(--bg4);border:1px solid var(--
 #gate{position:fixed;inset:0;z-index:200;background:var(--bg1);overflow-y:auto;display:flex;justify-content:center;padding:clamp(20px,6vh,60px) 16px 40px}
 .gbox{width:min(420px,100%);margin:auto 0;display:flex;flex-direction:column;gap:12px}
 .gbox.wide{width:min(640px,100%)}
-.glogo{width:52px;height:52px;border-radius:14px;background:var(--acc);color:#fff;display:grid;place-items:center}
+.glogo{width:60px;height:60px;border-radius:18px;background:var(--acc);color:#fff;display:grid;place-items:center}
 .gbox h1{font-size:28px;font-weight:800;margin-top:6px}
 .gsub{color:var(--mute);margin:-6px 0 6px}
 .gbox label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:600;color:var(--mute)}
@@ -76,14 +76,14 @@ drop policy if exists "zap read" on public.docs;
 drop policy if exists "zap insert" on public.docs;
 drop policy if exists "zap update" on public.docs;
 drop policy if exists "zap delete" on public.docs;
-create policy "zap read" on public.docs for select to authenticated using (true);
+create policy "zap read" on public.docs for select to authenticated using (path not like 'dms/%' or position(auth.uid()::text in split_part(path, '/', 2)) > 0);
 create policy "zap insert" on public.docs for insert to authenticated
-  with check (path not like 'profiles/%' or path = 'profiles/' || auth.uid()::text);
+  with check ((path not like 'profiles/%' or path = 'profiles/' || auth.uid()::text) and (path not like 'dms/%' or position(auth.uid()::text in split_part(path, '/', 2)) > 0));
 create policy "zap update" on public.docs for update to authenticated
-  using (path not like 'profiles/%' or path = 'profiles/' || auth.uid()::text)
-  with check (path not like 'profiles/%' or path = 'profiles/' || auth.uid()::text);
+  using ((path not like 'profiles/%' or path = 'profiles/' || auth.uid()::text) and (path not like 'dms/%' or position(auth.uid()::text in split_part(path, '/', 2)) > 0))
+  with check ((path not like 'profiles/%' or path = 'profiles/' || auth.uid()::text) and (path not like 'dms/%' or position(auth.uid()::text in split_part(path, '/', 2)) > 0));
 create policy "zap delete" on public.docs for delete to authenticated
-  using (path not like 'profiles/%' or path = 'profiles/' || auth.uid()::text);
+  using ((path not like 'profiles/%' or path = 'profiles/' || auth.uid()::text) and (path not like 'dms/%' or position(auth.uid()::text in split_part(path, '/', 2)) > 0));
 do $$ begin
   alter publication supabase_realtime add table public.docs;
 exception when duplicate_object then null; end $$;
@@ -113,7 +113,7 @@ const $$=s=>document.querySelector(s);
 const escH=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const overlay=html=>{let o=$$('#gate');if(!o){o=document.createElement('div');o.id='gate';document.body.append(o)}o.innerHTML=html;return o};
 async function copyText(t,btn){try{await navigator.clipboard.writeText(t);if(btn){const l=btn.textContent;btn.textContent='Copied';setTimeout(()=>btn.textContent=l,1500)}}catch{const ta=document.createElement('textarea');ta.value=t;document.body.append(ta);ta.select();document.execCommand('copy');ta.remove()}}
-const LOGO='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg>';
+const LOGO='<svg viewBox="0 0 100 100" width="44" height="44" aria-hidden="true"><path d="M50 27q-1.5-6 1-11" fill="none" stroke="#5cc06e" stroke-width="3" stroke-linecap="round"/><path d="M49.5 21c-6 0-10-4-11-9 6 0 10 4 11 9z" fill="#7fd18c"/><path d="M60 1 49 15h7l-4 11 13-15h-7l5-10z" fill="#ffd23f" stroke="#e8a33a" stroke-width="1" stroke-linejoin="round"/><path d="M28 26h44c9 0 16 7 16 16v20c0 9-7 16-16 16H48l-15 12c-2 1-4 0-4-2v-10c-8-1-15-8-15-16V42c0-9 7-16 14-16z" fill="#fff"/><ellipse cx="38" cy="51" rx="6.5" ry="8" fill="#1d1e21"/><ellipse cx="62" cy="51" rx="6.5" ry="8" fill="#1d1e21"/><circle cx="40" cy="48" r="2.2" fill="#fff"/><circle cx="64" cy="48" r="2.2" fill="#fff"/><path d="M43 64q7 6 14 0" fill="none" stroke="#1d1e21" stroke-width="3.2" stroke-linecap="round"/></svg>';
 
 /* ---------- setup wizard (no config yet) ---------- */
 function wizard(){
@@ -409,7 +409,8 @@ window.ZAP_BOOT=async()=>{
 <nav id="nav" aria-label="Servers and channels">
  <div id="rail"></div>
  <div id="side">
-  <div id="sidehead"><div style="flex:1;overflow:hidden"><span id="sidetitle">Zap</span><span id="sidedesc"></span></div><button class="ibtn" id="srvset" data-tip="Server settings" hidden data-ic="gear" data-s="18"></button></div>
+  <div id="sidehead"><div style="flex:1;overflow:hidden"><span id="sidetitle">Zap</span><span id="sidedesc"></span></div><button class="ibtn" id="srvset" data-tip="Server menu" hidden data-ic="chev" data-s="18"></button></div>
+  <div id="smenu" class="smenu"></div>
   <button class="find" id="find"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Find a conversation</span><kbd style="white-space:nowrap">Ctrl K</kbd></button>
   <div id="list"></div>
   <div id="mebar"><button class="mecard" id="mecard"><span id="meav" class="av" style="width:34px;height:34px;background:#7b7489">?</span><span class="n"><b id="mename">Loading…</b><small id="mestat">Connecting</small></span></button><button class="ibtn" data-editme data-tip="Customize profile" data-ic="palette" data-s="19"></button><button class="ibtn" data-shop data-tip="Shop" data-ic="bag" data-s="19"></button></div>
@@ -821,6 +822,47 @@ button.rchip:not([disabled]):hover{transform:translateY(-1px)}
 .tplst{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;color:var(--mute);font-size:13px}.tplst b{color:var(--ink)}
 .ibar{height:6px;border-radius:3px;background:var(--bg0);margin-top:10px;overflow:hidden}.ibar i{display:block;height:100%;background:var(--acc);transition:width .2s}
 .tplprev{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.tplprev span{background:var(--bg0);padding:3px 8px;border-radius:4px;font-size:13px}
+
+.badge{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#e5484d;color:#fff;font:700 11px Inter,sans-serif;font-style:normal;margin-left:auto}
+.it .st{display:block;color:var(--mute);font-size:12px;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it>span:not(.av):not(.h){min-width:0;flex:1}
+.homev.fr{max-width:none;padding-top:0}
+.ftabs{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line2);position:sticky;top:0;background:var(--bg2);z-index:3}
+.ftabs b{display:flex;align-items:center;gap:8px;margin-right:10px;font-weight:700}
+.ftabs button{padding:4px 10px;border-radius:4px;color:var(--mute);font-weight:600;display:flex;align-items:center;gap:6px;min-height:30px}
+.ftabs button:hover,.ftabs button.cur{background:var(--bg4);color:var(--ink)}
+.ftabs .addb{background:var(--on);color:#fff}.ftabs .addb:hover{background:var(--on);color:#fff;filter:brightness(1.1)}.ftabs .addb.cur{background:transparent;color:var(--on)}
+.qa2{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 4px}
+.qa2 button{display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:var(--bg3);font-size:13px;font-weight:600;color:var(--mute)}
+.qa2 button:hover{background:var(--bg4);color:var(--ink)}
+.flab{font-size:12px;font-weight:600;color:var(--faint);margin:18px 0 6px}
+.frow{display:flex;align-items:center;gap:12px;padding:10px 8px;border-top:1px solid var(--line);border-radius:6px}
+.frow:hover{background:var(--bg3)}
+.frow .pn{flex:1;min-width:0}.frow .pn>button{text-align:start;display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+.frow .un{color:var(--faint);font-size:13px}
+.frow small{display:block;color:var(--mute);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.facts{display:flex;gap:6px}.facts .ibtn{background:var(--bg3);border-radius:50%}.facts .ok:hover{color:var(--on)}.facts .no:hover{color:#ff6b6b}
+.addf h2{font-size:18px;margin-top:18px}
+.afrow{display:flex;align-items:center;gap:8px;background:var(--bg0);border-radius:8px;padding:6px 6px 6px 14px;margin-top:12px;border:1px solid var(--line2)}
+.afrow:focus-within{border-color:var(--acc2)}
+.afrow span{color:var(--faint);font-weight:700}
+.afrow input{flex:1;border:0;background:none;outline:none;font-size:16px;min-width:0;color:var(--ink)}
+#afres .note{margin-top:8px}
+.myun{margin-top:18px;color:var(--mute);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.fempty{text-align:center;padding:40px 10px;color:var(--mute)}.fempty svg{margin:0 auto 10px;display:block;background:var(--acc);border-radius:26px;padding:12px}
+.invbox{display:flex;gap:8px;margin-top:14px}.invbox input{flex:1}
+.jcard{display:flex;gap:14px;align-items:center;margin-top:14px;padding:14px;background:var(--bg3);border-radius:8px}
+.jcard b{display:block;font:800 18px Figtree,sans-serif}.jcard small{display:block;color:var(--mute);font-size:12px}
+#side{position:relative}
+.smenu{display:none;position:absolute;left:8px;right:8px;top:60px;z-index:20;background:var(--bg0);border:1px solid var(--line2);border-radius:6px;padding:6px;box-shadow:0 8px 24px #0006}
+.smenu.open{display:block;animation:pop .15s ease}
+.smenu button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border-radius:4px;color:var(--mute);font-weight:600;font-size:14px}
+.smenu button:hover{background:var(--acc2);color:#fff}.smenu .dang{color:#ff6b6b}.smenu .dang:hover{background:#d83c3e;color:#fff}
+.dmside{padding:8px}.dmside .card{position:relative;top:auto;margin:0}.dmside .pa{display:flex;gap:8px;flex-wrap:wrap;padding:10px 0}
+.ndl{margin-top:10px;display:grid;gap:2px;max-height:50vh;overflow-y:auto}
+.ndl .pn small{display:block;color:var(--mute);font-size:12px}
+.unrow{display:flex;align-items:center;gap:6px}.unrow span{color:var(--faint);font-weight:700}
+.srv.home svg{width:34px;height:34px}
 /* calmer, flatter base */
 h1,h2,h3{letter-spacing:-.01em}
 .srv:hover{transform:none;box-shadow:none}
@@ -869,7 +911,7 @@ h1,h2,h3{letter-spacing:-.01em}
 .ri{vertical-align:-4px;margin-left:6px}
 .who .ri{width:20px;height:20px}
 /* home */
-.homev{padding:28px clamp(16px,3vw,32px) 40px;max-width:1100px;animation:fade .25s ease}
+.homev{padding:28px clamp(16px,3vw,32px) 40px;max-width:1100px}
 .homev h1{font-size:clamp(24px,4vw,30px);font-weight:800}
 .homev>p{color:var(--mute);margin:4px 0 20px}
 .qa{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:8px}
@@ -1116,7 +1158,7 @@ function rolesSec(c,s){
  f.onsubmit=e=>{e.preventDefault();busy(f,async()=>{const nd=readRole(f,d);const up=await maybeUpload(f,'#rimg');if(up){nd.iconImg=up;nd.icon=null}else if(nd.icon)nd.iconImg=null;else if(f.rmimg?.checked)nd.iconImg=null;await db.doc(`servers/${s.id}/roles/${r.id}`).set(nd);SET.dirty=false;toast('Role saved');renderSettings()})};
 }
 function memSec(c,s){
- const ids=Object.keys(S.profiles).sort((a,b)=>name(a).localeCompare(name(b)));
+ const ids=srvMembers(s.id).sort((a,b)=>name(a).localeCompare(name(b)));
  c.innerHTML=`<h2 class="sh">Members</h2><p class="note">${S.roles.length?'Tap a role to give it to someone or take it away.':'There are no roles yet.'}</p>${S.roles.length?'':`<button class="btn sm" data-sec="roles" style="margin-top:12px">${ic('shield',16)} Create a role</button>`}<input id="mq" placeholder="Search members" aria-label="Search members" style="margin-top:14px"><div class="mlist">${ids.map(u=>`<div class="mrow" data-n="${esc(name(u).toLowerCase())}">${avHTML(u,38)}<div class="mi"><div class="mnm">${sName(u)}${curServer()?.data.owner===u?`<span class="own" data-tip="Server owner">${ic('crown',13)}</span>`:''}</div><div class="rchips">${S.roles.map(r=>`<button class="rchip${(S.members[u]?.roles||[]).includes(r.id)?' on':''}" data-togrole="${esc(r.id)}" data-ru="${esc(u)}" style="${rcs(r.data)}"><i></i>${roleIcon(r.data,13)}<span>${esc(r.data.name)}</span></button>`).join('')}</div></div></div>`).join('')}</div>`;
  const q=$('#mq');q.oninput=()=>{const v=q.value.toLowerCase();c.querySelectorAll('.mrow').forEach(x=>x.hidden=!x.dataset.n.includes(v))};
 }
@@ -1185,7 +1227,7 @@ async function runImport(t,onStep){
 function createChooser(){
  if(!me||!canWrite){toast('Sign in with Contributor access to create servers.');return}
  const mb=$('#mbox');mb.className='';
- mb.innerHTML=`<div class="mh"><h3>Create a server</h3><button class="ibtn" data-cancel aria-label="Close">${ic('x',20)}</button></div><p class="note">Start fresh, or bring the layout of a Discord server over.</p><div class="choose"><button data-scratch><span class="qi">${ic('plus',22)}</span><span><b>Start from scratch</b><small>Pick a name and a look</small></span></button><button data-import><span class="qi">${ic('download',22)}</span><span><b>Import from Discord</b><small>Copies categories, channels and roles from a server template</small></span></button></div>`;
+ mb.innerHTML=`<div class="mh"><h3>Create a server</h3><button class="ibtn" data-cancel aria-label="Close">${ic('x',20)}</button></div><p class="note">Start fresh, or bring the layout of a Discord server over.</p><div class="choose"><button data-scratch><span class="qi">${ic('plus',22)}</span><span><b>Start from scratch</b><small>Pick a name and a look</small></span></button><button data-import><span class="qi">${ic('download',22)}</span><span><b>Import from Discord</b><small>Copies categories, channels and roles from a server template</small></span></button><button data-join><span class="qi">${ic('users',22)}</span><span><b>Join a server</b><small>Use an invite link or code from a friend</small></span></button></div>`;
  $('#modal').classList.add('open');
 }
 function importModal(){
@@ -1206,10 +1248,77 @@ function importModal(){
   try{const sid=await runImport(t,show);toast(`${t.name} imported`);closeModal();openServer(sid)}catch(e){busyImp=false;f.tpl.disabled=false;fail(e)}
  });
 }
+
+/* ---- social: membership, invites, friends, DMs ---- */
+const MARK='<svg viewBox="0 0 100 100" width="30" height="30" aria-hidden="true"><path d="M50 27q-1.5-6 1-11" fill="none" stroke="#5cc06e" stroke-width="3" stroke-linecap="round"/><path d="M49.5 21c-6 0-10-4-11-9 6 0 10 4 11 9z" fill="#7fd18c"/><path d="M60 1 49 15h7l-4 11 13-15h-7l5-10z" fill="#ffd23f" stroke="#e8a33a" stroke-width="1" stroke-linejoin="round"/><path d="M28 26h44c9 0 16 7 16 16v20c0 9-7 16-16 16H48l-15 12c-2 1-4 0-4-2v-10c-8-1-15-8-15-16V42c0-9 7-16 14-16z" fill="#fff"/><ellipse cx="38" cy="51" rx="6.5" ry="8" fill="#1d1e21"/><ellipse cx="62" cy="51" rx="6.5" ry="8" fill="#1d1e21"/><circle cx="40" cy="48" r="2.2" fill="#fff"/><circle cx="64" cy="48" r="2.2" fill="#fff"/><path d="M43 64q7 6 14 0" fill="none" stroke="#1d1e21" stroke-width="3.2" stroke-linecap="round"/></svg>';
+const mySids=()=>new Set([...((S.profiles[me]?.servers)||[]),...S.allServers.filter(s=>s.data.owner===me).map(s=>s.id)]);
+function syncServers(){const m=mySids();S.servers=S.allServers.filter(s=>m.has(s.id))}
+function srvMembers(sid){const s=S.allServers.find(x=>x.id===sid);return Object.keys(S.profiles).filter(u=>(S.profiles[u].servers||[]).includes(sid)||s?.data.owner===u)}
+async function saveMe(p){S.profiles[me]=p;syncServers();await db.doc('profiles/'+me).set(p)}
+async function joinServer(sid){
+ if(!me)return;const p={...(S.profiles[me]||{})};p.servers=[...new Set([...(p.servers||[]),sid])];
+ try{await saveMe(p);const m=db.doc(`servers/${sid}/members/${me}`);const x=await m.get();if(!x.exists)await m.set({roles:[]});closeModal();renderRail();openServer(sid);toast('Welcome to '+(S.allServers.find(s=>s.id===sid)?.data.name||'the server'))}catch(e){fail(e)}
+}
+async function leaveServer(sid){
+ const p={...(S.profiles[me]||{})};p.servers=(p.servers||[]).filter(x=>x!==sid);
+ try{await saveMe(p);await db.doc(`servers/${sid}/members/${me}`).delete().catch(()=>{});closeModal();openHome();renderRail();toast('You left the server')}catch(e){fail(e)}
+}
+const genCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join('');
+async function inviteModal(){
+ const s=curServer();if(!s||!me)return;const code=genCode();
+ try{await db.doc('invites/'+code).set({sid:s.id,by:me,created:Date.now()})}catch(e){fail(e);return}
+ const link=window.ZAP_BOOT?location.origin+location.pathname+'#invite-'+code:null;
+ modal('Invite friends to '+s.data.name,`<p class="note">${link?'Send this link to a friend. When they open it, they can join straight away.':'Send this code to a friend. They tap + in the server list, then Join a server.'}</p><div class="invbox"><input readonly id="invv" value="${esc(link||code)}" aria-label="Invite"><button type="button" class="btn" data-copyinv>Copy</button></div><p class="note" style="font-size:12px;margin-top:10px">Anyone with this ${link?'link':'code'} can join ${esc(s.data.name)}.</p>`,async()=>true);
+}
+const invCode=v=>((v||'').match(/invite-([a-z0-9]{6,12})/i)||(v||'').trim().match(/^([a-z0-9]{6,12})$/i))?.[1]?.toLowerCase()||null;
+function joinModal(prefill){
+ modal('Join a server',`<p class="note">Paste an invite link or code from a friend.</p><input id="jcode" name="j" value="${esc(prefill||'')}" placeholder="${window.ZAP_BOOT?'https://…#invite-abc123xy':'abc123xy'}" autocomplete="off" autocapitalize="off" style="margin-top:12px"><div id="jprev"></div>`,async()=>false,async f=>{
+  const code=invCode(f.j.value),out=$('#jprev');if(!out)return;
+  if(!code){out.innerHTML=f.j.value.trim()?'<p class="note" style="color:#ff6b6b;margin-top:10px">That doesn\'t look like an invite.</p>':'';return}
+  out.innerHTML='<p class="note" style="margin-top:10px">Checking invite…</p>';
+  try{const inv=await db.doc('invites/'+code).get();const sid=inv.exists?inv.data().sid:null;const s=S.allServers.find(x=>x.id===sid);
+   if(!s){out.innerHTML='<p class="note" style="color:#ff6b6b;margin-top:10px">This invite is invalid or the server was deleted.</p>';return}
+   const n=srvMembers(s.id).length,inS=mySids().has(s.id);
+   out.innerHTML=`<div class="jcard">${srvIcon(s.data,56)}<div><small>You've been invited to join</small><b>${esc(s.data.name)}</b><small>${n} member${n===1?'':'s'}${s.data.desc?' · '+esc(s.data.desc):''}</small></div></div><button type="button" class="btn" style="width:100%;margin-top:12px" data-joinsrv="${esc(s.id)}">${inS?'Open server':'Join server'}</button>`;
+  }catch(e){out.innerHTML='<p class="note" style="color:#ff6b6b;margin-top:10px">Could not check that invite. Try again.</p>'}
+ });
+ if(prefill)$('#mf').dispatchEvent(new Event('input'));
+}
+function serverMenu(){
+ const s=curServer();if(!s)return;const m=$('#smenu');m.style.top=($('#sidehead').offsetHeight+6)+'px';if(m.classList.contains('open')){m.classList.remove('open');return}
+ m.innerHTML=`<button data-invite>${ic('plus',17)}<span>Invite people</span></button>${can('server')||can('roles')||can('channels')?`<button data-opensettings>${ic('gear',17)}<span>Server settings</span></button>`:''}<button data-editme>${ic('palette',17)}<span>Edit my profile</span></button>${s.data.owner!==me?`<div class="sep2"></div><button class="dang" data-leave="${esc(s.id)}">${ic('x',17)}<span>Leave server</span></button>`:''}`;
+ m.classList.add('open');
+}
+/* friends */
+const frPair=u=>pairId(me,u);
+function friendState(u){const f=S.friends[frPair(u)];if(!f)return null;if(f.status==='accepted')return 'friend';return f.from===me?'outgoing':'incoming'}
+const friendsList=()=>Object.values(S.friends).filter(f=>f.status==='accepted').map(f=>f.users.find(x=>x!==me)).filter(u=>u&&S.profiles[u]).sort((a,b)=>name(a).localeCompare(name(b)));
+const incoming=()=>Object.values(S.friends).filter(f=>f.status==='pending'&&f.to===me&&S.profiles[f.from]);
+const outgoing=()=>Object.values(S.friends).filter(f=>f.status==='pending'&&f.from===me&&S.profiles[f.to]);
+async function sendFriend(u){if(!me||u===me)return;const ex=S.friends[frPair(u)];if(ex?.status==='accepted'){toast('You are already friends');return}if(ex?.status==='pending'&&ex.from!==me)return acceptFriend(u);try{await db.doc('friends/'+frPair(u)).set({users:[me,u].sort(),from:me,to:u,status:'pending',ts:Date.now()});toast('Friend request sent to '+name(u))}catch(e){fail(e)}}
+async function acceptFriend(u){try{await db.doc('friends/'+frPair(u)).update({status:'accepted',ts:Date.now()});toast('You and '+name(u)+' are now friends')}catch(e){fail(e)}}
+async function dropFriend(u,msg){try{await db.doc('friends/'+frPair(u)).delete();if(msg)toast(msg)}catch(e){fail(e)}}
+function addByName(q){
+ q=(q||'').trim().replace(/^@/,'').toLowerCase();const out=$('#afres');if(!q)return;
+ const hit=Object.keys(S.profiles).find(u=>u!==me&&(S.profiles[u].username||'').toLowerCase()===q);
+ if(!hit){if(out)out.innerHTML=`<p class="note" style="color:#ff6b6b">No one has the username @${esc(q)}. Check the spelling, it has to match exactly.</p>`;return}
+ if(out)out.innerHTML='';sendFriend(hit);const i=$('#afq');if(i)i.value='';
+}
+const slug=s=>(s||'').toLowerCase().normalize('NFKD').replace(/[^a-z0-9_.]/g,'').slice(0,18);
+function freeUsername(base){base=slug(base)||'user';const taken=new Set(Object.values(S.profiles).map(p=>(p.username||'').toLowerCase()));if(!taken.has(base)&&base.length>=2)return base;for(let i=0;i<50;i++){const c=base+Math.floor(10+Math.random()*990);if(!taken.has(c))return c}return base+Date.now()%100000}
+/* DMs */
+function dmPartner(d){return (d.members||[]).find(x=>x!==me)||me}
+async function touchDM(u,last,text){const pair=pairId(me,u);try{await db.doc('dms/'+pair).set({members:pair.split('+'),last:last||Date.now(),lastText:(text||'').slice(0,80),lastBy:me})}catch{}}
+function newDMModal(){
+ const ppl=[...new Set([...friendsList(),...S.dms.map(dmPartner),...S.servers.flatMap(s=>srvMembers(s.id))])].filter(u=>u!==me&&S.profiles[u]).sort((a,b)=>name(a).localeCompare(name(b)));
+ modal('New message',`<input id="ndq" name="q" placeholder="Search friends and server members" autocomplete="off" style="margin-top:4px"><div class="ndl">${ppl.map(u=>`<button type="button" class="prow" data-dm2="${esc(u)}" data-n="${esc(name(u).toLowerCase()+' '+(S.profiles[u].username||''))}" style="width:100%">${avHTML(u,34)}<span class="pn">${nameHTML(u)}<small>@${esc(S.profiles[u].username||'')}${friendState(u)==='friend'?' · Friend':''}</small></span></button>`).join('')||'<p class="empty">Add friends or join a server to start messaging people.</p>'}</div>`,async()=>false,f=>{const v=f.q.value.toLowerCase();f.querySelectorAll('[data-n]').forEach(b=>b.hidden=!b.dataset.n.includes(v))});
+}
+function friendRow(u,acts){const st=({on:'Online',away:'Away',busy:'Do not disturb',off:'Offline'})[statusOf(u)];return `<div class="frow">${avHTML(u,38)}<div class="pn"><button data-prof="${esc(u)}">${nameHTML(u)}<span class="un">@${esc(S.profiles[u]?.username||'')}</span></button><small>${esc(S.profiles[u]?.statusText||st)}</small></div><div class="facts">${acts}</div></div>`}
+
 const fam=k=>FONTS[k]?`'${FONTS[k][1]}',Inter,sans-serif`:'Inter,sans-serif';
 const fsz=k=>k==='pixel'?'.72em':k==='monoton'||k==='silk'?'.9em':k==='caveat'?'1.2em':'1em';
 let db=null,U=null,A=null,R=null,me=null,canWrite=true;
-const S={profiles:{},names:{},servers:[],channels:[],cats:[],roles:[],members:{},emoji:{},online:new Map(),view:null,msgs:[],typers:{},seen:new Set(),q:''};
+const S={profiles:{},names:{},servers:[],allServers:[],friends:{},dms:[],ftab:'online',channels:[],cats:[],roles:[],members:{},emoji:{},online:new Map(),view:null,msgs:[],typers:{},seen:new Set(),q:''};
 let msgLimit=100,loadingOlder=false,DESK=null,installState=null,unSrv=[],colCats=new Set(),lastPop=null,lastCard=null,unCh=null,unMsg=null,pending=[],pickMode=null,lastType=0,loadT=null,replyTo=null,collapsed=false;
 
 function toast(t){const e=$('#toast');e.innerHTML=`<i>${ic('check',14)}</i><span></span>`;e.lastChild.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2800)}
@@ -1253,7 +1362,7 @@ function applyTheme(){
 }
 function renderRail(){
  const v=S.view;
- let h=`<button class="srv home${v&&(v.k==='d'||v.k==='home')?' cur':''}" data-home data-tip="Home and direct messages">${ic('zap',24)}</button><button class="srv shopb${v?.k==='shop'?' cur':''}" data-shop data-tip="Shop">${ic('bag',22)}</button><div class="sep"></div>`;
+ let h=`<button class="srv home${v&&(v.k==='d'||v.k==='home')?' cur':''}" data-home data-tip="Home">${MARK}</button><button class="srv shopb${v?.k==='shop'?' cur':''}" data-shop data-tip="Shop">${ic('bag',22)}</button><div class="sep"></div>`;
  h+=S.servers.map(s=>{const d=s.data;const bg=d.icon?`background-image:url('${esc(blob(d.icon))}');`:`background-image:linear-gradient(140deg,${sc(d.color)},${sc(d.accent,sc(d.color))});`;return `<button class="srv${v?.sid===s.id?' cur':''}" data-sid="${esc(s.id)}" data-tip="${esc(d.name)}" style="${bg};font-family:${fam(d.font)};font-size:${d.font==='pixel'?'11px':'16px'}">${d.icon?'':esc((d.name||'?').split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase())}</button>`}).join('');
  if(canWrite&&me)h+=`<button class="srv tool" data-addsrv data-tip="Create a server">${ic('plus',24)}</button>`;
  $('#rail').innerHTML=h;
@@ -1262,7 +1371,7 @@ function renderSide(){
  const v=S.view;applyTheme();
  if(v?.k==='s'){
   const s=curServer();const d=s?.data||{};$('#sidetitle').textContent=d.name||'Server';$('#sidedesc').textContent=d.desc||'';
-  $('#srvset').hidden=!(can('server')||can('roles')||can('channels'));
+  $('#srvset').hidden=false;
   const mc=can('channels');
   const chRow=c=>{const cd=c.data,cc=cd.color?sc(cd.color):null;return `<div class="ch chl"><button class="it${v.cid===c.id?' cur':''}" data-cid="${esc(c.id)}"${cc?` style="--chc:${cc}"`:''}><span class="h">${!cd.icon||cd.icon==='#'?ic('hash',18):esc(cd.icon)}</span><span${cc?' class="chn"':''}>${esc(cd.name)}</span>${cd.locked?`<span class="chb" data-tip="Announcement channel">${ic('mega',13)}</span>`:''}${cd.slow?`<span class="chb" data-tip="Slow mode: ${esc(SLOW[cd.slow]||cd.slow+'s')}">${ic('clock',13)}</span>`:''}</button>${mc?`<button class="ibtn" data-chset="${esc(c.id)}" data-tip="Edit channel">${ic('gear',15)}</button>`:''}</div>`};
   const valid=new Set(S.cats.map(x=>x.id));const loose=S.channels.filter(c=>!valid.has(c.data.cat));
@@ -1274,11 +1383,10 @@ function renderSide(){
   if(mc)h+=`<button class="addcat" data-addcat>${ic('plus',14)} Add category</button>`;
   $('#list').innerHTML=h;
  } else {
-  $('#sidetitle').textContent=v?.k==='shop'?'Shop':'Direct messages';$('#sidedesc').textContent='';$('#srvset').hidden=true;
-  const ids=Object.keys(S.profiles).filter(u=>u!==me).sort((a,b)=>(statusOf(a)==='off')-(statusOf(b)==='off')||name(a).localeCompare(name(b)));
-  let h=`<button class="it${v?.k==='home'?' cur':''}" data-home><span class="h">${ic('sparkle',18)}</span><span>Home</span></button><button class="it${v?.k==='shop'?' cur':''}" data-shop><span class="h">${ic('bag',18)}</span><span>Shop</span></button><div class="lab">Direct messages</div>`;
-  if(me)h+=`<button class="it${v?.pair===pairId(me,me)?' cur':''}" data-dm="${esc(me)}">${avHTML(me,32)}<span>Notes to self</span></button>`;
-  h+=ids.map(u=>`<button class="it${v?.pair===pairId(me,u)?' cur':''}${plateCls(u)}" data-dm="${esc(u)}">${avHTML(u,32)}<span>${nameHTML(u)}</span></button>`).join('')||'<div class="empty">No one else has joined yet. Share this page to invite friends.</div>';
+  $('#sidetitle').textContent=v?.k==='shop'?'Shop':'Messages';$('#sidedesc').textContent='';$('#srvset').hidden=true;$('#smenu').classList.remove('open');
+  const inc=incoming().length;
+  let h=`<button class="it${v?.k==='home'?' cur':''}" data-home><span class="h">${ic('users',18)}</span><span>Friends</span>${inc?`<i class="badge">${inc}</i>`:''}</button><button class="it${v?.k==='shop'?' cur':''}" data-shop><span class="h">${ic('bag',18)}</span><span>Shop</span></button><div class="lab"><span>Direct messages</span>${me?`<button class="ibtn" data-newdm data-tip="New message">${ic('plus',16)}</button>`:''}</div>`;
+  h+=S.dms.map(d=>{const u=dmPartner(d);if(!S.profiles[u])return '';return `<button class="it dmi${v?.pair===d.id?' cur':''}${plateCls(u)}" data-dm="${esc(u)}">${avHTML(u,32)}<span><span>${u===me?'Notes to self':nameHTML(u)}</span><small class="st">${esc(d.lastText?(d.lastBy===me?'You: ':'')+d.lastText:'')}</small></span></button>`}).join('')||'<div class="empty">No messages yet. Start one with a friend or someone from one of your servers.</div>';
   $('#list').innerHTML=h;
  }
 }
@@ -1289,22 +1397,31 @@ function renderMe(){
  const p=S.profiles[me]||{};$('#mestat').textContent=p.statusText||STATUS[p.status]||'Online';
 }
 function renderMembers(){
- const ids=Object.keys(S.profiles),srv=S.view?.k==='s';
- const row=(u,o)=>`<button class="it${o?'':' off'}${plateCls(u)}" data-prof="${esc(u)}">${avHTML(u,34)}<span><span>${srv?sName(u):nameHTML(u)}</span><small class="st">${esc(S.profiles[u]?.statusText||'')}</small></span></button>`;
+ const srv=S.view?.k==='s',v=S.view;
+ if(!srv){
+  let h='';
+  if(v?.k==='d'&&v.other!==me&&S.profiles[v.other]){const o=v.other,mutual=S.servers.filter(x=>srvMembers(x.id).includes(o));h=`<div class="dmside"><div class="card">${previewCard(o,S.profiles[o])}</div><div class="pa">${cardActions(o)}</div>${mutual.length?`<div class="lab">Mutual servers — ${mutual.length}</div>${mutual.map(x=>`<button class="it" data-sid="${esc(x.id)}">${srvIcon(x.data,28)}<span>${esc(x.data.name)}</span></button>`).join('')}`:''}</div>`}
+  else{const on=friendsList().filter(u=>statusOf(u)!=='off');h=`<div class="lab">Active now</div>${on.map(u=>`<button class="it${plateCls(u)}" data-prof="${esc(u)}">${avHTML(u,34)}<span><span>${nameHTML(u)}</span><small class="st">${esc(S.profiles[u]?.statusText||'')}</small></span></button>`).join('')||'<p class="empty">It\'s quiet right now. Friends who are online show up here.</p>'}`}
+  $('#mem').innerHTML=h;
+  if(v?.k==='home'&&!document.activeElement?.closest?.('#msgs input')){const el=$('#msgs'),y=el.scrollTop;el.innerHTML=homeHTML();el.scrollTop=y}
+  return;
+ }
+ const ids=srvMembers(v.sid);
+ const row=(u,o)=>`<button class="it${o?'':' off'}${plateCls(u)}" data-prof="${esc(u)}">${avHTML(u,34)}<span><span>${sName(u)}</span><small class="st">${esc(S.profiles[u]?.statusText||'')}</small></span></button>`;
  const srt=a=>a.sort((x,y)=>name(x).localeCompare(name(y)));
  let on=srt(ids.filter(u=>statusOf(u)!=='off'));const off=srt(ids.filter(u=>statusOf(u)==='off'));let h='';
- if(srv)for(const r of S.roles.filter(r=>r.data.hoist)){const g=on.filter(u=>topRole(u,x=>x.data.hoist)?.id===r.id);if(!g.length)continue;on=on.filter(u=>!g.includes(u));h+=`<div class="lab rl"><span>${roleIcon(r.data,14)}${roleNameHTML(r.data)} — ${g.length}</span></div>`+g.map(u=>row(u,1)).join('')}
+ for(const r of S.roles.filter(r=>r.data.hoist)){const g=on.filter(u=>topRole(u,x=>x.data.hoist)?.id===r.id);if(!g.length)continue;on=on.filter(u=>!g.includes(u));h+=`<div class="lab rl"><span>${roleIcon(r.data,14)}${roleNameHTML(r.data)} — ${g.length}</span></div>`+g.map(u=>row(u,1)).join('')}
  if(on.length)h+=`<div class="lab">Online — ${on.length}</div>${on.map(u=>row(u,1)).join('')}`;
  if(off.length)h+=`<div class="lab">Offline — ${off.length}</div>${off.map(u=>row(u,0)).join('')}`;
  $('#mem').innerHTML=h;
- if(S.view?.k==='home'){const el=$('#msgs'),y=el.scrollTop;el.innerHTML=homeHTML();el.scrollTop=y}
 }
+
 function renderHead(){
  const v=S.view;let ico='',t='Zap',tp='';
  if(v?.k==='s'){const c=S.channels.find(c=>c.id===v.cid);ico=c&&c.data.icon&&c.data.icon!=='#'?esc(c.data.icon):ic('hash',20);t=c?c.data.name:(curServer()?.data.name||'');tp=c?.data.topic||''}
  else if(v?.k==='d'){ico=avHTML(v.other,26,undefined,false);t=v.other===me?'Notes to self':name(v.other);tp=S.profiles[v.other]?.statusText||''}
  else if(v?.k==='shop'){ico=ic('bag',20);t='Shop';tp='Avatar decorations, nameplates and profile effects. All free.'}
- else{ico=ic('sparkle',20);t='Home';tp='Welcome to Zap'}
+ else{ico=ic('users',20);t='Friends';tp=''}
  $('#cicon').innerHTML=ico;$('#cicon').style.color=v?.k==='s'?sc(S.channels.find(c=>c.id===v.cid)?.data.color,''):'';$('#ctitle').textContent=t;$('#ctopic').textContent=tp;
  $('#srch').hidden=!msgPath();
 }
@@ -1319,15 +1436,15 @@ function setComposer(){
 }
 function statsHTML(){const n=Object.keys(S.profiles).length,on=Object.keys(S.profiles).filter(u=>statusOf(u)!=='off').length;return `<div><b>${n}</b><span>Members</span></div><div><b>${S.servers.length}</b><span>Servers</span></div><div><b style="color:var(--on)">${on}</b><span>Online now</span></div><div><b>$0</b><span>Forever</span></div>`}
 function homeHTML(){
- const ids=Object.keys(S.profiles).filter(u=>u!==me);
- const srt=a=>a.sort((x,y)=>name(x).localeCompare(name(y)));
- const on=srt(ids.filter(u=>statusOf(u)!=='off')),all=[...on,...srt(ids.filter(u=>statusOf(u)==='off'))];
- const stx=u=>S.profiles[u]?.statusText||({on:'Online',away:'Away',busy:'Do not disturb',off:'Offline'})[statusOf(u)];
- const qa=[[me&&canWrite?'wcreate':null,'plus','Create a server','A new place for your friends'],[me?'editme':null,'palette','Customize profile','Fonts, effects, decorations'],[me&&canWrite?'import':null,'download','Import from Discord','Bring a server over with a template'],['shop','bag','Shop','Decorations, nameplates, effects'],[installState==='available'?'install':installState==='installed'?'openapp':null,'download',installState==='installed'?'Open the desktop app':'Get the desktop app','Its own window and icon']].filter(x=>x[0]);
- return `<section class="homev"><h1>${me?`Welcome back, ${esc(name(me))}`:'Welcome to Zap'}</h1><p>${on.length} ${on.length===1?'person':'people'} online right now</p>
- <div class="qa">${qa.map(([k,i,t,d])=>`<button data-${k}><span class="qi">${ic(i,20)}</span><span><b>${t}</b><small>${d}</small></span></button>`).join('')}</div>
- <div class="hcols"><div><h3>People — ${all.length}</h3>${all.map(u=>`<div class="prow">${avHTML(u,36)}<div class="pn"><button data-prof="${esc(u)}">${nameHTML(u)}</button><small>${esc(stx(u))}</small></div>${me?`<button class="ibtn" data-dm="${esc(u)}" data-tip="Message">${ic('bubble',18)}</button>`:''}</div>`).join('')||'<p class="empty">No one else has joined yet. Share this page to invite friends.</p>'}</div>
- <div><h3>Servers — ${S.servers.length}</h3>${S.servers.map(x=>`<button class="prow" data-sid="${esc(x.id)}" style="width:100%">${srvIcon(x.data,36)}<span class="pn"><b>${esc(x.data.name)}</b><small>${esc(x.data.desc||'')}</small></span></button>`).join('')||'<p class="empty">No servers yet.</p>'}</div></div></section>`;
+ if(!me)return '<section class="homev"><h1>Welcome to Zap</h1><p>Sign in to chat.</p></section>';
+ const fr=friendsList(),inc=incoming(),out=outgoing(),tab=S.ftab;
+ const tabs=[['online','Online'],['all','All'],['pending','Pending'],['add','Add friend']];
+ let body='';
+ if(tab==='add')body=`<div class="addf"><h2>Add friend</h2><p class="note">Add friends with their Zap username.</p><form id="af" class="afrow" autocomplete="off"><span>@</span><input id="afq" placeholder="username" autocapitalize="off" spellcheck="false" aria-label="Username"><button class="btn sm" type="submit">Send request</button></form><div id="afres"></div><div class="myun">Your username is <b>@${esc(S.profiles[me]?.username||'…')}</b><button class="btn alt sm" data-copyun>Copy</button></div></div>`;
+ else if(tab==='pending'){const rows=[...inc.map(f=>friendRow(f.from,`<button class="ibtn ok" data-facc="${esc(f.from)}" data-tip="Accept">${ic('check',18)}</button><button class="ibtn no" data-fign="${esc(f.from)}" data-tip="Ignore">${ic('x',18)}</button>`).replace('<small>','<small>Incoming friend request · ')),...out.map(f=>friendRow(f.to,`<button class="ibtn no" data-fcan="${esc(f.to)}" data-tip="Cancel">${ic('x',18)}</button>`).replace('<small>','<small>Outgoing friend request · '))];body=`<div class="flab">Pending — ${rows.length}</div>${rows.join('')||'<p class="empty">No pending friend requests.</p>'}`}
+ else{const list=tab==='online'?fr.filter(u=>statusOf(u)!=='off'):fr;body=`<div class="flab">${tab==='online'?'Online':'All friends'} — ${list.length}</div>${list.map(u=>friendRow(u,`<button class="ibtn" data-dm2="${esc(u)}" data-tip="Message">${ic('bubble',18)}</button><button class="ibtn no" data-frem="${esc(u)}" data-tip="Remove friend">${ic('trash',17)}</button>`)).join('')||(fr.length?'<p class="empty">None of your friends are online right now.</p>':`<div class="fempty">${MARK.replace('width="30" height="30"','width="96" height="96"')}<p>No friends yet. Add someone with their username, or join a server to meet people.</p><button class="btn" data-ftab="add">Add friend</button></div>`)}`}
+ const qa=[['wcreate','plus','Create a server'],['join','users','Join a server'],['import','download','Import from Discord'],['editme','palette','Customize'],['shop','bag','Shop']];
+ return `<section class="homev fr"><div class="ftabs"><b>${ic('users',20)} Friends</b>${tabs.map(([k,l])=>`<button class="${k===tab?'cur':''}${k==='add'?' addb':''}" data-ftab="${k}">${l}${k==='pending'&&inc.length?` <i class="badge">${inc.length}</i>`:''}</button>`).join('')}</div><div class="qa2">${qa.map(([k,i,l])=>`<button data-${k}>${ic(i,16)}${l}</button>`).join('')}</div>${body}</section>`;
 }
 
 function renderMsgs(){
@@ -1377,7 +1494,7 @@ function openServer(sid){
  presence();
 }
 function openChannel(cid,keepNav){if(unMsg)unMsg();S.q='';$('#q').value='';replyTo=null;renderReply();S.view.cid=cid;renderSide();renderHead();setComposer();subMsgs();presence();if(!keepNav)closeNav()}
-function openDM(u){if(!me)return;resetView();S.view={k:'d',other:u,pair:pairId(me,u)};S.msgs=[];renderAll();subMsgs();presence();closeNav()}
+function openDM(u){if(!me)return;resetView();if(u!==me&&!S.dms.find(x=>x.id===pairId(me,u)))touchDM(u,Date.now(),'');S.view={k:'d',other:u,pair:pairId(me,u)};S.msgs=[];renderAll();subMsgs();presence();closeNav()}
 function openHome(){resetView();S.view={k:'home'};renderAll();$('#msgs').innerHTML=homeHTML();presence();closeNav()}
 function showLoading(){$('#msgs').innerHTML='<div style="padding-top:20px">'+Array.from({length:7},(_,i)=>`<div class="sk"><i></i><i style="width:${20+i*7%30}%"></i><i style="width:${40+i*13%45}%"></i>${i%3?'':'<i style="width:30%"></i>'}</div>`).join('')+'</div>'}
 function subMsgs(more){
@@ -1412,7 +1529,7 @@ async function send(){
  const files=pending.slice(),rp=replyTo;pending=[];replyTo=null;box.value='';box.style.height='';renderPending();renderReply();
  const body={uid:me,text:t.slice(0,4000),ts:Date.now(),files};if(rp)body.reply=rp;
  if(S.q){S.q='';$('#q').value=''}
- try{await db.collection(path).add(body);if(R)R.emit('typing',{where:'none'}).catch(()=>{})}catch(e){box.value=t;pending=files;replyTo=rp;renderPending();renderReply();fail(e)}
+ try{await db.collection(path).add(body);if(S.view?.k==='d'&&S.view.other!==me)touchDM(S.view.other,body.ts,t||'Sent an attachment');if(R)R.emit('typing',{where:'none'}).catch(()=>{})}catch(e){box.value=t;pending=files;replyTo=rp;renderPending();renderReply();fail(e)}
 }
 function renderPending(){$('#pend').innerHTML=pending.map((f,i)=>`<span>${ic('file',16)} ${esc(f.name)} <button class="ibtn" style="width:24px;height:24px" data-unpend="${i}" aria-label="Remove">${ic('x',14)}</button></span>`).join('')}
 function renderReply(){const b=$('#replyb');if(!replyTo){b.classList.remove('on');b.innerHTML='';return}b.classList.add('on');b.innerHTML=`${ic('reply',16)}<span>Replying to <b>${esc(name(replyTo.uid))}</b> · ${esc(replyTo.text)}</span><button class="ibtn" data-noreply aria-label="Cancel reply">${ic('x',16)}</button>`}
@@ -1445,7 +1562,7 @@ async function maybeUpload(f,sel){const file=f.querySelector(sel)?.files?.[0];if
 
 function previewCard(u,p){
  const bn=p.bannerImg?`url('${esc(blob(p.bannerImg))}') center/cover`:`linear-gradient(135deg,${sc(p.banner,'#5b3fd6')},${sc(p.banner2,sc(p.banner,'#ff4f6d'))})`;
- return `${pfxHTML(p.pfx)}<div class="bn" style="background:${bn}"></div><div class="body">${avHTML(u,80,p,true)}<div>${nameHTML(u,p)}</div><div class="pr">${esc(p.pronouns||'')}</div>${p.statusText?`<div class="cst">${esc(p.statusText)}</div>`:''}${p.bio?`<div class="sec">About me</div><p style="margin-top:4px">${esc(p.bio)}</p>`:''}</div>`;
+ return `${pfxHTML(p.pfx)}<div class="bn" style="background:${bn}"></div><div class="body">${avHTML(u,80,p,true)}<div>${nameHTML(u,p)}</div><div class="pr">${[p.username?'@'+esc(p.username):'',esc(p.pronouns||'')].filter(Boolean).join(' · ')}</div>${p.statusText?`<div class="cst">${esc(p.statusText)}</div>`:''}${p.bio?`<div class="sec">About me</div><p style="margin-top:4px">${esc(p.bio)}</p>`:''}</div>`;
 }
 const ownedOf=(p,cat)=>Object.fromEntries([['none','None'],...Object.entries(SHOPCATS[cat][1]).filter(([k])=>(p.owned||[]).includes(cat+':'+k)).map(([k,v])=>[k,v[0]])]);
 const SWATCH=['#ff4f6d','#ff8a3d','#f5c542','#23c46b','#16c7b7','#1e90d8','#7a6bff','#c86bff','#ff6fb5','#ffffff','#9a9aa8','#111111'];
@@ -1471,12 +1588,13 @@ function tiles(nm,opts,cur,kind,np,cls=''){return `<div class="tiles ${cls}" dat
 const withNone=o=>({none:['None'],...o});
 const rv=(f,n)=>{const v=f[n]?.value;return v&&v!=='none'?v:null};
 function readProfileForm(f,base){
- return {...base,hat:rv(f,'hat'),plate:rv(f,'plate'),pfx:rv(f,'pfx'),name:f.n.value.trim().slice(0,40),pronouns:f.pr.value.trim().slice(0,30),statusText:f.stx.value.trim().slice(0,80),bio:f.b.value.slice(0,300),status:f.s.value,font:f.font.value,fx:f.fx.value,deco:f.deco.value,color:f.c.value,color2:f.c2.value,banner:f.bn.value,banner2:f.bn2.value};
+ return {...base,username:(f.un?.value||base.username||'').trim().toLowerCase().replace(/^@/,''),hat:rv(f,'hat'),plate:rv(f,'plate'),pfx:rv(f,'pfx'),name:f.n.value.trim().slice(0,40),pronouns:f.pr.value.trim().slice(0,30),statusText:f.stx.value.trim().slice(0,80),bio:f.b.value.slice(0,300),status:f.s.value,font:f.font.value,fx:f.fx.value,deco:f.deco.value,color:f.c.value,color2:f.c2.value,banner:f.bn.value,banner2:f.bn2.value};
 }
 function profileModal(){
  const p=S.profiles[me]||{};const np={...p};
  modal('Customize your profile',`<div class="pgrid"><div class="pvcol"><div class="card" id="pv">${previewCard(me,p)}</div><button type="button" class="btn alt sm" id="surprise" style="width:100%;margin-top:10px">${ic('sparkle',16)} Surprise me</button><p class="note" style="font-size:12px;margin-top:8px">Everything is free. Picking a shop item here adds it to your collection.</p></div><div>
  <h4>Basics</h4><label for="pn">Display name</label><input id="pn" name="n" maxlength="40" value="${esc(p.name||'')}" placeholder="${esc(S.names[me]||'Your name')}">
+ <label for="pun">Username <span class="opt">friends add you with this</span></label><div class="unrow"><span>@</span><input id="pun" name="un" maxlength="24" value="${esc(p.username||'')}" autocapitalize="off" spellcheck="false"></div>
  <div class="cols"><div style="flex:1;min-width:140px"><label for="ppr">Pronouns</label><input id="ppr" name="pr" maxlength="30" value="${esc(p.pronouns||'')}"></div><div style="flex:1;min-width:140px"><label for="pst">Status</label><select id="pst" name="s">${Object.entries(STATUS).map(([v,l])=>`<option value="${v}"${(p.status||'online')===v?' selected':''}>${l}</option>`).join('')}</select></div></div>
  <label for="pstx">Custom status</label><input id="pstx" name="stx" maxlength="80" value="${esc(p.statusText||'')}" placeholder="🎮 grinding ranked">
  <label for="pb">About me</label><textarea id="pb" name="b" rows="3" maxlength="300">${esc(p.bio||'')}</textarea>
@@ -1492,7 +1610,7 @@ function profileModal(){
  ${A?`<label for="pbi">Banner image (optional, GIFs work)</label><input id="pbi" type="file" accept="image/*">`:''}${p.bannerImg?'<label><input type="checkbox" name="rmb"> Remove banner image</label>':''}
  ${window.ZAP_SIGNOUT?`<h4>Account</h4><button type="button" class="btn alt sm" data-signout>Sign out</button>`:''}
  </div></div>${btns('Save profile')}`,async f=>{
-  const np2=readProfileForm(f,p);const own=new Set(np2.owned||[]);for(const c of ['hat','plate','pfx'])if(np2[c])own.add(c+':'+np2[c]);np2.owned=[...own];
+  const np2=readProfileForm(f,p);if(!/^[a-z0-9_.]{2,24}$/.test(np2.username)){toast('Usernames are 2 to 24 letters, numbers, _ or .');return false}if(Object.keys(S.profiles).some(u=>u!==me&&(S.profiles[u].username||'').toLowerCase()===np2.username)){toast('@'+np2.username+' is already taken');return false}const own=new Set(np2.owned||[]);for(const c of ['hat','plate','pfx'])if(np2[c])own.add(c+':'+np2[c]);np2.owned=[...own];
   const av=await maybeUpload(f,'#pa');if(av)np2.avatar=av;const bi=await maybeUpload(f,'#pbi');if(bi)np2.bannerImg=bi;else if(f.rmb?.checked)delete np2.bannerImg;
   await db.doc('profiles/'+me).set(np2);toast('Profile saved');
  },(f,e)=>{
@@ -1510,7 +1628,8 @@ function profileModal(){
   ['c','c2','bn','bn2'].forEach(n=>f[n].dispatchEvent(new Event('input',{bubbles:true})));
  };
 }
-function cardActions(u){return u===me?`<button class="btn sm" data-editme>${ic('palette',16)} Customize</button>`:me?`<button class="btn sm" data-dm2="${esc(u)}">${ic('mail',16)} Message</button>`:''}
+function cardActions(u){if(u===me)return `<button class="btn sm" data-editme>${ic('palette',16)} Customize</button>`;if(!me)return '';const st=friendState(u);return `<button class="btn sm" data-dm2="${esc(u)}">${ic('bubble',16)} Message</button>`+(st==='friend'?`<button class="btn alt sm" disabled>${ic('check',16)} Friends</button>`:st==='outgoing'?'<button class="btn alt sm" disabled>Request sent</button>':st==='incoming'?`<button class="btn sm" data-facc="${esc(u)}">Accept request</button>`:`<button class="btn alt sm" data-fadd="${esc(u)}">${ic('plus',16)} Add friend</button>`)}
+
 function profileCard(u){
  const p=S.profiles[u]||{};const mb=$('#mbox');mb.className='pcard';lastCard=u;
  mb.innerHTML=`<div class="mh"><h3>Profile</h3><button class="ibtn" data-cancel aria-label="Close">${ic('x',20)}</button></div><div class="card" style="position:relative;top:auto;margin:0">${previewCard(u,p)}${rolesSection(u)}</div><div class="row" style="position:static;border:0;margin:0;padding-bottom:0">${cardActions(u)}</div>`;
@@ -1621,7 +1740,7 @@ function openQS(){
  const mb=$('#mbox');mb.className='qsbox';
  mb.innerHTML=`<div class="qs"><input id="qsi" placeholder="Where would you like to go?" autocomplete="off" aria-label="Quick switcher" style="width:100%;background:var(--bg0);border:1px solid var(--line2);border-radius:10px;outline:none"><div id="qsl"></div><div class="qsh"><kbd>↑</kbd> <kbd>↓</kbd> to move · <kbd>Enter</kbd> to open · <kbd>Esc</kbd> to close</div></div>`;
  $('#modal').classList.add('open');const inp=$('#qsi');let sel=0,items=[];
- const all=()=>[...S.servers.map(s=>({t:'s',id:s.id,n:s.data.name,h:'Server'})),...(S.view?.k==='s'?S.channels.map(c=>({t:'c',id:c.id,n:c.data.name,h:curServer()?.data.name||''})):[]),...Object.keys(S.profiles).map(u=>({t:'u',id:u,n:u===me?'Notes to self':name(u),h:'Direct message'})),{t:'shop',n:'Shop',h:'Decorations, nameplates, effects'},{t:'home',n:'Home',h:'Zap'}];
+ const all=()=>[...S.servers.map(s=>({t:'s',id:s.id,n:s.data.name,h:'Server'})),...(S.view?.k==='s'?S.channels.map(c=>({t:'c',id:c.id,n:c.data.name,h:curServer()?.data.name||''})):[]),...[...new Set([...friendsList(),...S.dms.map(dmPartner),...(S.view?.k==='s'?srvMembers(S.view.sid):[])])].filter(u=>u!==me&&S.profiles[u]).map(u=>({t:'u',id:u,n:name(u),h:friendState(u)==='friend'?'Friend':'Direct message'})),{t:'shop',n:'Shop',h:'Decorations, nameplates, effects'},{t:'home',n:'Home',h:'Zap'}];
  const draw=()=>{const q=inp.value.toLowerCase().trim();items=all().filter(i=>(i.n||'').toLowerCase().includes(q)).slice(0,12);sel=Math.min(sel,Math.max(0,items.length-1));$('#qsl').innerHTML=items.map((i,k)=>`<button class="qsit${k===sel?' sel':''}" data-qs="${k}">${i.t==='u'?avHTML(i.id,24,undefined,false):`<span class="qsic">${ic(i.t==='s'?'sparkle':i.t==='c'?'hash':i.t==='shop'?'bag':'bubble',15)}</span>`}<span>${esc(i.n)}</span><small>${esc(i.h)}</small></button>`).join('')||'<p class="empty">No matches</p>'};
  const go=k=>{const i=items[k];if(!i)return;closeModal();if(i.t==='s')openServer(i.id);else if(i.t==='c')openChannel(i.id);else if(i.t==='u')openDM(i.id);else if(i.t==='shop')openShop();else openHome()};
  inp.oninput=()=>{sel=0;draw()};
@@ -1643,9 +1762,24 @@ document.addEventListener('click',e=>{
  tip.classList.remove('show');
  if(!e.target.closest('#pick')&&!e.target.closest('#emo')&&!e.target.closest('[data-addreact]'))$('#pick').classList.remove('open');
  if(!e.target.closest('#pop'))$('#pop').classList.remove('open');
+ if(!e.target.closest('#smenu'))$('#smenu').classList.remove('open');
  const t=e.target.closest('button')||e.target.closest('[data-u],[data-prof]');
  if(!t)return;const ds=t.dataset;
  if('cancel' in ds){closeModal();return}
+ if('invite' in ds){$('#smenu').classList.remove('open');inviteModal();return}
+ if('opensettings' in ds){$('#smenu').classList.remove('open');openSettings();return}
+ if(ds.leave){$('#smenu').classList.remove('open');const sid=ds.leave,sv=S.allServers.find(x=>x.id===sid);modal('Leave '+(sv?.data.name||'server')+'?',`<p class="note">You won't see its channels until someone invites you again.</p>${btns('Leave server')}`,async()=>{await leaveServer(sid);return false});return}
+ if('copyinv' in ds){const v=$('#invv')?.value||'';navigator.clipboard?.writeText(v).then(()=>{t.textContent='Copied'},()=>$('#invv')?.select());return}
+ if('copyun' in ds){navigator.clipboard?.writeText('@'+(S.profiles[me]?.username||'')).then(()=>{t.textContent='Copied'},()=>{});return}
+ if(ds.joinsrv){if(mySids().has(ds.joinsrv)){closeModal();openServer(ds.joinsrv)}else joinServer(ds.joinsrv);return}
+ if('join' in ds){joinModal();return}
+ if(ds.ftab){S.ftab=ds.ftab;if(S.view?.k!=='home')openHome();else{$('#msgs').innerHTML=homeHTML()}if(ds.ftab==='add')setTimeout(()=>$('#afq')?.focus(),50);return}
+ if(ds.fadd){sendFriend(ds.fadd);return}
+ if(ds.facc){acceptFriend(ds.facc);return}
+ if(ds.fign){dropFriend(ds.fign,'Request ignored');return}
+ if(ds.fcan){dropFriend(ds.fcan,'Request cancelled');return}
+ if(ds.frem){const u=ds.frem;modal('Remove '+name(u)+'?',`<p class="note">You can add them again any time.</p>${btns('Remove friend')}`,async()=>{await dropFriend(u,'Friend removed')});return}
+ if('newdm' in ds){newDMModal();return}
  if('signout' in ds){window.ZAP_SIGNOUT?.();return}
  if('install' in ds){DESK?.install?.request?.().then(async()=>{installState=await DESK.install.state().catch(()=>installState);if(S.view?.k==='home')renderMembers()}).catch(()=>toast('Install was cancelled'));return}
  if('openapp' in ds){DESK?.install?.open?.();return}
@@ -1695,7 +1829,10 @@ document.addEventListener('click',e=>{
  if(ds.unpend!=null){pending.splice(+ds.unpend,1);renderPending();return}
 });
 $('#lb').onclick=e=>{if(!e.target.closest('a'))$('#lb').classList.remove('open')};
-$('#srvset').onclick=e=>{e.stopPropagation();openSettings()};
+$('#srvset').onclick=e=>{e.stopPropagation();serverMenu()};
+$('#sidehead').addEventListener('click',e=>{if(S.view?.k==='s'&&!e.target.closest('button')){e.stopPropagation();serverMenu()}});
+document.addEventListener('submit',e=>{if(e.target.id==='af'){e.preventDefault();addByName($('#afq').value)}});
+window.addEventListener('hashchange',()=>{const hm=location.hash.match(/^#invite-([a-z0-9]{6,12})$/i);if(hm&&db){try{history.replaceState(null,'',location.pathname+location.search)}catch{}joinModal(hm[1].toLowerCase())}});
 $('#find').onclick=openQS;
 $('#menu').onclick=()=>document.body.classList.toggle('navopen');
 $('#memtog').onclick=()=>document.body.classList.toggle('memopen');
@@ -1721,7 +1858,7 @@ if(/Mac|iPhone|iPad/.test(navigator.platform))$('#find kbd').textContent='⌘ K'
 
 $('#msgs').innerHTML=homeHTML();
 async function resolveNames(ids){if(!U?.profiles||!ids.length)return;try{const ps=await U.profiles(ids);for(const id of ids)S.names[id]=ps?.[id]?.name||'';renderSide();renderMembers();renderMe();renderHead();if(msgPath())renderMsgs()}catch{}}
-let made=false;
+let made=false,unMade=false;
 (async()=>{
  const use=n=>window.claude?.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
  if(window.ZAP_BOOT){[db,U,A,R]=await ZAP_BOOT();DESK=null}else [db,U,A,R,DESK]=await Promise.all(['db','user','assets','room','desktop'].map(use));
@@ -1733,17 +1870,20 @@ let made=false;
  db.collection('profiles').onSnapshot(s=>{
   const fresh=[];S.profiles={};s.docs.forEach(d=>{S.profiles[d.id]=d.data();if(!(d.id in S.names))fresh.push(d.id)});
   if(me&&!S.profiles[me]&&!(me in S.names))fresh.push(me);
-  resolveNames(fresh);renderSide();renderMembers();renderMe();if(msgPath())renderMsgs();if(S.view?.k==='shop')renderShop();
+  syncServers();renderRail();resolveNames(fresh);renderSide();renderMembers();renderMe();if(msgPath())renderMsgs();if(S.view?.k==='shop')renderShop();
+  if(me&&S.profiles[me]&&!S.profiles[me].username&&canWrite&&!unMade&&!s.metadata.fromCache){unMade=true;saveMe({...S.profiles[me],username:freeUsername(name(me))}).catch(()=>{})}
   if(me&&!s.metadata.fromCache&&!S.profiles[me]&&canWrite&&!made){made=true;db.doc('profiles/'+me).set({name:'',bio:'',status:'online',color:pick(),color2:pick(),banner:pick(),banner2:pick(),font:'inter',fx:'none',deco:'none',joined:Date.now()}).catch(()=>{})}
  },fail);
  let first=true;
  db.collection('servers').orderBy('created').onSnapshot(s=>{
-  S.servers=s.docs.map(d=>({id:d.id,data:d.data()}));
+  S.allServers=s.docs.map(d=>({id:d.id,data:d.data()}));syncServers();
   if(S.view?.k==='s'&&!S.servers.find(x=>x.id===S.view.sid)&&!s.metadata.fromCache)openHome();
-  if(first&&!s.metadata.fromCache){first=false;if(!S.view){if(S.servers[0])openServer(S.servers[0].id);else openHome()}}
+  if(first&&!s.metadata.fromCache){first=false;if(!S.view)openHome();const hm=location.hash.match(/^#invite-([a-z0-9]{6,12})$/i);if(hm){try{history.replaceState(null,'',location.pathname+location.search)}catch{}setTimeout(()=>joinModal(hm[1].toLowerCase()),400)}}
   renderRail();if(S.view?.k==='s'){renderSide();renderHead();if(msgPath())renderMsgs()}
   if(S.view?.k==='home')renderMembers();
  },fail);
+ db.collection('friends').onSnapshot(s=>{S.friends={};s.docs.forEach(d=>{const x=d.data();if(Array.isArray(x.users)&&x.users.includes(me))S.friends[d.id]=x});if(S.view?.k!=='s')renderSide();renderMembers();if(lastPop&&$('#pop').classList.contains('open'))openPop(lastPop.u,lastPop.el,true)},()=>{});
+ db.collection('dms').onSnapshot(s=>{S.dms=s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>Array.isArray(x.members)&&x.members.includes(me)).sort((a,b)=>(b.last||0)-(a.last||0));if(S.view?.k!=='s')renderSide()},()=>{});
  db.collection('emoji').onSnapshot(s=>{S.emoji={};s.docs.forEach(d=>{const x=d.data();if(typeof x.asset==='string')S.emoji[d.id]=x});if(msgPath())renderMsgs()},()=>{});
  setTimeout(()=>{if(!S.view)openHome()},10000);
  renderRail();renderMe();setupRoom();
