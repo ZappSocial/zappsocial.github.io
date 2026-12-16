@@ -269,6 +269,9 @@ window.ZAP_BOOT=async()=>{
 @keyframes glow{50%{text-shadow:0 0 12px var(--g1),0 0 2px var(--g2)}}
 .fx-glitch{animation:glitch 2.6s steps(1) infinite}
 @keyframes glitch{0%,86%,100%{text-shadow:none}88%{text-shadow:2px 0 #0ff,-2px 0 #f0f}91%{text-shadow:-3px 1px #0ff,2px -1px #f0f}94%{text-shadow:1px 0 #0ff,-1px 0 #f0f}}
+.fx-rgrad,.fx-rholo{-webkit-background-clip:text;background-clip:text;color:transparent;animation:slide 3.2s linear infinite}
+.fx-rgrad{background-image:linear-gradient(90deg,var(--g1),var(--g2),var(--g1));background-size:200% 100%}
+.fx-rholo{background-image:linear-gradient(90deg,var(--g1),var(--g2),var(--g3),var(--g2),var(--g1));background-size:200% 100%;filter:drop-shadow(0 0 3px color-mix(in srgb,var(--g2) 55%,transparent))}
 .fx-wave{display:inline-block;animation:bob 1.6s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(-2px) rotate(-1deg)}}
 .av{border-radius:50%;display:grid;place-items:center;color:#fff;font:700 15px Figtree,sans-serif;flex:none;background-size:cover;background-position:center;position:relative;--dc:var(--acc)}
@@ -664,7 +667,7 @@ img.ri{object-fit:contain;border-radius:3px}
 .rchips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
 .rchip{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px 0 7px;border-radius:7px;background:var(--bg0);border:1px solid var(--line2);font-size:12px;font-weight:600;color:var(--mute);transition:border-color .15s,background .15s,transform .15s var(--ease)}
 .rchip .ri{margin:0;vertical-align:0}
-.rchip i{width:10px;height:10px;border-radius:50%;background:var(--rc);flex:none}
+.rchip i{width:10px;height:10px;border-radius:50%;background:var(--rcb,var(--rc));flex:none}
 .rchip:not(.on) i{opacity:.45}
 .rchip.on{border-color:var(--rc);color:var(--ink);background:color-mix(in srgb,var(--rc) 16%,var(--bg0))}
 button.rchip:not([disabled]):hover{transform:translateY(-1px)}
@@ -717,7 +720,7 @@ button.rchip:not([disabled]):hover{transform:translateY(-1px)}
 .rli.cur>button:first-child,.rli>button:first-child:hover{background:var(--bg4);color:var(--ink)}
 .rli .ibtn{width:28px;height:28px}
 .rli .ri{margin:0}
-.rdot{width:12px;height:12px;border-radius:50%;background:var(--rc);flex:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--rc) 25%,transparent)}
+.rdot{width:12px;height:12px;border-radius:50%;background:var(--rcb,var(--rc));flex:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--rc) 25%,transparent)}
 .rn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cnt{margin-left:auto;color:var(--faint);font-size:12px}
 .rpv{background:var(--bg0);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:14px;margin-top:14px}
@@ -997,12 +1000,13 @@ function rolesOf(u){const ids=S.members[u]?.roles||[];return S.roles.filter(r=>i
 function can(perm){const s=curServer();if(!s||!me)return false;if(s.data.owner===me)return true;return rolesOf(me).some(r=>r.data.perms?.admin||r.data.perms?.[perm])}
 const topRole=(u,f)=>rolesOf(u).find(f);
 function roleIcon(d,size=18){return d.iconImg?`<img class="ri" src="${esc(blob(d.iconImg))}" alt="" data-tip="${esc(d.name||'')}" style="width:${size}px;height:${size}px">`:d.icon?`<span class="ri" data-tip="${esc(d.name||'')}" style="font-size:${size-3}px">${esc(d.icon)}</span>`:''}
-const rfx=st=>st==='gradient'?'gradient':st==='holo'?'aurora':st==='glow'?'neon':'none';
-function roleNameHTML(d){return `<span class="nm fx-${rfx(d.style)}" style="--g1:${sc(d.color,'#b5b0c2')};--g2:${sc(d.color2,sc(d.color,'#b5b0c2'))}">${esc(d.name||'role')}</span>`}
+const rfx=st=>st==='gradient'?'rgrad':st==='holo'?'rholo':st==='glow'?'neon':'none';
+const rcs=d=>{const a=sc(d.color,'#9a95a8'),b=sc(d.color2,a),c=sc(d.color3,b);return `--rc:${a};--rcb:${d.style==='gradient'?`linear-gradient(135deg,${a},${b})`:d.style==='holo'?`linear-gradient(135deg,${a},${b},${c})`:a}`};
+function roleNameHTML(d){return `<span class="nm fx-${rfx(d.style)}" style="--g1:${sc(d.color,'#b5b0c2')};--g2:${sc(d.color2,sc(d.color,'#b5b0c2'))};--g3:${sc(d.color3,sc(d.color2,sc(d.color,'#b5b0c2')))}">${esc(d.name||'role')}</span>`}
 function sName(u){
  if(S.view?.k!=='s')return nameHTML(u);
- const p=S.profiles[u]||{};const cr=topRole(u,r=>r.data.color);
- const q=cr&&(!p.fx||p.fx==='none')?{...p,color:cr.data.color,color2:cr.data.color2||cr.data.color,fx:rfx(cr.data.style)}:p;
+ const p=S.profiles[u]||{};const cr=topRole(u,r=>r.data.color);const st=cr?.data.style;
+ const q=cr&&(st==='gradient'||st==='holo'||!p.fx||p.fx==='none')?{...p,color:cr.data.color,color2:cr.data.color2||cr.data.color,color3:cr.data.color3||cr.data.color2||cr.data.color,fx:rfx(st)}:p;
  const ir=topRole(u,r=>r.data.icon||r.data.iconImg);
  return nameHTML(u,q)+(ir?roleIcon(ir.data):'');
 }
@@ -1010,7 +1014,7 @@ function rolesSection(u){
  if(S.view?.k!=='s')return '';const mine=rolesOf(u),mng=can('roles');
  if(!mine.length&&!(mng&&S.roles.length))return '';
  const list=mng?S.roles:mine;
- return `<div class="rsec"><div class="sec">Roles</div><div class="rchips">${list.map(r=>{const has=mine.some(x=>x.id===r.id);return `<button class="rchip${has?' on':''}" ${mng?`data-togrole="${esc(r.id)}" data-ru="${esc(u)}"`:'disabled'} style="--rc:${sc(r.data.color,'#9a95a8')}"><i></i>${roleIcon(r.data,13)}<span>${esc(r.data.name)}</span></button>`}).join('')}</div></div>`;
+ return `<div class="rsec"><div class="sec">Roles</div><div class="rchips">${list.map(r=>{const has=mine.some(x=>x.id===r.id);return `<button class="rchip${has?' on':''}" ${mng?`data-togrole="${esc(r.id)}" data-ru="${esc(u)}"`:'disabled'} style="${rcs(r.data)}"><i></i>${roleIcon(r.data,13)}<span>${esc(r.data.name)}</span></button>`}).join('')}</div></div>`;
 }
 async function toggleRole(u,rid){
  const sid=S.view?.sid;if(!sid||!can('roles'))return;
@@ -1086,7 +1090,7 @@ function lookSec(c,s){
 }
 function rolePrev(rd){
  const u=me||'guest',p=S.profiles[u]||{};
- return `<div class="rpv"><div class="rpm">${avHTML(u,40,p,false)}<div style="min-width:0"><div>${roleNameHTML({...rd,name:name(u)})}${roleIcon(rd,18)}<time>Today at 4:20 PM</time></div><div class="tx">Check out my new role!</div></div></div><div class="rpl"><div class="lab rl" style="padding:0"><span>${roleIcon(rd,14)}${roleNameHTML(rd)} — 1</span></div><div class="rchips" style="margin-top:6px"><span class="rchip on" style="--rc:${sc(rd.color,'#9a95a8')}"><i></i>${roleIcon(rd,13)}<span>${esc(rd.name||'role')}</span></span></div></div></div><p class="note" style="font-size:12px;margin:6px 0 0">People with a name effect from their profile keep it; everyone else shows the role color and style.</p>`;
+ return `<div class="rpv"><div class="rpm">${avHTML(u,40,p,false)}<div style="min-width:0"><div>${roleNameHTML({...rd,name:name(u)})}${roleIcon(rd,18)}<time>Today at 4:20 PM</time></div><div class="tx">Check out my new role!</div></div></div><div class="rpl"><div class="lab rl" style="padding:0"><span>${roleIcon(rd,14)}${roleNameHTML(rd)} — 1</span></div><div class="rchips" style="margin-top:6px"><span class="rchip on" style="${rcs(rd)}"><i></i>${roleIcon(rd,13)}<span>${esc(rd.name||'role')}</span></span></div></div></div><p class="note" style="font-size:12px;margin:6px 0 0">People with a name effect from their profile keep it; everyone else shows the role color and style.</p>`;
 }
 function readRole(f,base){return {...base,name:f.rn.value.trim().slice(0,32)||'role',color:f.rc.value,color2:f.rc2.value,style:f.rs.value,icon:f.ri.value==='none'?null:f.ri.value,hoist:f.rh.checked,perms:Object.fromEntries(Object.keys(PERMS).map(k=>[k,!!f['p_'+k]?.checked]))}}
 function rolesSec(c,s){
@@ -1095,7 +1099,7 @@ function rolesSec(c,s){
  if(!SET.role&&roles[0])SET.role=roles[0].id;
  const r=roles.find(x=>x.id===SET.role),d=r?.data||{};
  const cnt=id=>Object.values(S.members).filter(m=>(m.roles||[]).includes(id)).length;
- c.innerHTML=`<h2 class="sh">Roles</h2><p class="note">Roles give people a colored name, an icon and extra permissions. Higher roles win when someone has more than one.</p><div class="rgrid"><div class="rlist"><button class="btn sm" data-newrole style="width:100%;margin:14px 0 10px">${ic('plus',16)} Create role</button>${roles.map((x,i)=>`<div class="rli${x.id===SET.role?' cur':''}"><button data-selrole="${esc(x.id)}" style="--rc:${sc(x.data.color,'#9a95a8')}"><span class="rdot"></span>${roleIcon(x.data,15)}<span class="rn">${esc(x.data.name)}</span><span class="cnt">${cnt(x.id)}</span></button><button class="ibtn" data-mv="role:${esc(x.id)}:-1"${i===0?' disabled':''} aria-label="Move up">${ic('up',15)}</button><button class="ibtn" data-mv="role:${esc(x.id)}:1"${i===roles.length-1?' disabled':''} aria-label="Move down">${ic('down',15)}</button></div>`).join('')||'<p class="empty">No roles yet.</p>'}</div>
+ c.innerHTML=`<h2 class="sh">Roles</h2><p class="note">Roles give people a colored name, an icon and extra permissions. Higher roles win when someone has more than one.</p><div class="rgrid"><div class="rlist"><button class="btn sm" data-newrole style="width:100%;margin:14px 0 10px">${ic('plus',16)} Create role</button>${roles.map((x,i)=>`<div class="rli${x.id===SET.role?' cur':''}"><button data-selrole="${esc(x.id)}" style="${rcs(x.data)}"><span class="rdot"></span>${roleIcon(x.data,15)}<span class="rn">${esc(x.data.name)}</span><span class="cnt">${cnt(x.id)}</span></button><button class="ibtn" data-mv="role:${esc(x.id)}:-1"${i===0?' disabled':''} aria-label="Move up">${ic('up',15)}</button><button class="ibtn" data-mv="role:${esc(x.id)}:1"${i===roles.length-1?' disabled':''} aria-label="Move down">${ic('down',15)}</button></div>`).join('')||'<p class="empty">No roles yet.</p>'}</div>
  <div>${r?`<form id="rf"><div id="rpv">${rolePrev(d)}</div>
  <label for="rn">Role name</label><input id="rn" name="rn" maxlength="32" value="${esc(d.name||'')}">
  <div class="cpair"><div><label for="rc">Color</label><div class="crow"><input id="rc" type="color" name="rc" value="${sc(d.color,'#9a95a8')}">${swatches('rc')}</div></div><div><label for="rc2">Second color <span class="opt">gradient and holographic</span></label><div class="crow"><input id="rc2" type="color" name="rc2" value="${sc(d.color2,'#7a6bff')}">${swatches('rc2')}</div></div></div>
@@ -1113,7 +1117,7 @@ function rolesSec(c,s){
 }
 function memSec(c,s){
  const ids=Object.keys(S.profiles).sort((a,b)=>name(a).localeCompare(name(b)));
- c.innerHTML=`<h2 class="sh">Members</h2><p class="note">${S.roles.length?'Tap a role to give it to someone or take it away.':'There are no roles yet.'}</p>${S.roles.length?'':`<button class="btn sm" data-sec="roles" style="margin-top:12px">${ic('shield',16)} Create a role</button>`}<input id="mq" placeholder="Search members" aria-label="Search members" style="margin-top:14px"><div class="mlist">${ids.map(u=>`<div class="mrow" data-n="${esc(name(u).toLowerCase())}">${avHTML(u,38)}<div class="mi"><div class="mnm">${sName(u)}${curServer()?.data.owner===u?`<span class="own" data-tip="Server owner">${ic('crown',13)}</span>`:''}</div><div class="rchips">${S.roles.map(r=>`<button class="rchip${(S.members[u]?.roles||[]).includes(r.id)?' on':''}" data-togrole="${esc(r.id)}" data-ru="${esc(u)}" style="--rc:${sc(r.data.color,'#9a95a8')}"><i></i>${roleIcon(r.data,13)}<span>${esc(r.data.name)}</span></button>`).join('')}</div></div></div>`).join('')}</div>`;
+ c.innerHTML=`<h2 class="sh">Members</h2><p class="note">${S.roles.length?'Tap a role to give it to someone or take it away.':'There are no roles yet.'}</p>${S.roles.length?'':`<button class="btn sm" data-sec="roles" style="margin-top:12px">${ic('shield',16)} Create a role</button>`}<input id="mq" placeholder="Search members" aria-label="Search members" style="margin-top:14px"><div class="mlist">${ids.map(u=>`<div class="mrow" data-n="${esc(name(u).toLowerCase())}">${avHTML(u,38)}<div class="mi"><div class="mnm">${sName(u)}${curServer()?.data.owner===u?`<span class="own" data-tip="Server owner">${ic('crown',13)}</span>`:''}</div><div class="rchips">${S.roles.map(r=>`<button class="rchip${(S.members[u]?.roles||[]).includes(r.id)?' on':''}" data-togrole="${esc(r.id)}" data-ru="${esc(u)}" style="${rcs(r.data)}"><i></i>${roleIcon(r.data,13)}<span>${esc(r.data.name)}</span></button>`).join('')}</div></div></div>`).join('')}</div>`;
  const q=$('#mq');q.oninput=()=>{const v=q.value.toLowerCase();c.querySelectorAll('.mrow').forEach(x=>x.hidden=!x.dataset.n.includes(v))};
 }
 function chansSec(c,s){
@@ -1172,7 +1176,7 @@ async function runImport(t,onStep){
   const perms=Object.fromEntries(Object.entries(P).map(([k,b])=>[k,(bits&b)===b]));
   const hx=n=>+n?'#'+(+n).toString(16).padStart(6,'0'):null;const cs=r.colors||{};
   const col=hx(cs.primary_color)||hx(r.color)||'#9a9aa8',c2=hx(cs.secondary_color),c3=hx(cs.tertiary_color);
-  const doc=await ref.collection('roles').add({name:String(r.name).slice(0,32),color:col,color2:c2||col,style:c3?'holo':c2?'gradient':'solid',icon:r.unicode_emoji||null,iconImg:null,hoist:!!r.hoist,perms,pos:now+pos,created:now});
+  const doc=await ref.collection('roles').add({name:String(r.name).slice(0,32),color:col,color2:c2||col,color3:c3||c2||col,style:c3?'holo':c2?'gradient':'solid',icon:r.unicode_emoji||null,iconImg:null,hoist:!!r.hoist,perms,pos:now+pos,created:now});
   if(perms.admin&&(!top||pos>top.pos))top={id:doc.id,pos};step();
  }
  if(top)await ref.collection('members').doc(me).set({roles:[top.id]});step();
@@ -1211,7 +1215,7 @@ let msgLimit=100,loadingOlder=false,DESK=null,installState=null,unSrv=[],colCats
 function toast(t){const e=$('#toast');e.innerHTML=`<i>${ic('check',14)}</i><span></span>`;e.lastChild.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2800)}
 function fail(e){if(e?.code==='quota_exceeded')toast('Storage is full. Delete old messages or uploads.');else if(e?.code==='invalid_argument'){if(canWrite){canWrite=false;setComposer();toast("You can read here but not post.")}}else toast('Something went wrong. Try again.')}
 function name(u,p=S.profiles[u]){return (p?.name||'').trim()||S.names[u]||'Someone'}
-function nameHTML(u,p=S.profiles[u]||{}){const fx=FX[p.fx]?p.fx:'none';return `<span class="nm fx-${fx}" style="--g1:${sc(p.color,'#c9c2d8')};--g2:${sc(p.color2,sc(p.color,'#c9c2d8'))};font-family:${fam(p.font)};--fs:${fsz(p.font)}">${esc(name(u,p))}</span>`}
+function nameHTML(u,p=S.profiles[u]||{}){const fx=FX[p.fx]||p.fx==='rgrad'||p.fx==='rholo'?p.fx:'none';return `<span class="nm fx-${fx}" style="--g1:${sc(p.color,'#c9c2d8')};--g2:${sc(p.color2,sc(p.color,'#c9c2d8'))};--g3:${sc(p.color3,sc(p.color2,sc(p.color,'#c9c2d8')))};font-family:${fam(p.font)};--fs:${fsz(p.font)}">${esc(name(u,p))}</span>`}
 function statusOf(u){const p=S.profiles[u]||{};if(!S.online.has(u)||p.status==='invisible')return 'off';return p.status==='away'?'away':p.status==='busy'?'busy':'on'}
 function avHTML(u,size,p=S.profiles[u]||{},dot=size<=40){const n=name(u,p);const bg=p.avatar?`background-image:url('${esc(blob(p.avatar))}');`:'';const d=DECO[p.deco]&&p.deco!=='none'?' d-'+p.deco:'';const hat=HATS[p.hat]?p.hat:null;const st=statusOf(u);return `<span class="av${d}${hat==='noir'?' noir':''}" data-u="${esc(u)}" style="width:${size}px;height:${size}px;font-size:${Math.round(size*.38)}px;background-color:${sc(p.color)};--dc:${sc(p.color,'#ff4f6d')};--dc2:${sc(p.color2,'#7a6bff')};${bg}">${p.avatar?'':esc(n[0]?.toUpperCase()||'?')}${hat?hatSVG(hat,p):''}${dot?`<i class="dot${st==='off'?'':' '+st}"></i>`:''}</span>`}
 const pairId=(a,b)=>[a,b].sort().join('+');
