@@ -1170,8 +1170,9 @@ async function runImport(t,onStep){
  for(const {r,pos} of rs){
   let bits=0n;try{bits=BigInt(r.permissions||0)}catch{}
   const perms=Object.fromEntries(Object.entries(P).map(([k,b])=>[k,(bits&b)===b]));
-  const col=+r.color?'#'+(+r.color).toString(16).padStart(6,'0'):'#9a9aa8';
-  const doc=await ref.collection('roles').add({name:String(r.name).slice(0,32),color:col,color2:col,style:'solid',icon:r.unicode_emoji||null,iconImg:null,hoist:!!r.hoist,perms,pos:now+pos,created:now});
+  const hx=n=>+n?'#'+(+n).toString(16).padStart(6,'0'):null;const cs=r.colors||{};
+  const col=hx(cs.primary_color)||hx(r.color)||'#9a9aa8',c2=hx(cs.secondary_color),c3=hx(cs.tertiary_color);
+  const doc=await ref.collection('roles').add({name:String(r.name).slice(0,32),color:col,color2:c2||col,style:c3?'holo':c2?'gradient':'solid',icon:r.unicode_emoji||null,iconImg:null,hoist:!!r.hoist,perms,pos:now+pos,created:now});
   if(perms.admin&&(!top||pos>top.pos))top={id:doc.id,pos};step();
  }
  if(top)await ref.collection('members').doc(me).set({roles:[top.id]});step();
@@ -1196,7 +1197,7 @@ function importModal(){
   const t=parseTpl(v);
   if(t.err){$('#tplsum').innerHTML=`<p class="note" style="color:#ff6b6b;margin-top:10px">${esc(t.err)}</p>`;return}
   busyImp=true;f.tpl.disabled=true;$('#tplgo').innerHTML='';
-  const show=(d,n)=>{$('#tplsum').innerHTML=`<div class="tplsum"><b>${esc(t.name)}</b><div class="tplst"><span><b>${t.cats.length}</b> categories</span><span><b>${t.text.length}</b> text channels</span><span><b>${t.roles.length}</b> roles</span></div><div class="ibar"><i style="width:${Math.round(d/n*100)}%"></i></div><p class="note" style="font-size:12px;margin:6px 0 0">Importing ${d} of ${n}…${t.voice.length?` ${t.voice.length} voice channel${t.voice.length===1?'':'s'} skipped.`:''}</p></div>`};
+  const show=(d,n)=>{$('#tplsum').innerHTML=`<div class="tplsum"><b>${esc(t.name)}</b><div class="tplst"><span><b>${t.cats.length}</b> categories</span><span><b>${t.text.length}</b> text channels</span><span><b>${t.roles.length}</b> roles${t.roles.some(r=>r.colors?.secondary_color)?` (${t.roles.filter(r=>r.colors?.secondary_color).length} gradient)`:''}</span></div><div class="ibar"><i style="width:${Math.round(d/n*100)}%"></i></div><p class="note" style="font-size:12px;margin:6px 0 0">Importing ${d} of ${n}…${t.voice.length?` ${t.voice.length} voice channel${t.voice.length===1?'':'s'} skipped.`:''}</p></div>`};
   show(0,1);
   try{const sid=await runImport(t,show);toast(`${t.name} imported`);closeModal();openServer(sid)}catch(e){busyImp=false;f.tpl.disabled=false;fail(e)}
  });
