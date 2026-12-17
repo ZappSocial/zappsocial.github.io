@@ -1,0 +1,110 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Zapp setup code</title>
+<style>body{margin:0;background:#1e1f22;color:#eceef1;font:16px -apple-system,system-ui,sans-serif;padding:20px}h1{font-size:22px;margin:0 0 6px}p{color:#b5bac1;margin:0 0 14px;line-height:1.45}
+button{width:100%;height:56px;border:0;border-radius:14px;background:#ef6a3a;color:#fff;font:700 18px -apple-system,system-ui,sans-serif;margin-bottom:14px}button.ok{background:#2ea562}
+textarea{width:100%;box-sizing:border-box;height:55vh;background:#111214;color:#cfd3d8;border:1px solid #333;border-radius:12px;padding:12px;font:12px ui-monospace,Menlo,monospace}a{color:#8ab4ff}</style></head><body>
+<h1>zapp-ai function code</h1><p>Tap the button, then go back to Supabase and paste it into the new function. Name the function <b>zapp-ai</b>.</p>
+<button id="b">Copy code</button>
+<p><a href="https://supabase.com/dashboard/project/rfayxerasnvsylrzmvse/functions">Open Supabase Edge Functions</a></p>
+<textarea id="c" readonly>// Supabase Edge Function named: zapp-ai
+// AI bot builder, AI bot replies, and Discord bot import for Zapp.
+// Needs one secret: GEMINI_API_KEY (free key from https://aistudio.google.com/apikey)
+const cors = {
+  &quot;Access-Control-Allow-Origin&quot;: &quot;*&quot;,
+  &quot;Access-Control-Allow-Headers&quot;: &quot;authorization, x-client-info, apikey, content-type&quot;,
+  &quot;Access-Control-Allow-Methods&quot;: &quot;POST, OPTIONS&quot;,
+};
+const json = (b: unknown, s = 200) =&gt;
+  new Response(JSON.stringify(b), { status: s, headers: { ...cors, &quot;Content-Type&quot;: &quot;application/json&quot; } });
+
+const hits = new Map&lt;string, number[]&gt;();
+function tooMany(req: Request) {
+  let id = &quot;anon&quot;;
+  try {
+    const p = (req.headers.get(&quot;authorization&quot;) || &quot;&quot;).split(&quot;.&quot;)[1];
+    id = JSON.parse(atob(p.replace(/-/g, &quot;+&quot;).replace(/_/g, &quot;/&quot;))).sub || &quot;anon&quot;;
+  } catch { /* ignore */ }
+  const now = Date.now();
+  const list = (hits.get(id) || []).filter((t) =&gt; now - t &lt; 60000);
+  list.push(now);
+  hits.set(id, list);
+  return list.length &gt; 15;
+}
+
+async function gemini(prompt: string, asJson: boolean, max: number) {
+  const key = Deno.env.get(&quot;GEMINI_API_KEY&quot;);
+  if (!key) throw new Error(&quot;no_key&quot;);
+  let last = &quot;&quot;;
+  for (const m of [&quot;gemini-flash-latest&quot;, &quot;gemini-2.5-flash&quot;, &quot;gemini-2.0-flash&quot;]) {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+      method: &quot;POST&quot;,
+      headers: { &quot;Content-Type&quot;: &quot;application/json&quot;, &quot;x-goog-api-key&quot;: key },
+      body: JSON.stringify({
+        contents: [{ role: &quot;user&quot;, parts: [{ text: prompt }] }],
+        generationConfig: { maxOutputTokens: max, temperature: 0.9, ...(asJson ? { responseMimeType: &quot;application/json&quot; } : {}) },
+      }),
+    });
+    const t = await r.text();
+    if (r.status === 404 || r.status === 400) { last = t; continue; }
+    if (r.status === 429) throw new Error(&quot;busy&quot;);
+    if (!r.ok) throw new Error(&quot;ai_error &quot; + r.status);
+    const j = JSON.parse(t);
+    return (j.candidates?.[0]?.content?.parts || []).map((p: { text?: string }) =&gt; p.text || &quot;&quot;).join(&quot;&quot;);
+  }
+  throw new Error(&quot;ai_error &quot; + last.slice(0, 120));
+}
+
+const RULES = `Replies can use **bold**, *italic* and these variables: {user} (the person), {server}, {channel}, {members} (member count), {args} (text typed after the command), {roll} (1-6), {coin}, {8ball}, {number:1-100}, {random:option one|option two|option three}. Use {random:...} with 5 or more options for jokes, facts, quotes or compliments so answers vary. Keep everything friendly and fine for all ages.`;
+const SHAPE = `Return ONLY JSON shaped like {&quot;name&quot;:&quot;short name, max 24 chars&quot;,&quot;emoji&quot;:&quot;one emoji&quot;,&quot;color&quot;:&quot;#hex&quot;,&quot;desc&quot;:&quot;one sentence, max 100 chars&quot;,&quot;cmds&quot;:[{&quot;n&quot;:&quot;lowercase name: letters, numbers, _ or -&quot;,&quot;d&quot;:&quot;short description&quot;,&quot;r&quot;:&quot;reply text&quot;,&quot;ai&quot;:false}],&quot;keys&quot;:[{&quot;k&quot;:&quot;keyword&quot;,&quot;r&quot;:&quot;reply&quot;,&quot;exact&quot;:false}],&quot;wel&quot;:{&quot;on&quot;:false,&quot;t&quot;:&quot;welcome text&quot;},&quot;persona&quot;:&quot;&quot;}. Set &quot;ai&quot;: true only on commands that must answer free text (like /ask or /advice); for those, &quot;r&quot; holds short instructions for how to answer. If the bot should chat when someone @mentions it, set &quot;persona&quot; to a one-sentence personality, otherwise &quot;&quot;.`;
+
+Deno.serve(async (req) =&gt; {
+  if (req.method === &quot;OPTIONS&quot;) return new Response(&quot;ok&quot;, { headers: cors });
+  if (req.method !== &quot;POST&quot;) return json({ error: &quot;POST only&quot; }, 405);
+  if (tooMany(req)) return json({ error: &quot;busy&quot; }, 429);
+  let body: Record&lt;string, any&gt; = {};
+  try { body = await req.json(); } catch { return json({ error: &quot;bad_request&quot; }, 400); }
+  try {
+    if (body.action === &quot;bot&quot;) {
+      const want = String(body.prompt || &quot;&quot;).slice(0, 600);
+      const base = body.base ? `\nIt is an existing Discord bot. Keep its name, description and exactly these command names, and write a good reply for each:\n${JSON.stringify(body.base).slice(0, 3000)}` : &quot;&quot;;
+      const out = await gemini(`You design bots for Zapp, a chat app like Discord. Bot request: &quot;${want}&quot;.${base}\nMake 2 to 8 commands unless the request says otherwise. ${RULES}\n${SHAPE}`, true, 2048);
+      const m = out.match(/\{[\s\S]*\}/);
+      if (!m) throw new Error(&quot;ai_error bad_json&quot;);
+      return json({ bot: JSON.parse(m[0]) });
+    }
+    if (body.action === &quot;reply&quot;) {
+      const out = await gemini(`You are ${String(body.bot || &quot;a bot&quot;).slice(0, 40)}, a bot in the chat app Zapp. Your instructions: ${String(body.persona || &quot;Be helpful and friendly.&quot;).slice(0, 600)}\n${String(body.user || &quot;Someone&quot;).slice(0, 40)} wrote: &quot;${String(body.input || &quot;&quot;).slice(0, 800)}&quot;\nReply in under 90 words. No preamble. Keep it friendly and fine for all ages.`, false, 1024);
+      return json({ text: out.trim().slice(0, 1500) });
+    }
+    if (body.action === &quot;discord&quot;) {
+      const tok = String(body.token || &quot;&quot;).trim(), appId = String(body.appId || &quot;&quot;).trim();
+      if (tok) {
+        const h = { Authorization: &quot;Bot &quot; + tok };
+        const ar = await fetch(&quot;https://discord.com/api/v10/applications/@me&quot;, { headers: h });
+        if (!ar.ok) return json({ error: &quot;bad_token&quot; }, 400);
+        const a = await ar.json();
+        const cr = await fetch(`https://discord.com/api/v10/applications/${a.id}/commands`, { headers: h });
+        const cmds = cr.ok ? await cr.json() : [];
+        const bu = a.bot || {};
+        return json({
+          name: bu.username || a.name, desc: a.description || &quot;&quot;,
+          img: bu.avatar ? `https://cdn.discordapp.com/avatars/${bu.id}/${bu.avatar}.png?size=256` : a.icon ? `https://cdn.discordapp.com/app-icons/${a.id}/${a.icon}.png?size=256` : &quot;&quot;,
+          cmds: (Array.isArray(cmds) ? cmds : []).filter((c: any) =&gt; (c.type || 1) === 1).slice(0, 25)
+            .map((c: any) =&gt; ({ n: c.name, d: c.description || &quot;&quot;, opts: (c.options || []).map((o: any) =&gt; o.name) })),
+        });
+      }
+      if (/^\d{15,22}$/.test(appId)) {
+        const r = await fetch(`https://discord.com/api/v10/applications/${appId}/rpc`);
+        if (!r.ok) return json({ error: &quot;not_found&quot; }, 404);
+        const a = await r.json();
+        return json({ name: a.name, desc: a.description || &quot;&quot;, img: a.icon ? `https://cdn.discordapp.com/app-icons/${a.id}/${a.icon}.png?size=256` : &quot;&quot;, cmds: [] });
+      }
+      return json({ error: &quot;bad_request&quot; }, 400);
+    }
+    return json({ error: &quot;unknown action&quot; }, 400);
+  } catch (e) {
+    const m = String((e as Error).message || e);
+    return json({ error: m === &quot;no_key&quot; ? &quot;no_key&quot; : m === &quot;busy&quot; ? &quot;busy&quot; : &quot;ai_error&quot; }, m === &quot;no_key&quot; ? 503 : m === &quot;busy&quot; ? 429 : 502);
+  }
+});
+</textarea>
+<script>const b=document.getElementById('b'),c=document.getElementById('c');b.onclick=async()=>{try{await navigator.clipboard.writeText(c.value)}catch{c.focus();c.select();document.execCommand('copy')}b.textContent='Copied! Now paste it in Supabase';b.className='ok'}</script></body></html>
