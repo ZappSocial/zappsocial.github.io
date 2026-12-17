@@ -1294,7 +1294,7 @@ const sbar=(l,extra='')=>`<div class="sbar">${extra}<span style="flex:1"></span>
 async function busy(f,fn){const b=f.querySelector('[type=submit]');if(b){b.disabled=true;b.textContent='Saving…'}try{await fn()}catch(e){fail(e)}finally{if(b){b.disabled=false;b.textContent=b.dataset.l}}}
 function ovSec(c,s){
  const d=s.data;
- c.innerHTML=`<h2 class="sh">Overview</h2><p class="note">The basics people see first.</p><form id="sf"><div class="ovr">${srvIcon(d,88)}<div style="flex:1;min-width:200px"><label for="ovn">Server name</label><input id="ovn" name="n" required maxlength="60" value="${esc(d.name||'')}"><label for="ovd">Description</label><input id="ovd" name="ds" maxlength="120" value="${esc(d.desc||'')}" placeholder="What's this server about?"></div></div>
+ c.innerHTML=`<h2 class="sh">Overview</h2><p class="note">The basics people see first.</p><form id="sf"><div class="ovr">${srvIcon(d,88)}<div style="flex:1;min-width:200px"><label for="ovn">Server name</label><input id="ovn" name="n" required maxlength="60" value="${esc(d.name||'')}"><label for="ovd">Description</label><input id="ovd" name="ds" maxlength="120" value="${esc(d.desc||'')}" placeholder="What's this server about?"><label>Server ID</label><div class="idrow"><input readonly value="${esc(s.id)}" aria-label="Server ID"><button type="button" class="btn alt sm" data-copyid="${esc(s.id)}">Copy</button></div></div></div>
  ${A?`<label for="ovi">Server icon (GIFs work)</label><input id="ovi" type="file" accept="image/*">`:''}${d.icon?'<label><input type="checkbox" name="rmi"> Remove icon</label>':''}
  <label for="ovw">Welcome message</label><textarea id="ovw" name="wel" rows="4" maxlength="400" placeholder="Shown at the top of the first channel. Say hi, list the rules, set the vibe.">${esc(d.welcome||'')}</textarea>${sbar('Save changes')}</form>`;
  const f=$('#sf');
@@ -1539,6 +1539,7 @@ function fmt(t){
  const multi=[...new Set([...Object.keys(S.profiles).map(u=>name(u)),...(S.bots||[]).map(x=>String(x.data.name||'')),...(S.roles||[]).map(r=>String(r.data.name||''))].filter(n=>/\s/.test(n)&&n.length<=40))].sort((a,b)=>b.length-a.length);
  for(const n of multi){const e=esc(n).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');h=h.replace(new RegExp('(^|\\s)@('+e+')(?=$|[\\s.,!?:;)])','gi'),'$1<span class="mtn">@$2</span>')}
  h=h.replace(/(^|\s)@([\p{L}\p{N}_.-]{2,32})/gu,'$1<span class="mtn">@$2</span>');
+ if(S.view?.k==='s')h=h.replace(/(^|\s)#([\w-]{1,32})/g,(m,a,n)=>{const c=S.channels.find(x=>String(x.data.name).toLowerCase()===n.toLowerCase());return c?`${a}<span class="chm" data-cid="${esc(c.id)}">#${n}</span>`:m});
  return h;
 }
 const onlyEmoji=t=>/^(\s*(:[a-z0-9_]{2,32}:|\p{Extended_Pictographic}️?)\s*){1,4}$/u.test(t);
@@ -1695,7 +1696,7 @@ function openServer(sid){
  unSrv.push(db.collection(base+'/cats').onSnapshot(s=>{S.cats=s.docs.map(d=>({id:d.id,data:d.data()})).sort(byPos);if(S.view?.sid===sid){renderSide();refreshSettings()}},()=>{}));
  unSrv.push(db.collection(base+'/roles').onSnapshot(s=>{S.roles=s.docs.map(d=>({id:d.id,data:d.data()})).sort((a,b)=>byPos(b,a));if(S.view?.sid===sid)afterMembers()},()=>{}));
  unSrv.push(db.collection(base+'/boosts').onSnapshot(s=>{S.boosts={};s.docs.forEach(d=>S.boosts[d.id]=d.data());if(S.view?.sid===sid){renderSide();renderMembers();applyTheme();renderRail();refreshSettings();if(msgPath())renderMsgs()}},()=>{}));
- unSrv.push(db.collection(base+'/bots').onSnapshot(s=>{S.bots=s.docs.map(d=>({id:d.id,data:d.data()})).sort((a,b)=>(a.data.created||0)-(b.data.created||0));if(S.view?.sid===sid){renderMembers();if(msgPath())renderMsgs();refreshSettings()}},()=>{}));
+ unSrv.push(db.collection(base+'/bots').onSnapshot(s=>{S.bots=s.docs.map(d=>({id:d.id,data:d.data()})).map(fixBot).sort((a,b)=>(a.data.created||0)-(b.data.created||0));if(S.view?.sid===sid){saveFixedBots(sid);renderMembers();if(msgPath())renderMsgs();refreshSettings()}},()=>{}));
  unSrv.push(db.collection(base+'/members').onSnapshot(s=>{S.members={};s.docs.forEach(d=>S.members[d.id]=d.data());if(S.view?.sid===sid)afterMembers()},()=>{}));
  presence();
 }
@@ -2136,7 +2137,7 @@ function ephHTML(){const k=viewKey();return S.eph.filter(e=>e.k===k).map((e,i)=>
 const BOT_SYS={automod:{name:'AutoMod',emoji:'🛡️',color:'#ef6a3a',desc:'Keeps the chat clean. Set it up in Server settings.'}};
 function botOf(id){return BOT_SYS[id]||S.bots.find(b=>b.id===id)?.data||{name:'Deleted bot',emoji:'🤖',color:'#6b7280'}}
 function botAv(id,size,nocard){const b=botOf(id);return `<span class="av botav"${nocard?'':` data-botcard="${esc(id)}"`} style="width:${size}px;height:${size}px;font-size:${Math.round(size*.5)}px;background:${b.img?`url('${esc(blob(b.img))}') center/cover`:b.imgUrl?`url('${esc(b.imgUrl)}') center/cover`:`linear-gradient(140deg,${sc(b.color,'#5865f2')},color-mix(in srgb,${sc(b.color,'#5865f2')} 55%,#000))`}">${b.img||b.imgUrl?'':esc(b.emoji||'🤖')}</span>`}
-function botName(id){const b=botOf(id);return `<span class="nm" style="color:${sc(b.color,'#9aa4ff')}">${esc(b.name||'Bot')}</span><span class="btag">${ic('check',10)}${id==='automod'?'SYSTEM':'BOT'}</span>`}
+function botName(id){const b=botOf(id);const bb=S.bots.find(x=>x.id===id);const rr=bb?(bb.data.roles||[]).map(r=>S.roles.find(x=>x.id===r)).filter(Boolean):[];const cr=rr.find(r=>r.data.color),ir=rr.find(r=>r.data.icon||r.data.iconImg);return `<span class="nm" style="color:${cr?sc(cr.data.color,'#9aa4ff'):sc(b.color,'#9aa4ff')}">${esc(b.name||'Bot')}</span>${ir?roleIcon(ir.data,15):''}<span class="btag">${ic('check',10)}${id==='automod'?'SYSTEM':'BOT'}</span>`}
 const BUILTIN={shrug:['Adds ¯\\_(ツ)_/¯ to your message','¯\\_(ツ)_/¯'],tableflip:['Flips a table','(╯°□°)╯︵ ┻━┻'],unflip:['Puts the table back','┬─┬ノ( º _ ºノ)'],lenny:['Adds a lenny face','( ͡° ͜ʖ ͡°)']};
 const BALL=['It is certain.','Without a doubt.','Yes, definitely.','Most likely.','Signs point to yes.','Ask again later.','Better not tell you now.','Cannot predict now.','Don\'t count on it.','My reply is no.','Very doubtful.','Outlook not so good.'];
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
@@ -2186,6 +2187,7 @@ function caretAt(){const b=$('#box');const before=b.value.slice(0,b.selectionSta
 function cmdPop(){
  const p=$('#cmdpop');if(!p)return;const v=$('#box').value;
  if(!msgPath()){p.classList.remove('open');return}
+ const ha=hashAt();if(ha&&chanPop(ha))return;
  const at=caretAt();
  if(at){p.dataset.mode='men';const list=mentionList(at.q);if(!list.length){p.classList.remove('open');return}cmdSel=Math.min(cmdSel,list.length-1);
   p.innerHTML=`<div class="cph">${ic('at',13)} Members${at.q?` matching <b>@${esc(at.q)}</b>`:''}</div>`+list.map((x,i)=>x.u?`<button type="button" class="${i===cmdSel?'on':''}" data-usemen="${esc(x.u)}">${avHTML(x.u,24,undefined,false)}<b>${nameHTML(x.u)}</b><small>${S.profiles[x.u]?.username?'@'+esc(S.profiles[x.u].username):''}</small><em>${statusOf(x.u)==='off'?'Offline':'Online'}</em></button>`:`<button type="button" class="${i===cmdSel?'on':''}" data-usemen="bot:${esc(x.b)}">${botAv(x.b,24,1)}<b>${esc(botOf(x.b).name)}</b><small></small><em>Bot</em></button>`).join('');
@@ -2294,9 +2296,9 @@ document.addEventListener('click',e=>{
  const bx=$('#box');
  bx.addEventListener('keydown',e=>{
   const p=$('#cmdpop');if(!p?.classList.contains('open'))return;
-  const items=[...p.querySelectorAll('[data-usecmd],[data-usemen],[data-addopt],[data-useopt]')];
+  const items=[...p.querySelectorAll('[data-usecmd],[data-usemen],[data-addopt],[data-useopt],[data-usechan]')];
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();e.stopImmediatePropagation();cmdSel=(cmdSel+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;cmdPop();return}
-  if((e.key==='Enter'&&!e.shiftKey)||e.key==='Tab'){if(e.key==='Enter'&&p.dataset.mode==='opts')return;const it=items[cmdSel];if(it){e.preventDefault();e.stopImmediatePropagation();const q=it.dataset;q.usemen?useMention(q.usemen):q.addopt?addOpt(q.addopt):q.useopt!=null?useOpt(q.useopt):useCmd(q.usecmd)}return}
+  if((e.key==='Enter'&&!e.shiftKey)||e.key==='Tab'){if(e.key==='Enter'&&p.dataset.mode==='opts')return;const it=items[cmdSel];if(it){e.preventDefault();e.stopImmediatePropagation();const q=it.dataset;q.usechan?useChan(q.usechan):q.usemen?useMention(q.usemen):q.addopt?addOpt(q.addopt):q.useopt!=null?useOpt(q.useopt):useCmd(q.usecmd)}return}
   if(e.key==='Escape'){p.classList.remove('open');e.stopImmediatePropagation()}
  });
  bx.addEventListener('click',()=>{cmdPop()});
@@ -2408,7 +2410,7 @@ function userItems(u,el){
   else if(fs==='outgoing')it.push({l:'Cancel friend request',i:'x',f:()=>dropFriend(u,'Request cancelled')});
   else it.push({l:'Add friend',i:'plus',f:()=>sendFriend(u)});}
  if(srv&&can('roles')&&S.roles.length&&srvMembers(srv.id).includes(u)){it.push({sep:1});const mine=rolesOf(u).map(r=>r.id);for(const r of S.roles.slice(0,12))it.push({l:r.data.name||'role',i:mine.includes(r.id)?'check':null,on:mine.includes(r.id),f:()=>toggleRole(u,r.id)})}
- it.push({sep:1});if(p.username)it.push({l:'Copy username',i:'copy',f:()=>copy('@'+p.username,'Username copied')});
+ it.push({sep:1});if(p.username)it.push({l:'Copy username',i:'copy',f:()=>copy('@'+p.username,'Username copied')});it.push({l:'Copy user ID',i:'copy',f:()=>copy(u,'User ID copied')});
  return it;
 }
 function msgItems(mid,el){
@@ -2419,6 +2421,7 @@ function msgItems(mid,el){
  if(m.text)it.push({l:'Copy text',i:'copy',f:()=>copy(m.text,'Message copied')});
  if(!isBot&&m.uid!==me&&msgPath())it.push({l:'Mention',i:'at',f:()=>insertMention(m.uid)});
  if(m.uid&&!isBot)it.push({l:'Profile',i:'users',f:()=>openPop(m.uid,el.querySelector('.av')||el)});
+ it.push({l:'Copy message ID',i:'copy',f:()=>copy(mid,'Message ID copied')});
  if(mod&&canWrite&&me){it.push({sep:1});it.push({l:'Delete message',i:'trash',danger:1,f:()=>fakeClick({del:mid})})}
  return it;
 }
@@ -2426,7 +2429,7 @@ function chanItems(cid){
  const c=S.channels.find(x=>x.id===cid);if(!c)return null;const sid=S.view?.sid,p=S.pings[sid];const it=[];
  if(p&&(!p.cid||p.cid===cid))it.push({l:'Mark as read',i:'check',f:()=>clearPing(sid)});
  if(can('channels')){it.push({l:'Edit channel',i:'gear',f:()=>channelModal(c)});it.push({l:'Create channel',i:'plus',f:()=>channelModal(null,c.data.cat||null)})}
- it.push({l:'Copy channel name',i:'copy',f:()=>copy('#'+c.data.name,'Channel name copied')});
+ it.push({l:'Copy channel name',i:'copy',f:()=>copy('#'+c.data.name,'Channel name copied')});it.push({l:'Copy channel ID',i:'copy',f:()=>copy(cid,'Channel ID copied')});
  return it;
 }
 function srvItems(sid){
@@ -2438,6 +2441,7 @@ function srvItems(sid){
  it.push({sep:1});
  it.push({l:'Server settings',i:'gear',f:()=>withServer(sid,()=>openSettings())});
  it.push({l:'Edit my profile',i:'palette',f:()=>me&&profileModal()});
+ it.push({l:'Copy server ID',i:'copy',f:()=>copy(sid,'Server ID copied')});
  if(!own){it.push({sep:1});it.push({l:'Leave server',i:'x',danger:1,f:()=>fakeClick({leave:sid})})}
  return it;
 }
@@ -2453,6 +2457,7 @@ function ctxFor(target){
  if((el=target.closest('#rail .srv[data-sid]'))){items=srvItems(el.dataset.sid);const sv=S.allServers.find(x=>x.id===el.dataset.sid);head=esc(sv?.data.name||'')}
  else if((el=target.closest('#rail [data-dm],#list [data-dm]'))){items=dmItems(el.dataset.dm,el);head=esc(name(el.dataset.dm))}
  else if((el=target.closest('#list [data-cid]'))){items=chanItems(el.dataset.cid);head='#'+esc(S.channels.find(x=>x.id===el.dataset.cid)?.data.name||'')}
+ else if((el=target.closest('#mem [data-botcard],.who [data-botcard],.m>.botav[data-botcard]'))&&el.dataset.botcard!=='automod'&&S.bots.find(x=>x.id===el.dataset.botcard)){items=botItems(el.dataset.botcard,el);head=esc(botOf(el.dataset.botcard).name)}
  else if((el=target.closest('#msgs .m[id^="m-"]'))&&!target.closest('.who [data-prof],.m>.av[data-u]')){items=msgItems(el.id.slice(2),el)}
  else if((el=target.closest('[data-prof],[data-u]'))){const u=el.dataset.prof||el.dataset.u;if(S.profiles[u]){items=userItems(u,el);head=esc(name(u))}}
  return items?{items,head,el}:null;
@@ -2493,7 +2498,7 @@ function resolveVal(o,v){
  if(o.t==='num'){const n=parseFloat(v);return isNaN(n)?{bad:1}:{v:n,show:String(n)}}
  if(o.t==='bool'){const y=/^(true|yes|y|1|on)$/i.test(v),nn=/^(false|no|n|0|off)$/i.test(v);return y||nn?{v:y,show:y?'yes':'no'}:{bad:1}}
  if(o.ch?.length){const c=o.ch.find(c=>c.v.toLowerCase()===v.toLowerCase()||c.n.toLowerCase()===v.toLowerCase());return c?{v:c.v,show:c.n}:{bad:1}}
- if(o.t==='channel'){const nm=v.replace(/^#/,'').toLowerCase();const c=S.channels.find(c=>c.id===v||String(c.data.name).toLowerCase()===nm);return c?{v:c.id,show:'#'+c.data.name}:{bad:1}}
+ if(o.t==='channel'){v=v.replace(/^<#(.+)>$/,'$1');const nm=v.replace(/^#/,'').toLowerCase();const c=S.channels.find(c=>c.id===v||String(c.data.name).toLowerCase()===nm);return c?{v:c.id,show:'#'+c.data.name}:{bad:1}}
  if(o.t==='role'||o.t==='mention'){const nm=v.replace(/^@/,'').toLowerCase();const r=S.roles.find(r=>String(r.data.name).toLowerCase()===nm);if(r)return {v:r.id,show:'@'+r.data.name,role:1};if(o.t==='role')return {bad:1}}
  if(o.t==='user'||o.t==='mention'){const nm=v.replace(/^@/,'').toLowerCase();const ids=s?srvMembers(s.id):[];const u=ids.find(u=>name(u).toLowerCase()===nm||(S.profiles[u]?.username||'').toLowerCase()===nm)||ids.find(u=>name(u).toLowerCase().startsWith(nm));return u?{v:u,show:'@'+name(u)}:{bad:1}}
  return {v:v.slice(0,2000),show:v.slice(0,2000)};
@@ -2602,6 +2607,42 @@ const ACT_OPTS={announce:[{n:'message',d:'What to announce (type \\n for a new l
  purge:[{n:'amount',d:'How many messages to delete (1-100)',t:'int',req:true},{n:'user',d:'Only delete messages from this user',t:'user'}],
  welcome_setup:[{n:'channel',d:'Where to post the welcome',t:'channel',req:true},{n:'message',d:'Custom text. Use {user} {username} {server} {count}',t:'text'},{n:'role',d:'Role to give new members (optional)',t:'role'}]};
 const ACT_NOTE={announce:'Posts the message as an embed. Needs Manage messages.',purge:'Deletes recent messages in the channel. Needs Manage messages.',welcome_setup:'Turns on this bot\'s welcome in the channel you pick. Needs Manage server.',welcome_test:'Posts a preview of the welcome using you.',welcome_off:'Turns this bot\'s welcome off. Needs Manage server.'};
+/* ===== repair old Discord imports, # channel picker, IDs, bot roles ===== */
+const KNOWN_SUBS={
+ welcome:[{n:'setup',d:'Turn on welcome messages (or change them)',act:'welcome_setup'},{n:'test',d:'Preview the welcome message using yourself',act:'welcome_test'},{n:'off',d:'Turn welcome messages off',act:'welcome_off'}],
+ giveaway:[{n:'start',d:'Start a giveaway'},{n:'end',d:'End a giveaway now and pick winners'},{n:'reroll',d:'Pick new winners for an ended giveaway'}],
+ code:[{n:'create',d:'Create a redeem code'},{n:'delete',d:'Delete a redeem code'},{n:'list',d:'List all redeem codes'}],
+ memory:[{n:'view',d:'See what the AI remembers about you'},{n:'forget',d:'Make the AI forget everything about you'}],
+ donoroles:[{n:'get',d:'Claim a donor role you have earned'}]
+};
+function fixBot(b){
+ const cmds=b.data.cmds||[];let changed=false;const out=[];
+ for(const c of cmds){const subs=KNOWN_SUBS[c.n];const on=(c.o||[]).map(o=>o.n);
+  if(subs&&on.length&&on.every(n=>subs.some(s=>s.n===n))&&(c.o||[]).every(o=>!o.d&&o.t==='text')){changed=true;
+   for(const s of subs.filter(s=>on.includes(s.n))){const act=s.act||'reply';out.push({n:`${c.n} ${s.n}`,d:s.d,act,r:act==='reply'?`✅ ${s.d}`:'',o:ACT_OPTS[act]?JSON.parse(JSON.stringify(ACT_OPTS[act])).map(o=>({req:false,ch:[],...o})):[]})}}
+  else out.push(c)}
+ if(!changed)return b;
+ const d={...b.data,cmds:out};if(out.some(c=>c.act==='welcome_setup')&&!(d.wel?.style&&d.wel.style!=='text'))d.wel={...(d.wel||{}),style:'null',title:d.wel?.title||'Welcome to {server}',color:d.wel?.color||'#e91e63',t:d.wel?.t||"We're happy to have you here.",mention:true};
+ return {...b,data:d,fixed:true};
+}
+function saveFixedBots(sid){if(!can('server'))return;for(const b of S.bots)if(b.fixed){b.fixed=false;const {fixed,...rest}=b;db.doc(`servers/${sid}/bots/${b.id}`).set(b.data).catch(()=>{})}}
+/* # channel picker */
+function hashAt(){const b=$('#box');const before=b.value.slice(0,b.selectionStart??b.value.length);const m=before.match(/(^|\s)#([^\s#]{0,32})$/);return m&&S.view?.k==='s'?{q:m[2].toLowerCase(),start:before.length-m[2].length-1}:null}
+function chanPop(at){const p=$('#cmdpop');const list=S.channels.filter(c=>String(c.data.name).toLowerCase().startsWith(at.q)||String(c.data.name).toLowerCase().includes(at.q)).slice(0,25);if(!list.length){p.classList.remove('open');return true}
+ p.dataset.mode='men';cmdSel=Math.min(cmdSel,list.length-1);const cat=id=>S.cats.find(x=>x.id===id)?.data.name||'';
+ p.innerHTML=`<div class="cph">${ic('hash',13)} Channels${at.q?` matching <b>#${esc(at.q)}</b>`:''}</div>`+list.map((c,i)=>`<button type="button" class="${i===cmdSel?'on':''}" data-usechan="${esc(c.data.name)}"><span class="h" style="width:22px;display:grid;place-items:center;color:var(--faint)">${c.data.icon&&c.data.icon!=='#'?esc(c.data.icon):ic('hash',16)}</span><b>${esc(c.data.name)}</b><small></small><em>${esc(cat(c.data.cat))}</em></button>`).join('');
+ p.classList.add('open');return true}
+function useChan(n){const b=$('#box'),at=hashAt();if(!at)return;const pos=b.selectionStart??b.value.length;b.value=b.value.slice(0,at.start)+'#'+n+' '+b.value.slice(pos);const c=at.start+n.length+2;b.focus();try{b.setSelectionRange(c,c)}catch{}$('#cmdpop')?.classList.remove('open');cmdSel=0}
+/* bot roles */
+const botRoles=b=>{const ids=b?.data?.roles||[];return S.roles.filter(r=>ids.includes(r.id))};
+async function toggleBotRole(bid,rid){const b=S.bots.find(x=>x.id===bid),s=curServer();if(!b||!s||!can('roles'))return;const ids=new Set(b.data.roles||[]);ids.has(rid)?ids.delete(rid):ids.add(rid);b.data={...b.data,roles:[...ids]};renderMembers();renderMsgs();try{await db.doc(`servers/${s.id}/bots/${bid}`).set(b.data)}catch(e){fail(e)}}
+function botItems(bid,el){const b=S.bots.find(x=>x.id===bid);if(!b)return null;const it=[{l:'View bot',i:'bot',f:()=>botCard(bid)}];
+ if(can('server'))it.push({l:'Edit bot',i:'gear',f:()=>{openSettings('bots');setTimeout(()=>{if(SET){SET.bot={id:b.id,d:JSON.parse(JSON.stringify({...BOT_TPL.blank,...b.data}))};renderSettings()}},50)}});
+ if(can('roles')&&S.roles.length){it.push({sep:1});const mine=b.data.roles||[];for(const r of S.roles.slice(0,12))it.push({l:r.data.name||'role',i:mine.includes(r.id)?'check':null,on:mine.includes(r.id),f:()=>toggleBotRole(bid,r.id)})}
+ it.push({sep:1},{l:'Copy bot ID',i:'copy',f:()=>copy(bid,'Bot ID copied')});return it}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-copyid]');if(!t)return;e.stopPropagation();e.preventDefault();copy(t.dataset.copyid,'ID copied')},true);
+document.addEventListener('click',e=>{const t=e.target.closest('[data-usechan]');if(!t)return;e.stopPropagation();e.preventDefault();useChan(t.dataset.usechan)},true);
+document.addEventListener('click',e=>{const t=e.target.closest('.chm[data-cid]');if(!t)return;e.stopPropagation();e.preventDefault();if(S.channels.find(c=>c.id===t.dataset.cid))openChannel(t.dataset.cid)},true);
 
 const box=$('#box');
 box.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}else if(e.key==='Escape'&&replyTo){replyTo=null;renderReply()}});
@@ -2944,5 +2985,9 @@ input.tgl:checked::after{transform:translateX(18px);background:#fff}
 .orow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:6px;border-radius:8px;background:var(--bg1);margin:6px 0}
 .orow input,.orow select{margin:0;flex:1 1 110px;min-width:90px}
 .embf{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.embf input{margin:0;flex:1 1 150px}.embf input[type=color]{flex:0 0 44px;height:40px;padding:2px}
+
+.chm{background:color-mix(in srgb,var(--acc2,#7a8bff) 22%,transparent);color:color-mix(in srgb,var(--acc2,#9aa4ff) 85%,#fff);padding:0 3px;border-radius:4px;font-weight:600;cursor:pointer}
+.chm:hover{background:color-mix(in srgb,var(--acc2,#7a8bff) 40%,transparent)}
+.idrow{display:flex;gap:8px;align-items:center}.idrow input{margin:0;flex:1;font:13px ui-monospace,Menlo,monospace;color:var(--mute)}
 </style>
 </body></html>
