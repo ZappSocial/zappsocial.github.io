@@ -91,7 +91,7 @@ Deno.serve(async (req) => {
           name: bu.username || a.name, desc: a.description || "",
           img: bu.avatar ? `https://cdn.discordapp.com/avatars/${bu.id}/${bu.avatar}.png?size=256` : a.icon ? `https://cdn.discordapp.com/app-icons/${a.id}/${a.icon}.png?size=256` : "",
           cmds: (Array.isArray(cmds) ? cmds : []).filter((c: any) => (c.type || 1) === 1).slice(0, 50)
-            .map((c: any) => ({ n: c.name, d: c.description || "", opts: (c.options || []).map((o: any) => o.name) })),
+            .map((c: any) => ({ n: c.name, d: c.description || "", opts: c.options || [] })),
         });
       }
       if (/^\d{15,22}$/.test(appId)) {
