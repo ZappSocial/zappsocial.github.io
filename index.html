@@ -2321,7 +2321,7 @@ document.addEventListener('click',e=>{
   aiBusy(t,async()=>{const r=await window.ZAP_AI({action:'bot',prompt:q});if(!r?.bot)throw new Error('ai');SET.bot={id:null,d:normBot(r.bot)};renderSettings();toast('Here\'s your bot. Check it over, then tap Create bot.')});return}
  if('dimport' in ds){const token=$('#dtok')?.value.trim(),appId=$('#dapp')?.value.trim();if(!token&&!appId){toast('Paste a bot token or an Application ID');return}
   aiBusy(t,async()=>{const r=await discordBot(token,appId);if($('#dtok'))$('#dtok').value='';
-   const img=/^https:\/\/cdn\.discordapp\.com\//.test(r.img||'')?r.img:'';let d=normBot({name:r.name,desc:String(r.desc||'').split('\n')[0],emoji:'🤖',cmds:[]},{imgUrl:img});const fc=flattenDiscord(r.cmds||[]);d.cmds=fc.map(c=>({...c,r:c.act==='reply'?`✅ ${c.d||c.n}${c.o.length?' · '+c.o.map(o=>`${o.n}: {${o.n}}`).join(', '):''}`:''}));if(fc.some(c=>c.act.startsWith('welcome')))d.wel={...d.wel,style:'null',title:'Welcome to {server}',color:'#e91e63',t:"We're happy to have you here.",mention:true};
+   const img=/^https:\/\/cdn\.discordapp\.com\//.test(r.img||'')?r.img:'';let d=normBot({name:r.name,desc:String(r.desc||'').split('\n')[0],emoji:'🤖',cmds:[]},{imgUrl:img});if((r.cmds||[]).some(c=>Array.isArray(c.opts)&&c.opts.some(o=>typeof o==='string')))toast('Update the zapp-ai function in Supabase first (zappsocial.github.io/setup.html), then import again, so subcommands like /welcome setup come over right.');const fc=flattenDiscord(r.cmds||[]);d.cmds=fc.map(c=>({...c,r:c.act==='reply'?`✅ ${c.d||c.n}{opts}`:''}));if(fc.some(c=>c.act.startsWith('welcome')))d.wel={...d.wel,style:'null',title:'Welcome to {server}',color:'#e91e63',t:"We're happy to have you here.",mention:true};
    if(d.cmds.length&&window.ZAP_AI){try{const f=await window.ZAP_AI({action:'bot',prompt:'Recreate this Discord bot for Zapp',base:{name:r.name,desc:r.desc,cmds:r.cmds}});const by={};for(const c of f?.bot?.cmds||[])by[String(c.n||'').toLowerCase()]=c;d.cmds=d.cmds.map(c=>by[c.n]&&by[c.n].r?{...c,r:String(by[c.n].r).slice(0,2000),ai:!!by[c.n].ai}:c);if(f?.bot?.persona)d.persona=String(f.bot.persona).slice(0,600)}catch{}}
    SET.bot={id:null,d};renderSettings();toast(`${d.name} imported from Discord`)});return}
  if('aifill' in ds){const d=SET.bot?.d;if(!d)return;aiBusy(t,async()=>{const f=await window.ZAP_AI({action:'bot',prompt:'Write replies for this bot',base:{name:d.name,desc:d.desc,cmds:d.cmds.map(c=>({n:c.n,d:c.d}))}});const by={};for(const c of f?.bot?.cmds||[])by[String(c.n||'').toLowerCase()]=c;d.cmds=d.cmds.map(c=>!c.r&&by[c.n]?{...c,r:String(by[c.n].r||'').slice(0,2000),ai:!!by[c.n].ai}:c);SET.dirty=true;renderSettings();toast('Replies written. Check them, then save.')});return}
@@ -2507,7 +2507,7 @@ function parseOpts(c,args){
  const out={},show={};for(const o of os){if(vals[o.n]==null||vals[o.n]===''){if(o.req)return {err:`**${o.n}** is required.`};continue}const r=resolveVal(o,vals[o.n]);if(!r)continue;if(r.bad)return {err:`**${o.n}**: "${vals[o.n]}" isn't a valid ${OPT_LABEL[o.t]||'value'}${o.ch?.length?` (pick ${o.ch.map(x=>x.n).join(', ')})`:''}.`};out[o.n]=r;show[o.n]=r.show}
  return {vals:out,show,args};
 }
-function fillOpts(txt,show){return String(txt||'').replace(/\{([a-z0-9_-]+)\}/gi,(m,k)=>show&&show[k.toLowerCase()]!=null?show[k.toLowerCase()]:m)}
+function fillOpts(txt,show,c){const names=new Set((c?.o||[]).map(o=>o.n));const got=Object.entries(show||{});return String(txt||'').replace(/\{opts\}/gi,got.length?' · '+got.map(([k,v])=>`${k}: ${v}`).join(', '):'').replace(/\{([a-z0-9_-]+)\}/gi,(m,k)=>{k=k.toLowerCase();return show&&show[k]!=null?show[k]:names.has(k)?'':m})}
 function botEph(bid,text){S.eph.push({k:viewKey(),ts:Date.now(),bot:bid,text});renderMsgs();const el=$('#msgs');el.scrollTop=el.scrollHeight}
 function embedFrom(c,text,show){if(!c.emb)return null;return {t:botText(fillOpts(c.et||'',show)).slice(0,256),d:text,c:sc(c.ec,'#5865f2'),img:/^https:\/\//.test(c.ei||'')?c.ei:''}}
 async function runCmd2(hit){
@@ -2531,7 +2531,7 @@ async function runCmd2(hit){
  if(act==='welcome_test'){const w=b.data.wel;if(!w?.on||!w.cid){botEph(b.id,`Set it up first with **${px}welcome setup**.`);return}await postWelcome(s.id,b.id,w,true);botEph(b.id,`Sent a preview in **#${S.channels.find(x=>x.id===w.cid)?.data.name||'channel'}**.`);return}
  // reply
  if(c.ai){if(!window.ZAP_AI){toast('AI commands work on the Zapp website');return}const r=await window.ZAP_AI({action:'reply',bot:b.data.name,persona:c.r,input:args||'(nothing)',user:name(me)}).catch(e=>{toast(aiErr(e));return null});if(r?.text)await botSay(b.id,r.text,meta);return}
- const text=botText(fillOpts(c.r,p.show),args)||'…';const emb=embedFrom(c,text,p.show);
+ const text=botText(fillOpts(c.r,p.show,c),args)||'…';const emb=embedFrom(c,text,p.show);
  await botSay(b.id,emb?'':text,{...meta,...(emb?{embed:emb}:{})});
 }
 function welText(t,sid){const s=S.allServers.find(x=>x.id===sid);return String(t||'').slice(0,2000).replace(/\{user\}/g,'@'+name(me)).replace(/\{username\}/g,S.profiles[me]?.username||name(me)).replace(/\{server\}/g,s?.data.name||'').replace(/\{members\}|\{count\}/g,String(srvMembers(sid).length))}
