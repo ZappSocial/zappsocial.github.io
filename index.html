@@ -296,7 +296,7 @@ window.ZAP_BOOT=async()=>{
  try{const p=await db.doc('profiles/'+uid).get();if(!p.exists){const C=['#ef6a3a','#3d8bfd','#2ea562','#e8a33a','#c86bff','#16c7b7'];const r=()=>C[Math.floor(Math.random()*C.length)];await db.doc('profiles/'+uid).set({name:myName,bio:'',status:'online',color:r(),color2:r(),banner:r(),banner2:r(),font:'inter',fx:'none',deco:'none',joined:Date.now()})}}catch{}
  window.ZAP_BLOB=id=>`${CFG.url}/storage/v1/object/public/uploads/${id.split('/').map(encodeURIComponent).join('/')}`;
  window.ZAP_RPC=async(fn,args)=>{const {data,error}=await sb.rpc(fn,args);if(error)throw error;return data};
- window.ZAP_AI=async body=>{const {data:{session:s2}}=await sb.auth.getSession();let r;try{r=await fetch(`${CFG.url}/functions/v1/zapp-ai`,{method:'POST',headers:{Authorization:'Bearer '+(s2?.access_token||CFG.key),apikey:CFG.key,'Content-Type':'application/json'},body:JSON.stringify(body)})}catch{throw new Error('setup')}let j={};try{j=await r.json()}catch{}if(!r.ok)throw new Error(r.status===404&&!j.error?'setup':(j.error||'ai_error'));return j};
+ window.ZAP_AI=async body=>{const {data:{session:s2}}=await sb.auth.getSession();let r;for(const fn of ['clever-processor','zapp-ai']){try{r=await fetch(`${CFG.url}/functions/v1/${fn}`,{method:'POST',headers:{Authorization:'Bearer '+(s2?.access_token||CFG.key),apikey:CFG.key,'Content-Type':'application/json'},body:JSON.stringify(body)})}catch{throw new Error('setup')}if(r.status!==404)break}let j={};try{j=await r.json()}catch{}if(!r.ok)throw new Error(r.status===404&&!j.error?'setup':(j.error||'ai_error'));return j};
  window.ZAP_SIGNOUT=async()=>{await sb.auth.signOut();location.reload()};
  window.ZAP_IMPORT=async code=>{
   const {data:{session:s}}=await sb.auth.getSession();
