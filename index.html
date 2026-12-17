@@ -1010,7 +1010,7 @@ const sc=(c,d='#7b7489')=>/^#[0-9a-fA-F]{6}$/.test(c||'')?c:d;
 const FONTS={inter:['Default','Inter'],figtree:['Figtree','Figtree'],grotesk:['Grotesk','Space Grotesk'],pacifico:['Pacifico','Pacifico'],lobster:['Lobster','Lobster'],caveat:['Handwritten','Caveat'],marker:['Marker','Permanent Marker'],bungee:['Bungee','Bungee'],bangers:['Comic','Bangers'],orbitron:['Sci-fi','Orbitron'],audiowide:['Racer','Audiowide'],righteous:['Retro','Righteous'],monoton:['Disco','Monoton'],pixel:['Pixel','Press Start 2P'],silk:['8-bit','Silkscreen'],comfortaa:['Rounded','Comfortaa'],creepster:['Spooky','Creepster']};
 const FX={none:'None',gradient:'Gradient',aurora:'Aurora',neon:'Neon',rainbow:'Rainbow',shimmer:'Shimmer',fire:'Fire',pulse:'Pulse',glitch:'Glitch',wave:'Wave'};
 const DECO={none:'None',glow:'Glow',rainbow:'Rainbow ring',duo:'Two-tone ring',orbit:'Comet',pulse:'Pulse'};
-const BG={none:'Plain',tint:'Tinted',gradient:'Gradient',aurora:'Aurora',spotlight:'Spotlight',grid:'Grid'};
+const BG={none:'Plain',tint:'Tinted',gradient:'Gradient',aurora:'Aurora',spotlight:'Spotlight',grid:'Grid',custom:'Custom color'};
 const STATUS={online:'Online',away:'Away',busy:'Do not disturb',invisible:'Invisible'};
 const STD='😀 😂 🥲 😍 😎 🤔 😭 😡 👍 👎 👏 🙏 🔥 💯 🎉 ❤️ 💀 👀 ✅ ❌ 🍕 🎮 🐟 🌙 ⭐ 🎵 📌 💬 🛠 🎨 📢 🏆'.split(' ');
 const RAR={'hat:crown':'Legendary','hat:noir':'Legendary','hat:wizard':'Epic','hat:halo':'Epic','hat:catnoir':'Epic','hat:sparkle':'Epic','plate:gold':'Legendary','plate:grid':'Epic','plate:noir':'Legendary','plate:starry':'Epic','plate:aurora':'Epic','pfx:lightning':'Legendary','pfx:noir':'Legendary','pfx:fireflies':'Epic','pfx:confetti':'Epic','pfx:stars':'Epic'};
@@ -1238,7 +1238,7 @@ const plateCls=u=>{const k=S.profiles[u]?.plate;return PLATES[k]?` plate pl-${k}
 const BFX={none:'Still',shimmer:'Shimmer',drift:'Drift',sparkle:'Sparkle'};
 const RSTYLE={solid:'Solid',gradient:'Gradient',holo:'Holographic',glow:'Glow'};
 const ROLE_ICONS='👑 ⭐ 🛡️ ⚔️ 🔥 💎 🎨 🎮 🎵 🌙 🐟 🤖 ❤️ ⚡ 🌸 🍀 🧪 📣 🛠️ 🏆 👻 🐱 🦊 🌈'.split(' ');
-const PERMS={admin:['Administrator','Every permission below, everywhere in the server'],server:['Manage server','Change the name, look, banner and theme'],channels:['Manage channels','Create, edit, reorder and delete channels and categories'],roles:['Manage roles','Create roles and give them to people'],messages:["Manage messages","Delete anyone's messages, post in announcement channels and skip slow mode"]};
+const PERMS={admin:['Administrator','Every permission below, everywhere in the server'],server:['Manage server','Change the name, look, banner and theme'],channels:['Manage channels','Create, edit, reorder and delete channels and categories'],roles:['Manage roles','Create roles and give them to people'],messages:["Manage messages","Delete anyone's messages, post in announcement channels and skip slow mode"],mute:['Timeout members','Use /mute and /unmute'],kick:['Kick members','Use /kick to remove people'],ban:['Ban members','Use /ban and /unban, and see the ban list']};
 const SLOW={0:'Off',5:'5 seconds',10:'10 seconds',30:'30 seconds',60:'1 minute',300:'5 minutes'};
 const THEMES={midnight:{name:'Midnight',accent:'#7a6bff',banner:'#0b1030',banner2:'#3a2a8a',bg:'aurora',font:'figtree',bfx:'sparkle',color:'#3a2a8a'},sakura:{name:'Sakura',accent:'#ff6f9d',banner:'#ffb3cb',banner2:'#c2185b',bg:'gradient',font:'pacifico',bfx:'shimmer',color:'#ff6f9d'},ocean:{name:'Ocean',accent:'#1e90d8',banner:'#023e8a',banner2:'#48cae4',bg:'aurora',font:'righteous',bfx:'drift',color:'#0077b6'},lava:{name:'Lava',accent:'#ff5a1f',banner:'#5a0000',banner2:'#ff9e00',bg:'spotlight',font:'bungee',bfx:'drift',color:'#e5381e'},forest:{name:'Forest',accent:'#23c46b',banner:'#0b3d1f',banner2:'#7bd389',bg:'tint',font:'comfortaa',bfx:'none',color:'#2f7d3a'},noir:{name:'Noir',accent:'#c9c9c9',banner:'#000000',banner2:'#555555',bg:'spotlight',font:'monoton',bfx:'shimmer',color:'#333333'},synth:{name:'Synthwave',accent:'#ff2bd6',banner:'#14002a',banner2:'#ff2bd6',bg:'grid',font:'orbitron',bfx:'sparkle',color:'#6a00a8'},gold:{name:'Royal',accent:'#f5c542',banner:'#3a2600',banner2:'#f5c542',bg:'gradient',font:'audiowide',bfx:'shimmer',color:'#b8800f'}};
 const byPos=(a,b)=>(a.data.pos??a.data.created??0)-(b.data.pos??b.data.created??0);
@@ -1272,6 +1272,7 @@ async function toggleRole(u,rid){
  try{await db.doc(`servers/${sid}/members/${u}`).set({roles:[...ids]})}catch(e){fail(e)}
 }
 function afterMembers(){
+ checkKicked();clearTimeout(window.__muteT);if(isMuted())window.__muteT=setTimeout(()=>setComposer(),Math.min(S.members[me].mute-Date.now()+500,2e9));
  renderMembers();renderMsgs();renderSide();setComposer();refreshSettings();
  if(lastPop&&$('#pop').classList.contains('open'))openPop(lastPop.u,lastPop.el,true);
  if(lastCard&&$('#modal').classList.contains('open')&&$('#mbox').className==='pcard')profileCard(lastCard);
@@ -1292,7 +1293,7 @@ function refreshTiles(f,data,nm){f.querySelectorAll('.tiles').forEach(t=>{if(nm&
 let SET=null;
 function openSettings(sec){
  const s=curServer();if(!s)return;
- const secs=[['overview','Overview','sparkle',can('server')],['look','Appearance','palette',can('server')],['roles','Roles','shield',can('roles')],['members','Members','users',can('roles')],['channels','Channels','hash',can('channels')],['emoji','Emoji','smile',true],['boost','Server Boost','gem',true],['automod','AutoMod','shieldc',can('server')],['bots','Bots','bot',can('server')]].filter(x=>x[3]);
+ const secs=[['overview','Overview','sparkle',can('server')],['look','Appearance','palette',can('server')],['roles','Roles','shield',can('roles')],['members','Members','users',can('roles')],['channels','Channels','hash',can('channels')],['emoji','Emoji','smile',true],['boost','Server Boost','gem',true],['automod','AutoMod','shieldc',can('server')],['bans','Bans','x',can('ban')],['bots','Bots','bot',can('server')]].filter(x=>x[3]);
  if(!secs.length)return;
  const cur=sec&&secs.find(x=>x[0]===sec)?sec:(SET?.sid===s.id&&secs.find(x=>x[0]===SET.sec)?SET.sec:secs[0][0]);
  SET={sid:s.id,sec:cur,role:SET?.sid===s.id?SET.role:null,dirty:false,last:null,bot:null};
@@ -1305,7 +1306,7 @@ function renderSettings(){
  const s=S.servers.find(x=>x.id===SET?.sid);const c=$('#scont');if(!s||!c)return;
  document.querySelectorAll('.snav [data-sec]').forEach(b=>b.classList.toggle('cur',b.dataset.sec===SET.sec));if(SET.sec!=='bots')SET.bot=null;
  const same=SET.last===SET.sec,y=c.scrollTop;SET.last=SET.sec;
- ({overview:ovSec,look:lookSec,roles:rolesSec,members:memSec,channels:chansSec,boost:boostSec,automod:automodSec,bots:botsSec,emoji:emojiSec})[SET.sec](c,s);
+ ({overview:ovSec,look:lookSec,roles:rolesSec,members:memSec,channels:chansSec,boost:boostSec,automod:automodSec,bots:botsSec,emoji:emojiSec,bans:bansSec})[SET.sec](c,s);
  c.scrollTop=same?y:0;
 }
 function refreshSettings(){if(SET&&$('#modal').classList.contains('open')&&$('#mbox').classList.contains('settings')&&(['roles','members','channels','boost','emoji'].includes(SET.sec)||(SET.sec==='bots'&&!SET.bot))&&!SET.dirty&&!document.activeElement?.matches?.('#scont input,#scont textarea'))renderSettings()}
@@ -1325,13 +1326,13 @@ function lookSec(c,s){
  <h4>Theme presets</h4><div class="thg">${Object.entries(THEMES).map(([k,t])=>`<button type="button" class="thm" data-theme="${k}" style="background:linear-gradient(135deg,${t.banner},${t.banner2})"><i style="background:${t.accent}"></i><b style="font-family:${fam(t.font)};font-size:${t.font==='pixel'?'10px':'16px'}">${esc(t.name)}</b></button>`).join('')}</div>
  <h4>Name font</h4>${tiles('font',FONTS,d.font||'figtree','sfont',d,'wide')}
  <h4>Colors</h4><div class="cpair"><div><label for="lc">Icon color</label><div class="crow"><input id="lc" type="color" name="c" value="${sc(d.color)}">${swatches('c')}</div></div><div><label for="lac">Accent</label><div class="crow"><input id="lac" type="color" name="ac" value="${sc(d.accent,'#ff4f6d')}">${swatches('ac')}</div></div></div>
- <h4>Chat background</h4>${tiles('bg',BG,d.bg||'none','sbg',d,'wide')}
+ <h4>Chat background</h4>${tiles('bg',BG,d.bg||'none','sbg',d,'wide')}${bgPickers(d)}
  <h4>Banner</h4><div class="cpair"><div><label for="lbn">From</label><div class="crow"><input id="lbn" type="color" name="bn" value="${sc(d.banner,'#5b3fd6')}">${swatches('bn')}</div></div><div><label for="lbn2">To</label><div class="crow"><input id="lbn2" type="color" name="bn2" value="${sc(d.banner2,'#ff4f6d')}">${swatches('bn2')}</div></div></div>
  ${A?`<label for="sbi">Banner image (optional, GIFs work)</label><input id="sbi" type="file" accept="image/*">`:''}${d.bannerImg?'<label><input type="checkbox" name="rmb"> Remove banner image</label>':''}
  <label>Banner motion</label>${tiles('bfx',BFX,d.bfx||'none','bfx',d,'wide')}
  </div></div>${sbar('Save appearance')}</form>`;
  const f=$('#sf');
- const read=()=>{const nd={...d,font:f.font.value,color:f.c.value,accent:f.ac.value,bg:f.bg.value,banner:f.bn.value,banner2:f.bn2.value,bfx:f.bfx.value};if(f.rmb?.checked)delete nd.bannerImg;return nd};
+ const read=()=>{const nd={...d,font:f.font.value,color:f.c.value,accent:f.ac.value,bg:f.bg.value,...readBg(f),banner:f.bn.value,banner2:f.bn2.value,bfx:f.bfx.value};if(f.rmb?.checked)delete nd.bannerImg;return nd};
  const upd=e=>{const nd=read();$('#sv').innerHTML=serverPreview(nd);refreshTiles(f,nd,e?.target?.name)};
  f.addEventListener('input',upd);f.addEventListener('change',upd);
  f.addEventListener('click',e=>{const b=e.target.closest('[data-theme]');if(!b)return;const t=THEMES[b.dataset.theme];f.c.value=t.color;f.ac.value=t.accent;f.bn.value=t.banner;f.bn2.value=t.banner2;for(const[n,v]of[['font',t.font],['bg',t.bg],['bfx',t.bfx]]){const el=f.querySelector(`input[name="${n}"][value="${v}"]`);if(el)el.checked=true}['ac','bn'].forEach(n=>f[n].dispatchEvent(new Event('input',{bubbles:true})));toast(t.name+' theme applied. Save to keep it.')});
@@ -1385,7 +1386,7 @@ function chPrev(d){
  const s=curServer()?.data||{};const cc=d.color?sc(d.color):null;
  return `<div class="it cur" style="pointer-events:none;margin:0${cc?`;--chc:${cc}`:''}"><span class="h">${!d.icon||d.icon==='#'?ic('hash',18):esc(d.icon)}</span><span${cc?' class="chn"':''}>${esc(d.name||'new-channel')}</span>${d.locked?`<span class="chb">${ic('mega',13)}</span>`:''}${d.slow?`<span class="chb">${ic('clock',13)}</span>`:''}</div><div class="bgs" style="background:${bgCss(d.bg&&d.bg!=='inherit'?d.bg:s.bg,cc||s.accent,s.banner2)};height:auto;min-height:86px"><b style="font:800 16px Figtree,sans-serif">Welcome to #${esc(d.name||'new-channel')}</b><small style="color:var(--mute)">${esc(d.desc||d.topic||'This is the start of the channel.')}</small></div>`;
 }
-function readCh(f,base){const n=f.n.value.toLowerCase().trim().replace(/\s+/g,'-').replace(/[^\p{L}\p{N}_-]/gu,'').slice(0,40);return {...base,name:n,topic:f.t.value.trim().slice(0,120),desc:f.ds.value.trim().slice(0,300),icon:f.ic.value,color:f.usec.checked?f.col.value:null,bg:f.cbg.value,slow:+f.slow.value||0,locked:f.lock.checked,cat:f.cat?(f.cat.value||null):(base.cat||null)}}
+function readCh(f,base){const n=f.n.value.toLowerCase().trim().replace(/\s+/g,'-').replace(/[^\p{L}\p{N}_-]/gu,'').slice(0,40);return {...base,name:n,topic:f.t.value.trim().slice(0,120),desc:f.ds.value.trim().slice(0,300),icon:f.ic.value,color:f.usec.checked?f.col.value:null,bg:f.cbg.value,...readBg(f),slow:+f.slow.value||0,locked:f.lock.checked,cat:f.cat?(f.cat.value||null):(base.cat||null)}}
 
 
 /* ---- import from a Discord server template ---- */
@@ -1460,13 +1461,13 @@ function importModal(){
 const MARK='<svg viewBox="0 0 100 100" width="30" height="30" aria-hidden="true"><path d="M50 27q-1.5-6 1-11" fill="none" stroke="#5cc06e" stroke-width="3" stroke-linecap="round"/><path d="M49.5 21c-6 0-10-4-11-9 6 0 10 4 11 9z" fill="#7fd18c"/><path d="M60 1 49 15h7l-4 11 13-15h-7l5-10z" fill="#ffd23f" stroke="#e8a33a" stroke-width="1" stroke-linejoin="round"/><path d="M28 26h44c9 0 16 7 16 16v20c0 9-7 16-16 16H48l-15 12c-2 1-4 0-4-2v-10c-8-1-15-8-15-16V42c0-9 7-16 14-16z" fill="#fff"/><ellipse cx="38" cy="51" rx="6.5" ry="8" fill="#1d1e21"/><ellipse cx="62" cy="51" rx="6.5" ry="8" fill="#1d1e21"/><circle cx="40" cy="48" r="2.2" fill="#fff"/><circle cx="64" cy="48" r="2.2" fill="#fff"/><path d="M43 64q7 6 14 0" fill="none" stroke="#1d1e21" stroke-width="3.2" stroke-linecap="round"/></svg>';
 const mySids=()=>new Set([...((S.profiles[me]?.servers)||[]),...S.allServers.filter(s=>s.data.owner===me).map(s=>s.id)]);
 function syncServers(){const m=mySids();S.servers=S.allServers.filter(s=>m.has(s.id));try{syncPingSubs()}catch{}}
-function srvMembers(sid){const s=S.allServers.find(x=>x.id===sid);return Object.keys(S.profiles).filter(u=>(S.profiles[u].servers||[]).includes(sid)||s?.data.owner===u)}
+function srvMembers(sid){const s=S.allServers.find(x=>x.id===sid);const cur=S.view?.sid===sid;return Object.keys(S.profiles).filter(u=>((S.profiles[u].servers||[]).includes(sid)&&!(cur&&S.members?.[u]?.kicked))||s?.data.owner===u)}
 async function saveMe(p){S.profiles[me]=p;syncServers();await db.doc('profiles/'+me).set(p)}
 async function joinServer(sid){
- if(!me)return;const p={...(S.profiles[me]||{})};p.servers=[...new Set([...(p.servers||[]),sid])];
+ if(!me)return;try{const sd=await db.doc('servers/'+sid).get();if((sd.data()?.banned||[]).includes(me)){toast('You are banned from this server');closeModal();return}}catch{}const p={...(S.profiles[me]||{})};p.servers=[...new Set([...(p.servers||[]),sid])];
  try{
   if(window.ZAP_RPC&&S.joinCode){try{await window.ZAP_RPC('zap_join',{code:S.joinCode})}catch(e){if(!/zap_join|function/i.test(e?.message||''))throw e}}
-  await saveMe(p);const m=db.doc(`servers/${sid}/members/${me}`);const x=await m.get();if(!x.exists)await m.set({roles:[]});
+  await saveMe(p);const m=db.doc(`servers/${sid}/members/${me}`);const x=await m.get();if(!x.exists||x.data()?.kicked)await m.set({roles:[]});
   if(!S.allServers.find(s=>s.id===sid)){await new Promise(res=>{const t=setTimeout(res,6000);subServers(()=>{if(S.allServers.find(s=>s.id===sid)){clearTimeout(t);res()}})})}
   S.joinCode=null;closeModal();renderRail();openServer(sid);botWelcome(sid);toast('Welcome to '+(S.allServers.find(s=>s.id===sid)?.data.name||'the server'))}catch(e){fail(e)}
 }
@@ -1541,7 +1542,7 @@ function fail(e){if(e?.code==='quota_exceeded')toast('Storage is full. Delete ol
 function name(u,p=S.profiles[u]){return (p?.name||'').trim()||S.names[u]||'Someone'}
 function nameHTML(u,p=S.profiles[u]||{}){const fx=FX[p.fx]||p.fx==='rgrad'||p.fx==='rholo'?p.fx:'none';return `<span class="nm fx-${fx}" style="--g1:${sc(p.color,'#c9c2d8')};--g2:${sc(p.color2,sc(p.color,'#c9c2d8'))};--g3:${sc(p.color3,sc(p.color2,sc(p.color,'#c9c2d8')))};font-family:${fam(p.font)};--fs:${fsz(p.font)}">${esc(name(u,p))}</span>`}
 function statusOf(u){const p=S.profiles[u]||{};if(!S.online.has(u)||p.status==='invisible')return 'off';return p.status==='away'?'away':p.status==='busy'?'busy':'on'}
-function avHTML(u,size,p=S.profiles[u]||{},dot=size<=40){const n=name(u,p);const bg=p.avatar?`background-image:url('${esc(blob(p.avatar))}');`:'';const d=DECO[p.deco]&&p.deco!=='none'?' d-'+p.deco:'';const hat=HATS[p.hat]?p.hat:null;const st=statusOf(u);return `<span class="av${d}${hat==='noir'?' noir':''}" data-u="${esc(u)}" style="width:${size}px;height:${size}px;font-size:${Math.round(size*.38)}px;background-color:${sc(p.color)};--dc:${sc(p.color,'#ff4f6d')};--dc2:${sc(p.color2,'#7a6bff')};${bg}">${p.avatar?'':esc(n[0]?.toUpperCase()||'?')}${hat?hatSVG(hat,p):''}${dot?`<i class="dot${st==='off'?'':' '+st}"></i>`:''}</span>`}
+function avHTML(u,size,p=S.profiles[u]||{},dot=size<=40){const n=name(u,p);const bg=p.avatar?`background-image:url('${esc(blob(p.avatar))}');`:'';const d=DECO[p.deco]&&p.deco!=='none'?' d-'+p.deco:'';const hat=HATS[p.hat]?p.hat:null;const st=statusOf(u);const a1=sc(p.avc||p.color,'#ff4f6d'),a2=sc(p.avc2||p.color2,'#7a6bff'),ax=!p.avatar&&p.avfx&&p.avfx!=='solid'&&AVFX[p.avfx]?' avx-'+p.avfx:'';return `<span class="av${d}${hat==='noir'?' noir':''}${ax}" data-u="${esc(u)}" style="width:${size}px;height:${size}px;font-size:${Math.round(size*.38)}px;background-color:${a1};--a1:${a1};--a2:${a2};--dc:${sc(p.color,'#ff4f6d')};--dc2:${sc(p.color2,'#7a6bff')};${bg}">${p.avatar?'':mascotSVG(p.face)}${hat?hatSVG(hat,p):''}${dot?`<i class="dot${st==='off'?'':' '+st}"></i>`:''}</span>`}
 const pairId=(a,b)=>[a,b].sort().join('+');
 function viewKey(){const v=S.view;return !v?'':v.k==='s'?`s:${v.sid}:${v.cid||''}`:v.k==='d'?`d:${v.pair}`:v.k}
 function msgPath(){const v=S.view;if(!v)return null;if(v.k==='s')return v.cid?`servers/${v.sid}/channels/${v.cid}/msgs`:null;if(v.k==='d')return `dms/${v.pair}/msgs`;return null}
@@ -1554,7 +1555,7 @@ function fmt(t){
  h=h.replace(/`([^`\n]+)`/g,'<code>$1</code>');
  h=h.replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>');
  h=h.replace(/https:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
- h=h.replace(/:([a-z0-9_]{2,32}):/g,(m,n)=>emojiOf(n)?`<img class="cem" alt=":${n}:" title=":${n}:" src="${esc(blob(emojiOf(n).asset))}">`:m);
+ h=h.replace(/:([a-z0-9_]{2,32}):/g,(m,n)=>emojiOf(n)?`<img class="cem" alt=":${n}:" title=":${n}:" src="${esc(blob(emojiOf(n).asset))}">`:n==='welcome'?'👋':m);
  const multi=[...new Set([...Object.keys(S.profiles).map(u=>name(u)),...(S.bots||[]).map(x=>String(x.data.name||'')),...(S.roles||[]).map(r=>String(r.data.name||''))].filter(n=>/\s/.test(n)&&n.length<=40))].sort((a,b)=>b.length-a.length);
  for(const n of multi){const e=esc(n).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');h=h.replace(new RegExp('(^|\\s)@('+e+')(?=$|[\\s.,!?:;)])','gi'),'$1<span class="mtn">@$2</span>')}
  h=h.replace(/(^|\s)@([\p{L}\p{N}_.-]{2,32})/gu,'$1<span class="mtn">@$2</span>');
@@ -1573,7 +1574,8 @@ function applyTheme(){
  const ch=s?S.channels.find(c=>c.id===S.view.cid)?.data:null;
  const acc=s?sc(s.accent,'#ef6a3a'):'#ef6a3a';document.documentElement.style.setProperty('--acc',acc);
  const bg=ch&&ch.bg&&ch.bg!=='inherit'?ch.bg:s?.bg;
- main.style.background=s&&bg&&bg!=='none'?bgCss(bg,ch?.color||acc,s.banner2):'';
+ main.style.background=s&&bg==='custom'?custBg(ch&&ch.bg==='custom'?ch:s):s&&bg&&bg!=='none'?bgCss(bg,ch?.color||acc,s.banner2):'';
+ {const fm=$('#mbox form');if(fm?.bgc&&$('#modal').classList.contains('open')&&S.view?.k==='s'){const isCh=!!fm.cbg,v=isCh?fm.cbg.value:fm.bg?.value;if(v==='custom')main.style.background=custBg(readBg(fm))}}
  const h=$('#sidehead');const ban=s&&(s.bannerImg||s.banner);
  const blv=s?lvlOf(liveBoosts()):0;h.className=(ban?'ban'+(s.bfx&&s.bfx!=='none'?' bfx-'+s.bfx:''):'')+(blv>=2?' shine':'');h.style.background=ban?banBg(s):'';
  $('#sidetitle').classList.toggle('holo',blv>=3&&!!ban);
@@ -1648,7 +1650,7 @@ function renderHead(){
 function setComposer(){
  const ok=!!msgPath();$('#comp').hidden=!ok;
  const ch=S.view?.k==='s'?S.channels.find(c=>c.id===S.view.cid)?.data:null;
- const locked=!!(ch?.locked&&!can('messages'));
+ const locked=!!(ch?.locked&&!can('messages'))||isMuted();
  $('#bar').style.display=canWrite&&me&&!locked?'flex':'none';
  let ro=$('#ro');if(ok&&(!canWrite||!me||locked)){if(!ro){ro=document.createElement('div');ro.id='ro';$('#comp').append(ro)}ro.innerHTML=locked?`${ic('mega',16)} This is an announcement channel. Only people with Manage messages can post here.`:'You can read this channel but not post in it.'}else if(ro)ro.remove();
  $('#attach').hidden=!A;
@@ -1688,7 +1690,7 @@ function renderMsgs(){
   const isNew=!firstPaint&&!S.seen.has(d.id);S.seen.add(d.id);
   const mine=m.uid===me,srv=curServer(),mod=mine||(srv&&can('messages'));
   const files=(m.files||[]).map(f=>{const u=esc(blob(f.id));const t=String(f.type||'');return t.startsWith('image/')?`<button class="img" data-lb="${u}"><img src="${u}" alt="${esc(f.name)}" loading="lazy"></button>`:t.startsWith('video/')?`<video src="${u}" controls preload="metadata"></video>`:`<a class="f" href="${u}" target="_blank">${ic('file',20)}${esc(f.name)}</a>`}).join('');
-  const rx=Object.entries(m.reacts||{}).filter(([k,v])=>Array.isArray(v)&&v.length).map(([k,v])=>`<button data-react="${esc(k)}" data-mid="${esc(d.id)}" class="${v.includes(me)?'mine':''}" data-tip="${esc(v.map(x=>name(x)).slice(0,6).join(', '))}">${emo(k)} ${v.length}</button>`).join('');
+  const rx=Object.entries(m.reacts||{}).filter(([k,v])=>Array.isArray(v)&&v.length).map(([k,v])=>`<button data-react="${esc(k)}" data-mid="${esc(d.id)}" class="${v.includes(me)?'mine':''}" data-tip="${esc(v.map(x=>String(x).startsWith('bot:')?botOf(x.slice(4)).name:name(x)).slice(0,6).join(', '))}">${emo(k)} ${v.length}</button>`).join('');
   h+=`<div class="m${first?' first':''}${isNew?' in':''}${!mine&&!isBot&&mentionsMe(m.text)?' ment':''}${isBot?' botm':''}" id="m-${esc(d.id)}">${rp}${cm}${first?(isBot?botAv(bid,40):avHTML(m.uid,40,undefined,false)):`<span class="gt">${hm(m.ts)}</span>`}${first?`<div class="who">${isBot?`<button data-botcard="${esc(bid)}">${botName(bid)}</button>`:`<button data-prof="${esc(m.uid)}">${sName(m.uid)}</button>`}<time>${when(m.ts)}</time></div>`:''}<div${first?'':' style="grid-column:2"'}>${m.sys==='automod'?`<div class="amlog">${ic('shieldc',14)} Blocked a message from <b>${esc(name(m.uid))}</b>${m.where?` in #${esc(String(m.where))}`:''} because ${esc(m.text||'it broke a rule')}.${m.blocked?`<q>${esc(String(m.blocked))}</q>`:''}</div>`:m.text?`<div class="tx${onlyEmoji(m.text)?' big':''}">${fmt(m.text)}${m.edited?' <span class="ed">(edited)</span>':''}</div>`:''}${m.embed?embedHTML(m.embed):''}${files?`<div class="att">${files}</div>`:''}${rx?`<div class="rx">${rx}</div>`:''}</div>${canWrite&&me?`<div class="acts"><button data-addreact="${esc(d.id)}" data-tip="Add reaction">${ic('smile',18)}</button><button data-reply="${esc(d.id)}" data-tip="Reply">${ic('reply',18)}</button>${mine&&!isBot?`<button data-edit="${esc(d.id)}" data-tip="Edit">${ic('edit',17)}</button>`:''}${mod?`<button class="bad" data-del="${esc(d.id)}" data-tip="Delete">${ic('trash',17)}</button>`:''}</div>`:''}</div>`;
  }
  el.innerHTML=h+(q?'':ephHTML());
@@ -1752,6 +1754,7 @@ async function send(){
  if(!path||(!t&&!pending.length)||!me)return;
  const ch=S.view?.k==='s'?S.channels.find(c=>c.id===S.view.cid)?.data:null;
  if(ch?.locked&&!can('messages'))return;
+ if(isMuted()){const left=Math.ceil((S.members[me].mute-Date.now())/60000);toast(`You're timed out for ${left} more minute${left===1?'':'s'}`);return}
  if(ch?.slow&&!can('messages')){const last=Math.max(0,...S.msgs.filter(d=>d.data.uid===me).map(d=>d.data.ts||0));const wait=ch.slow*1000-(Date.now()-last);if(wait>0){toast(`Slow mode is on. You can send again in ${Math.ceil(wait/1000)}s.`);return}}
  let tt=t;
  if(cmdLike(tt)&&!pending.length){$('#cmdpop')?.classList.remove('open');const why0=S.view?.k==='s'?amCheck(tt):null;if(why0){box.value='';amBlock(tt,why0);return}try{const r=await runCommand(tt);if(r?.handled){box.value='';box.style.height='';replyTo=null;renderReply();return}if(r?.text)tt=r.text}catch(e){fail(e);return}}
@@ -1802,9 +1805,12 @@ function tilePrev(kind,k,np){
  if(kind==='font'){const p={...np,font:k,fx:'none',color:'#888888'};return `<span class="nm" style="font-family:${fam(k)};font-size:${k==='pixel'?'11px':'19px'};color:var(--ink)">${esc(short(p))}</span>`}
  if(kind==='fx'){const p={...np,fx:k};return `<span style="font-size:${np.font==='pixel'?'12px':'19px'}">${nameHTML(u,{...p,name:short(p)})}</span>`}
  if(kind==='deco')return avHTML(u,46,{...np,deco:k,hat:null},false);
+ if(kind==='face')return avHTML(u,46,{...np,avatar:null,face:k,hat:null,deco:'none'},false);
+ if(kind==='avfx')return avHTML(u,46,{...np,avatar:null,avfx:k,hat:null,deco:'none'},false);
  if(kind==='hat')return avHTML(u,46,{...np,hat:k==='none'?null:k,deco:'none'},false);
  if(kind==='plate')return `<div class="it${k==='none'?'':' plate pl-'+k}" style="pointer-events:none;margin:0;min-height:34px;padding:4px 8px;gap:6px;width:100%">${avHTML(u,22,{...np,hat:null},false)}<span style="font-size:13px">${nameHTML(u,{...np,name:short(np)})}</span></div>`;
  if(kind==='sfont')return `<span style="color:var(--ink);font:800 ${k==='pixel'?11:18}px ${fam(k)}">${esc((np.name||'Server').slice(0,12))}</span>`;
+ if((kind==='sbg'||kind==='cbg')&&(k==='custom'||(k==='inherit'&&np.bg==='custom')))return `<div class="bgt bgcu"><i></i><i></i></div>`;
  if(kind==='sbg'||kind==='cbg')return `<div class="bgt" style="background:${bgCss(k==='inherit'?np.bg:k,np.accent,np.banner2)}"><i></i><i></i></div>`;
  if(kind==='bfx')return `<div class="bnt bfx-${k}" style="background:${banBg(np)}"></div>`;
  if(kind==='rstyle')return `<span style="font-size:16px;font-weight:700">${roleNameHTML({...np,style:k,name:np.name||'Role'})}</span>`;
@@ -1813,12 +1819,12 @@ function tilePrev(kind,k,np){
  if(kind==='pfx')return `<div class="pfxt\" style="background:${np.bannerImg?`url('${esc(blob(np.bannerImg))}') center/cover`:`linear-gradient(135deg,${sc(np.banner,'#5b3fd6')},${sc(np.banner2,'#ff4f6d')})`}">${k==='none'?'':pfxHTML(k)}</div>`;
  return '';
 }
-const DEPS={font:['n'],fx:['n','c','c2','font'],deco:['c','c2'],hat:['c','c2'],plate:['n','c','c2','font','fx'],pfx:['bn','bn2'],sbg:['ac','bn2'],bfx:['bn','bn2'],rstyle:['rn','rc','rc2'],ricon:[]};
+const DEPS={face:['avc','avc2','avfx'],avfx:['avc','avc2','face'],font:['n'],fx:['n','c','c2','font'],deco:['c','c2'],hat:['c','c2'],plate:['n','c','c2','font','fx'],pfx:['bn','bn2'],sbg:['ac','bn2'],bfx:['bn','bn2'],rstyle:['rn','rc','rc2'],ricon:[]};
 function tiles(nm,opts,cur,kind,np,cls=''){return `<div class="tiles ${cls}" data-kind="${kind}">${Object.entries(opts).map(([k,l])=>{const id=kind==='hat'||kind==='plate'||kind==='pfx'?SHOPCATS[kind]&&(kind+':'+k):'';const r=id&&k!=='none'?rar(id):'';return `<label><input type="radio" name="${nm}" value="${k}"${k===cur?' checked':''}><span class="tile">${r?`<span class="tr t-${r}"></span>`:''}<span class="tp" data-k="${k}">${tilePrev(kind,k,np)}</span><span class="tl">${esc(Array.isArray(l)?l[0]:l)}</span></span></label>`}).join('')}</div>`}
 const withNone=o=>({none:['None'],...o});
 const rv=(f,n)=>{const v=f[n]?.value;return v&&v!=='none'?v:null};
 function readProfileForm(f,base){
- return {...base,username:(f.un?.value||base.username||'').trim().toLowerCase().replace(/^@/,''),hat:rv(f,'hat'),plate:rv(f,'plate'),pfx:rv(f,'pfx'),name:f.n.value.trim().slice(0,40),pronouns:f.pr.value.trim().slice(0,30),statusText:f.stx.value.trim().slice(0,80),bio:f.b.value.slice(0,300),status:f.s.value,font:f.font.value,fx:f.fx.value,deco:f.deco.value,color:f.c.value,color2:f.c2.value,banner:f.bn.value,banner2:f.bn2.value};
+ return {...base,username:(f.un?.value||base.username||'').trim().toLowerCase().replace(/^@/,''),hat:rv(f,'hat'),plate:rv(f,'plate'),pfx:rv(f,'pfx'),name:f.n.value.trim().slice(0,40),pronouns:f.pr.value.trim().slice(0,30),statusText:f.stx.value.trim().slice(0,80),bio:f.b.value.slice(0,300),status:f.s.value,font:f.font.value,fx:f.fx.value,deco:f.deco.value,color:f.c.value,color2:f.c2.value,banner:f.bn.value,banner2:f.bn2.value,face:f.face?.value||base.face||'smile',avfx:f.avfx?.value||base.avfx||'solid',avc:f.avc?.value||base.avc||null,avc2:f.avc2?.value||base.avc2||null};
 }
 function profileModal(){
  const p=S.profiles[me]||{};const np={...p};
@@ -1832,6 +1838,9 @@ function profileModal(){
  <h4>Name font</h4>${tiles('font',FONTS,p.font||'inter','font',np,'wide')}
  <h4>Name effect</h4>${tiles('fx',FX,p.fx||'none','fx',np,'wide')}
  <h4>Avatar</h4>${A?`<label for="pa">Picture (animated GIFs welcome)</label><input id="pa" type="file" accept="image/*">`:''}
+ <label>Zapp avatar <span class="opt">shows when you don't have a picture</span></label><div class="cpair"><div><label for="pavc">Color 1</label><div class="crow"><input id="pavc" type="color" name="avc" value="${sc(p.avc||p.color,'#ff4f6d')}">${swatches('avc')}</div></div><div><label for="pavc2">Color 2</label><div class="crow"><input id="pavc2" type="color" name="avc2" value="${sc(p.avc2||p.color2,'#7a6bff')}">${swatches('avc2')}</div></div></div>
+ <label>Face</label>${tiles('face',FACES,p.face||'smile','face',{...np,avatar:null})}
+ <label>Effect</label>${tiles('avfx',AVFX,p.avfx||'solid','avfx',{...np,avatar:null})}
  <label>Ring</label>${tiles('deco',DECO,p.deco||'none','deco',np)}
  <label>Decoration</label>${tiles('hat',withNone(HATS),p.hat||'none','hat',np,'tall')}
  <h4>Nameplate</h4>${tiles('plate',withNone(PLATES),p.plate||'none','plate',np,'wide')}
@@ -1876,7 +1885,7 @@ function openPop(u,el,keep){
  pop.style.left=x+'px';pop.style.top=Math.min(Math.max(10,r.top-30),innerHeight-h-10)+'px';
 }
 function serverPreview(d){return `<div class="bn bfx-${esc(d.bfx||'none')}" style="background:${banBg(d)};height:100px"></div><div class="body" style="padding-top:14px"><div style="display:flex;align-items:center;gap:12px">${srvIcon(d,44)}<div style="min-width:0"><div style="font:800 20px ${fam(d.font)};font-size:${d.font==='pixel'?'13px':'20px'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(d.name||'My server')}</div><div class="pr">${esc(d.desc||'')}</div></div></div><div class="bgs" style="background:${bgCss(d.bg,d.accent,d.banner2)}"><span style="background:${sc(d.accent,'#ff4f6d')}">Accent</span><i></i><i></i><i></i></div></div>`}
-function readServerForm(f,base){return {...base,name:f.n.value.trim().slice(0,60),desc:f.ds.value.trim().slice(0,120),color:f.c.value,accent:f.ac.value,banner:f.bn.value,banner2:f.bn2.value,bg:f.bg.value,font:f.font.value}}
+function readServerForm(f,base){return {...base,name:f.n.value.trim().slice(0,60),desc:f.ds.value.trim().slice(0,120),color:f.c.value,accent:f.ac.value,banner:f.bn.value,banner2:f.bn2.value,bg:f.bg.value,...readBg(f),font:f.font.value}}
 function serverModal(s){
  const d=s?.data||{color:pick(),accent:'#ff4f6d',banner:pick(),banner2:pick()};
  const ff=k=>`font-family:${fam(k)};font-size:${k==='pixel'?'11px':'15px'}`;
@@ -1907,7 +1916,7 @@ function channelModal(c,cat,back){
  ${S.cats.length?`<label for="ccat">Category</label><select id="ccat" name="cat"><option value="">No category</option>${S.cats.map(x=>`<option value="${esc(x.id)}"${d.cat===x.id?' selected':''}>${esc(x.data.name)}</option>`).join('')}</select>`:''}
  <h4>Look</h4><label>Icon</label>${tiles('ic',Object.fromEntries(CHICONS.map(i=>[i,i])),d.icon||'#','chic',d,'mini')}
  <label>Name color</label><div class="crow" style="flex-wrap:wrap"><label class="tg" style="margin:0!important;padding:6px 10px"><input type="checkbox" name="usec"${d.color?' checked':''}><span class="trk"></span><span>Custom color</span></label><input type="color" name="col" value="${sc(d.color,'#7a6bff')}">${swatches('col')}</div>
- <label>Background</label>${tiles('cbg',{inherit:'Server default',...BG},d.bg||'inherit','cbg',sd,'wide')}
+ <label>Background</label>${tiles('cbg',{inherit:'Server default',...BG},d.bg||'inherit','cbg',sd,'wide')}${bgPickers(d)}
  <h4>Settings</h4><label for="cslow">Slow mode</label><select id="cslow" name="slow">${Object.entries(SLOW).map(([v,l])=>`<option value="${v}"${(+d.slow||0)===+v?' selected':''}>${l}</option>`).join('')}</select>
  <label class="tg"><input type="checkbox" name="lock"${d.locked?' checked':''}><span class="trk"></span><span><b>Announcement channel</b><small>Only people with Manage messages can post here</small></span></label>
  ${btns(c?'Save':'Create',c?'<button type="button" class="btn bad" id="delch">Delete channel</button>':'')}`,async f=>{
@@ -2157,7 +2166,7 @@ function ephHTML(){const k=viewKey();return S.eph.filter(e=>e.k===k).map((e,i)=>
 const BOT_SYS={automod:{name:'AutoMod',emoji:'🛡️',color:'#ef6a3a',desc:'Keeps the chat clean. Set it up in Server settings.'}};
 function botOf(id){return BOT_SYS[id]||S.bots.find(b=>b.id===id)?.data||{name:'Deleted bot',emoji:'🤖',color:'#6b7280'}}
 function botAv(id,size,nocard){const b=botOf(id);return `<span class="av botav"${nocard?'':` data-botcard="${esc(id)}"`} style="width:${size}px;height:${size}px;font-size:${Math.round(size*.5)}px;background:${b.img?`url('${esc(blob(b.img))}') center/cover`:b.imgUrl?`url('${esc(b.imgUrl)}') center/cover`:`linear-gradient(140deg,${sc(b.color,'#5865f2')},color-mix(in srgb,${sc(b.color,'#5865f2')} 55%,#000))`}">${b.img||b.imgUrl?'':esc(b.emoji||'🤖')}</span>`}
-function botName(id){const b=botOf(id);const bb=S.bots.find(x=>x.id===id);const rr=bb?(bb.data.roles||[]).map(r=>S.roles.find(x=>x.id===r)).filter(Boolean):[];const cr=rr.find(r=>r.data.color),ir=rr.find(r=>r.data.icon||r.data.iconImg);return `<span class="nm" style="color:${cr?sc(cr.data.color,'#9aa4ff'):sc(b.color,'#9aa4ff')}">${esc(b.name||'Bot')}</span>${ir?roleIcon(ir.data,15):''}<span class="btag">${ic('check',10)}${id==='automod'?'SYSTEM':'BOT'}</span>`}
+function botName(id){const b=botOf(id);const bb=S.bots.find(x=>x.id===id);const rr=bb?(bb.data.roles||[]).map(r=>S.roles.find(x=>x.id===r)).filter(Boolean):[];const cr=rr.find(r=>r.data.color),ir=rr.find(r=>r.data.icon||r.data.iconImg);return `<span class="nm" style="color:${cr?sc(cr.data.color,'#9aa4ff'):sc(b.color,'#9aa4ff')}">${esc(b.name||'Bot')}</span>${ir?roleIcon(ir.data,15):''}<span class="btag">${ic('check',10)}${BOT_SYS[id]?'SYSTEM':'BOT'}</span>`}
 const BUILTIN={shrug:['Adds ¯\\_(ツ)_/¯ to your message','¯\\_(ツ)_/¯'],tableflip:['Flips a table','(╯°□°)╯︵ ┻━┻'],unflip:['Puts the table back','┬─┬ノ( º _ ºノ)'],lenny:['Adds a lenny face','( ͡° ͜ʖ ͡°)']};
 const BALL=['It is certain.','Without a doubt.','Yes, definitely.','Most likely.','Signs point to yes.','Ask again later.','Better not tell you now.','Cannot predict now.','Don\'t count on it.','My reply is no.','Very doubtful.','Outlook not so good.'];
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
@@ -2171,8 +2180,8 @@ function botText(tpl,args){
   .replace(/\{random:([^}]*)\}/g,(_,l)=>rnd(l.split('|')));
 }
 function botPx(b){const p=String(b?.data?.prefix||'/').trim();return p&&p.length<=3?p:'/'}
-function allCmds(){const out=[];if(S.view?.k==='s')for(const b of S.bots)for(const c of b.data.cmds||[])if(c.n)out.push({n:c.n,d:c.d||'',bot:b.id,px:botPx(b)});for(const[k,[d]]of Object.entries(BUILTIN))out.push({n:k,d,bot:null,px:'/'});return out}
-function cmdLike(t){return t.startsWith('/')||(S.view?.k==='s'&&S.bots.some(b=>t.startsWith(botPx(b))))}
+function allCmds(){const out=[];if(S.view?.k==='s')for(const b of botsAll())for(const c of b.data.cmds||[])if(c.n)out.push({n:c.n,d:c.d||'',bot:b.id,px:botPx(b)});for(const[k,[d]]of Object.entries(BUILTIN))out.push({n:k,d,bot:null,px:'/'});return out}
+function cmdLike(t){return t.startsWith('/')||(S.view?.k==='s'&&botsAll().some(b=>t.startsWith(botPx(b))))}
 async function botSay(bid,text,extra){const path=msgPath();if(!path||!text)return;await db.collection(path).add({uid:me,bot:bid,text:text.slice(0,4000),ts:Date.now(),...(extra||{})})}
 /* returns: {handled:true} if fully handled, or {text} replacement */
 async function runCommand(t){
@@ -2298,7 +2307,7 @@ function botsSec(c,s){
 document.addEventListener('click',e=>{
  const t=e.target.closest('[data-botcard],[data-usecmd],[data-usemen],[data-doboost],[data-unboost],[data-boostm],[data-editbot],[data-newbot],[data-botback],[data-badd],[data-brm],[data-delbot],[data-dismiss]');if(!t)return;const ds=t.dataset;
  if(ds.botcard!==undefined&&!t.closest('#cmdpop')){e.stopPropagation();e.preventDefault();botCard(ds.botcard);return}
- if(ds.usecmd!==undefined){e.stopPropagation();e.preventDefault();if(t.closest('#mbox'))closeModal();useCmd(t.closest('#cmdpop')?ds.usecmd:(botPx(S.bots.find(b=>(b.data.cmds||[]).some(c=>c.n===ds.usecmd)))+ds.usecmd));return}
+ if(ds.usecmd!==undefined){e.stopPropagation();e.preventDefault();if(t.closest('#mbox'))closeModal();useCmd(t.closest('#cmdpop')?ds.usecmd:(botPx(botsAll().find(b=>(b.data.cmds||[]).some(c=>c.n===ds.usecmd)))+ds.usecmd));return}
  if(ds.usemen!==undefined){e.stopPropagation();e.preventDefault();useMention(ds.usemen);return}
  if('doboost' in ds){e.stopPropagation();setBoost(1);return}
  if('unboost' in ds){e.stopPropagation();setBoost(-1);return}
@@ -2444,6 +2453,10 @@ function userItems(u,el){
   else if(fs==='outgoing')it.push({l:'Cancel friend request',i:'x',f:()=>dropFriend(u,'Request cancelled')});
   else it.push({l:'Add friend',i:'plus',f:()=>sendFriend(u)});}
  if(srv&&can('roles')&&S.roles.length&&srvMembers(srv.id).includes(u)){it.push({sep:1});const mine=rolesOf(u).map(r=>r.id);for(const r of S.roles.slice(0,12))it.push({l:r.data.name||'role',i:mine.includes(r.id)?'check':null,on:mine.includes(r.id),f:()=>toggleRole(u,r.id)})}
+ if(srv&&u!==me&&u!==srv.data.owner&&srvMembers(srv.id).includes(u)&&(can('mute')||can('kick')||can('ban'))){it.push({sep:1});const mm=+S.members[u]?.mute>Date.now();const go=(a,o)=>modAct(a,u,o).then(()=>toast('Done')).catch(fail);
+  if(can('mute'))it.push(mm?{l:'Remove timeout',i:'check',f:()=>go('mod_unmute')}:{l:'Time out for 10 minutes',i:'x',f:()=>go('mod_mute',{dur:600})});
+  if(can('kick'))it.push({l:'Kick '+name(u),i:'x',danger:1,f:()=>{if(confirm(`Kick ${name(u)}? They can rejoin with an invite.`))go('mod_kick')}});
+  if(can('ban'))it.push({l:'Ban '+name(u),i:'x',danger:1,f:()=>{if(confirm(`Ban ${name(u)}? They won't be able to rejoin.`))go('mod_ban')}})}
  it.push({sep:1});if(p.username)it.push({l:'Copy username',i:'copy',f:()=>copy('@'+p.username,'Username copied')});if(devOn())it.push({l:'Copy user ID',i:'copy',f:()=>copy(u,'User ID copied')});
  return it;
 }
@@ -2522,7 +2535,7 @@ function flattenDiscord(cmds){
 function guessAct(n){n=String(n).toLowerCase();return n==='welcome setup'?'welcome_setup':n==='welcome test'?'welcome_test':n==='welcome off'?'welcome_off':n==='announce'?'announce':n==='purge'||n==='clear'?'purge':'reply'}
 function findCmd(t){
  if(S.view?.k!=='s')return null;let best=null;
- for(const b of S.bots){const px=botPx(b);if(!t.startsWith(px))continue;const rest=t.slice(px.length),low=rest.toLowerCase();
+ for(const b of botsAll()){const px=botPx(b);if(!t.startsWith(px))continue;const rest=t.slice(px.length),low=rest.toLowerCase();
   for(const c of b.data.cmds||[]){const n=String(c.n||'').toLowerCase();if(!n)continue;if((low===n||low.startsWith(n+' '))&&(!best||n.length>best.c.n.length))best={b,c,px,args:rest.slice(n.length).trim()}}}
  return best;
 }
@@ -2552,6 +2565,8 @@ function embedFrom(c,text,show){if(!c.emb)return null;return {t:botText(fillOpts
 async function runCmd2(hit){
  const {b,c,px,args}=hit;const p=parseOpts(c,args);if(p.err){botEph(b.id,p.err);return}
  const meta={cmd:{n:c.n,a:args.slice(0,200),p:px}},s=curServer(),act=c.act||'reply';
+ if(act==='mod_unban'){const n=await unban(p.vals.user?.v).catch(e=>{botEph('zapp',e.message);return null});if(n){await db.collection(`servers/${s.id}/channels/${S.view.cid}/msgs`).add({uid:me,bot:'zapp',ts:Date.now(),text:`✅ **${n}** was unbanned.`})}return}
+ if(act.startsWith('mod_')){try{await modAct(act,p.vals.user?.v,{dur:p.vals.duration?.v,reason:p.vals.reason?.v})}catch(e){botEph('zapp',e.message)}return}
  const sayIn=async(cid,body)=>db.collection(`servers/${s.id}/channels/${cid}/msgs`).add({uid:me,bot:b.id,ts:Date.now(),...body});
  if(act==='announce'){if(!can('messages')){botEph(b.id,'You need **Manage messages** to use this.');return}
   const v=p.vals,cid=v.channel?.v||S.view.cid,msg=String(v.message?.v||args||'').replace(/\\n/g,'\n');if(!msg){botEph(b.id,'**message** is required.');return}
@@ -2577,14 +2592,15 @@ function welText(t,sid){const s=S.allServers.find(x=>x.id===sid);return String(t
 async function postWelcome(sid,bid,w,preview){
  const style=w.style||'text',body={uid:me,bot:bid,ts:Date.now(),welcome:1};
  if(style==='text'){body.text=welText(w.t,sid)}
- else{body.text=w.mention!==false?'👋 @'+name(me):'';body.embed={t:welText(w.title||'Welcome to {server}',sid).slice(0,256),d:welText(w.t||"We're happy to have you here.",sid),c:sc(w.color,'#e91e63'),img:/^https:\/\//.test(w.img||'')?w.img:''};
+ else{const sv=S.allServers.find(x=>x.id===sid)?.data;const defT=/server/i.test(sv?.name||'')?'Welcome to {server}!':"Welcome to {server}'s Server!";const tt=!w.title||w.title==='Welcome to {server}'?defT:w.title;const dd=!w.t||w.t==="We're happy to have you here."?'We hope you have a great time here!':w.t;
+  body.text=w.mention!==false?':welcome: @'+name(me):'';body.embed={t:welText(tt,sid).slice(0,256),d:welText(dd,sid),c:sc(w.color,'#e91e63'),img:/^https:\/\//.test(w.img||'')?w.img:'',au:me};body.reacts={'👋':['bot:'+bid]};
   if(style==='null')body.embed.card={u:S.profiles[me]?.username||name(me),n:srvMembers(sid).length,tm:new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}}
  await db.collection(`servers/${sid}/channels/${w.cid}/msgs`).add(body);
  if(!preview&&w.role){try{const r=db.doc(`servers/${sid}/members/${me}`);const x=await r.get();const cur=x.exists?x.data():{roles:[]};if(!(cur.roles||[]).includes(w.role))await r.set({...cur,roles:[...(cur.roles||[]),w.role]})}catch{}}
 }
 /* embeds */
 function embedHTML(e){if(!e||typeof e!=='object')return '';const col=sc(e.c,'#5865f2');
- return `<div class="emb" style="--ec:${col}">${e.t?`<div class="emt">${fmt(String(e.t))}</div>`:''}${e.d?`<div class="emd">${fmt(String(e.d))}</div>`:''}${e.card&&typeof e.card==='object'?nullCardHTML(e.card):e.img&&/^https:\/\//.test(e.img)?`<button class="img emi" data-lb="${esc(e.img)}"><img src="${esc(e.img)}" alt="" loading="lazy"></button>`:''}</div>`}
+ const au=typeof e.au==='string'&&S.profiles[e.au]?e.au:null;return `<div class="emb" style="--ec:${col}">${au&&e.t?`<div class="ema">${avHTML(au,40,undefined,false)}<b>${fmt(String(e.t))}</b></div>`:e.t?`<div class="emt">${fmt(String(e.t))}</div>`:''}${e.d?`<div class="emd">${fmt(String(e.d))}</div>`:''}${e.card&&typeof e.card==='object'?nullCardHTML(e.card):e.img&&/^https:\/\//.test(e.img)?`<button class="img emi" data-lb="${esc(e.img)}"><img src="${esc(e.img)}" alt="" loading="lazy"></button>`:''}</div>`}
 /* the animated null welcome card: the original GIF plus live text, like the Discord bot draws it */
 const NC_BASE=window.ZAP_BOOT?location.origin+location.pathname.replace(/[^/]*$/,'')+'assets/null/':null;
 let NC=null;
@@ -2738,6 +2754,145 @@ function emojiSec(c,s){
  const f=$('#sf');if(f)f.onsubmit=e=>{e.preventDefault();busy(f,async()=>{const n=f.n.value.toLowerCase().replace(/[^a-z0-9_]/g,'').slice(0,32);if(n.length<2){toast('Use 2+ letters or numbers');return}if(S.semoji[n]){toast(':'+n+': already exists here');return}if(Object.keys(S.semoji).length>=cap){toast('No emoji slots left. Boost the server for more.');return}const id=await maybeUpload(f,'#emf');if(!id)return;await db.doc(`servers/${s.id}/emoji/${n}`).set({asset:id,by:me,ts:Date.now()});f.reset();toast(':'+n+': added to '+s.data.name)})};
 }
 document.addEventListener('click',e=>{const t=e.target.closest('[data-delemo]');if(!t)return;e.stopPropagation();const n=t.dataset.delemo,s=curServer();if(!s)return;db.doc(`servers/${s.id}/emoji/${n}`).delete().then(()=>toast(':'+n+': deleted'),fail)},true);
+
+/* ===== classic-collection decorations ===== */
+const HATS3={
+ fox:['Spirit fox','Fox ears and floating fox-fire'],
+ dragon:['Dragon horns','Glowing runes, very ancient'],
+ ghost:['Boo buddy','A little ghost floats around you'],
+ pumpkin:['Jack-o\'-lantern','A glowing pumpkin hat'],
+ beanie:['Winter beanie','Knit hat and falling snow'],
+ hearts:['Lovestruck','Hearts float up around you'],
+ pixel:['Extra life','8-bit hearts and a spinning coin'],
+ koi:['Koi pond','Two koi swim around you'],
+ bow:['Kawaii bow','A big bouncy bow']
+};
+const AN=(type,values,dur,extra='')=>`<animateTransform attributeName="transform" type="${type}" values="${values}" dur="${dur}s" repeatCount="indefinite" ${extra}/>`;
+const SPL='calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1;.45 0 .55 1;.45 0 .55 1"';
+const HAT3={
+ fox(c,c2){
+  const d=lg('fxo',[[0,'#ffb067'],[.55,'#f2711c'],[1,'#a83f08']])+lg('fxi',[[0,'#fff9f2'],[1,'#ffd9b8']])+lg('fxf',[[0,'#ffffff'],[.35,'#bff3ff'],[.75,'#45b8ff'],[1,'#2f5bff']])+`<clipPath id="fxc"><path d="M18 36C14 22 12 8 14 -3C24 3 36 11 46 19C36 24 26 29 18 36Z"/></clipPath>`;
+  const ear=`<path d="M18 36C14 22 12 8 14 -3C24 3 36 11 46 19C36 24 26 29 18 36Z" fill="url(#fxo)" stroke="#6e2a04" stroke-width="1.2" stroke-linejoin="round"/><g clip-path="url(#fxc)"><path d="M8 -8L22 -8L19 5C17 4 15 2 13 3Z" fill="#3a1d10"/></g><path d="M22 29C20 20 19.5 12 20 6C25 9 31 13 37 18C31 21 26 24 22 29Z" fill="url(#fxi)"/><path d="M21 25l3-2M22.5 19l3-1.5M27 23l2.6-2.4" stroke="#f2b07a" stroke-width="1" stroke-linecap="round"/><path d="M16 4C15 13 16 22 19 30" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.3" stroke-linecap="round"/>`;
+  const eL=`<g>${ear}${AN('rotate','0 24 31;0 24 31;-10 24 31;3 24 31;0 24 31;0 24 31',4.8,'keyTimes="0;.55;.6;.65;.7;1"')}</g>`,eR=`<g>${ear}${AN('rotate','0 24 31;0 24 31;-12 24 31;4 24 31;0 24 31',6,'keyTimes="0;.15;.2;.25;1"')}</g>`;
+  const wisp=(x,y,s,dl)=>`<g transform="translate(${x} ${y}) scale(${s})"><g><path d="M0 8C-5 8 -7 3 -5 -1C-4 -4 -1 -5 0 -11C1 -6 5 -4 5 1C6 5 4 8 0 8Z" fill="url(#fxf)"/><path d="M0 6C-2.4 6 -3.4 3.6 -2.4 1.6C-1.6 0 -.4 -1 0 -4C.6 -1.4 2.6 0 2.6 2.4C2.6 4.6 1.6 6 0 6Z" fill="#fff" opacity=".85"/>${AN('translate','0 0;0 -3;0 0',2.2,`begin="${dl}s"`)}<animate attributeName="opacity" values="1;.65;1" dur="1.1s" begin="${dl}s" repeatCount="indefinite"/></g></g>`;
+  return [d,eL+mir(eR)+wisp(7,46,1,0)+wisp(93,36,.8,-.7)+wisp(90,76,.65,-1.4)];
+ },
+ dragon(c,c2){
+  const d=lg('dgh',[[0,'#f3ead2'],[.45,'#9a8f73'],[1,'#2f3a3a']])+lg('dgr',[[0,'#bfffee'],[1,'#25e0b0']]);
+  const h=`<path d="M33 27C26 23 18 15 15 4C13 -3 9 -8 3 -10C10 -6 12 0 11 6C10 16 18 26 27 31Z" fill="url(#dgh)" stroke="#1f2626" stroke-width="1.2" stroke-linejoin="round"/><path d="M28 26.5C22 22 17.5 15 15.5 7M22 29C16 25 13 18 12.5 10" fill="none" stroke="#1f2626" stroke-opacity=".35" stroke-width=".9"/><path d="M14.5 2.5l3.2 1.6M16.5 9.5l3.4 1.2M19.5 16l3.4.6M23.5 21.5l3 .2" stroke="#1f2626" stroke-width="1.1" stroke-linecap="round"/><g fill="none" stroke="url(#dgr)" stroke-width="1.3" stroke-linecap="round"><path d="M17.5 6.5l1.5 2.5M21 13l1.2 2.6M25 19.5l.8 2.4"/><animate attributeName="opacity" values=".25;1;.25" dur="2.6s" repeatCount="indefinite"/></g><path d="M6 -8C10 -6 11.5 -2 11.5 2" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.1" stroke-linecap="round"/>`;
+  return [d,h+mir(h)+spk(50,2,2.2,'#bfffee','tw')];
+ },
+ ghost(c,c2){
+  const d=rg('gsb',[[0,'#ffffff'],[.75,'#f1f0ff'],[1,'#cfcaf0']]);
+  const gh=`<g><path d="M-9 4C-9 -6 -5 -11 0 -11C5 -11 9 -6 9 4L9 11C7 13 6 9 4.5 11C3 13 1.5 9 0 11C-1.5 13 -3 9 -4.5 11C-6 13 -7 9 -9 11Z" fill="url(#gsb)" stroke="#a49ccc" stroke-width=".8"/><ellipse cx="-3.2" cy="-2" rx="1.6" ry="2.2" fill="#2a2440"/><ellipse cx="3.2" cy="-2" rx="1.6" ry="2.2" fill="#2a2440"/><circle cx="-2.8" cy="-2.8" r=".6" fill="#fff"/><circle cx="3.6" cy="-2.8" r=".6" fill="#fff"/><ellipse cx="-5.4" cy="1.6" rx="1.6" ry=".9" fill="#ff9cc4" opacity=".7"/><ellipse cx="5.4" cy="1.6" rx="1.6" ry=".9" fill="#ff9cc4" opacity=".7"/><path d="M-1.4 2.4Q0 4 1.4 2.4" fill="none" stroke="#2a2440" stroke-width=".9" stroke-linecap="round"/><path d="M9 2C12 0 13 -3 12.5 -5" fill="none" stroke="#a49ccc" stroke-width="2.4" stroke-linecap="round"/><path d="M9 2C12 0 13 -3 12.5 -5" fill="none" stroke="url(#gsb)" stroke-width="1.4" stroke-linecap="round">${AN('rotate','0 9 2;-25 9 2;0 9 2',.8)}</path>${AN('rotate','-6;6;-6',2.4,SPL.replace(/;\.45 0 \.55 1;\.45 0 \.55 1$/,''))}</g>`;
+  const g=`<g opacity=".95"><animateMotion dur="9s" repeatCount="indefinite" path="M86 22C100 40 98 70 82 86C70 98 50 100 36 94C52 96 74 84 82 66C90 48 90 34 86 22Z"/><animate attributeName="opacity" values=".95;.95;.35;.95" keyTimes="0;.55;.75;1" dur="9s" repeatCount="indefinite"/><g transform="scale(1.25)">${gh}</g></g>`+spk(14,16,2,'#e6e0ff','tw')+spk(8,70,1.6,'#e6e0ff','tw');
+  return [d,g];
+ },
+ pumpkin(c,c2){
+  const d=rg('pkb',[[0,'#ffc36b'],[.6,'#f27b12'],[1,'#b04700']])+rg('pkg',[[0,'#fff6b0'],[.5,'#ffd23f'],[1,'#ff8a00']]);
+  const g=`<g transform="rotate(-8 50 16)"><animateTransform attributeName="transform" type="rotate" values="-8 50 20;-12 50 20;-8 50 20;-5 50 20;-8 50 20" dur="3.6s" repeatCount="indefinite"/>
+  <path d="M50 2C49 -2 50 -6 54 -8" fill="none" stroke="#3f6b1d" stroke-width="3" stroke-linecap="round"/><path d="M53 -4C58 -9 64 -7 65 -3C60 -2 56 -2 53 -4Z" fill="#5fa630" stroke="#2f5212" stroke-width=".6"/>
+  <ellipse cx="38" cy="14" rx="9" ry="12" fill="url(#pkb)" stroke="#8a3600" stroke-width="1"/><ellipse cx="62" cy="14" rx="9" ry="12" fill="url(#pkb)" stroke="#8a3600" stroke-width="1"/><ellipse cx="50" cy="14" rx="11" ry="13.5" fill="url(#pkb)" stroke="#8a3600" stroke-width="1"/>
+  <path d="M41 9l4 4h-6zM59 9l2 4h-6zM42 19Q50 25 58 19L56 21.5 53.5 19.6 51 22 48.5 19.6 46 22 43.6 20Z" fill="url(#pkg)" stroke="#6b2a00" stroke-width=".6"><animate attributeName="opacity" values="1;.7;1;.85;1" dur="1.4s" repeatCount="indefinite"/></path>
+  <path d="M45 4C44 8 44 14 45 19" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="1.2" stroke-linecap="round"/></g>`+spk(80,10,2,'#ffd23f','tw')+spk(22,6,1.6,'#ffd23f','tw');
+  return [d,g];
+ },
+ beanie(c,c2){
+  const id='bn'+c.slice(1);const d=lg(id+'a',[[0,shade(c,.25)],[1,shade(c,-.25)]])+lg(id+'b',[[0,shade(c2,.2)],[1,shade(c2,-.3)]])+rg('bnp',[[0,'#ffffff'],[.7,'#f1f1f6'],[1,'#c9c9d6']]);
+  let knit='';for(let x=26;x<=72;x+=6)knit+=`<path d="M${x} 7l3 4 3-4" fill="none" stroke="${shade(c,-.45)}" stroke-opacity=".5" stroke-width="1"/><path d="M${x} 14l3 4 3-4" fill="none" stroke="${shade(c,-.45)}" stroke-opacity=".5" stroke-width="1"/>`;
+  let rib='';for(let x=24;x<=76;x+=3.5)rib+=`<path d="M${x} 20.5v6" stroke="${shade(c2,-.45)}" stroke-opacity=".45" stroke-width="1"/>`;
+  const flake=(x,dur,beg,s)=>`<g opacity="0"><animateTransform attributeName="transform" type="translate" values="${x} -6;${x+4} 40;${x-2} 96" dur="${dur}s" begin="${beg}s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.85;1" dur="${dur}s" begin="${beg}s" repeatCount="indefinite"/><g transform="scale(${s})" stroke="#fff" stroke-width="1" stroke-linecap="round"><path d="M0 -3V3M-2.6 -1.5L2.6 1.5M-2.6 1.5L2.6 -1.5"/>${AN('rotate','0;360',4)}</g></g>`;
+  const g=`<path d="M22 24C22 6 34 -4 50 -4C66 -4 78 6 78 24Z" fill="url(#${id}a)" stroke="${shade(c,-.6)}" stroke-width="1.2"/>${knit}<rect x="20" y="19.5" width="60" height="8.5" rx="4" fill="url(#${id}b)" stroke="${shade(c2,-.6)}" stroke-width="1.1"/>${rib}
+  <g><g>${AN('rotate','0 50 -4;8 50 -4;0 50 -4;-6 50 -4;0 50 -4',2.4,SPL)}<circle cx="50" cy="-8" r="6.4" fill="url(#bnp)"/><circle cx="46.5" cy="-10" r="2.6" fill="#fff"/><circle cx="53" cy="-5" r="2.2" fill="#e6e6ef"/><circle cx="54.5" cy="-10.5" r="1.8" fill="#fff"/></g></g>
+  <path d="M30 6C34 0 41 -2.5 47 -3" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.6" stroke-linecap="round"/>`+flake(10,5,0,.9)+flake(88,6,-2,.7)+flake(20,5.5,-3.5,.6)+flake(82,4.6,-1.2,1);
+  return [d,g];
+ },
+ hearts(c,c2){
+  const d=lg('hrt',[[0,'#ff9ab8'],[1,'#e8174d']])+lg('hrt2',[[0,'#ffd1e0'],[1,'#ff6f9d']]);
+  const H=(f)=>`<path d="M0 3.6C-4.4 0.6 -6 -1.4 -6 -3.4C-6 -5.4 -4.4 -6.6 -2.8 -6.6C-1.6 -6.6 -.6 -6 0 -4.8C.6 -6 1.6 -6.6 2.8 -6.6C4.4 -6.6 6 -5.4 6 -3.4C6 -1.4 4.4 .6 0 3.6Z" fill="url(#${f})" stroke="#9e0e34" stroke-width=".5"/><path d="M-3.6 -4.6Q-4.6 -3.4 -4 -2.2" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width=".8" stroke-linecap="round"/>`;
+  const fl=(x,y,s,dur,beg,f,dx)=>`<g opacity="0"><animateTransform attributeName="transform" type="translate" values="${x} ${y};${x+dx} ${y-22};${x} ${y-44}" dur="${dur}s" begin="${beg}s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.15;.7;1" dur="${dur}s" begin="${beg}s" repeatCount="indefinite"/><g transform="scale(${s})">${H(f)}</g></g>`;
+  const big=`<g transform="translate(82 18)"><g>${AN('scale','1;1.18;1;1.1;1',1.1,'keyTimes="0;.15;.3;.45;1"')}<g transform="scale(1.35) rotate(14)">${H('hrt')}</g></g></g>`;
+  return [d,big+fl(10,80,.8,3.6,0,'hrt2',-4)+fl(90,88,.7,4.2,-1.4,'hrt',4)+fl(16,96,.55,3.2,-2.4,'hrt',3)+fl(84,70,.5,3.8,-.6,'hrt2',-3)+fl(6,60,.45,4,-3,'hrt',2)];
+ },
+ pixel(c,c2){
+  const P=(x,y,map,col,s)=>{let o='';map.forEach((row,j)=>[...row].forEach((ch,i)=>{if(ch!=='.')o+=`<rect x="${x+i*s}" y="${y+j*s}" width="${s}" height="${s}" fill="${col[ch]}"/>`}));return o};
+  const heart=['.##.##.','#hh#rr#','#hrrrr#','#rrrrr#','.#rrr#.','..#r#..','...#...'];
+  const hc={'#':'#3a0a14','r':'#ff2d55','h':'#ffffff'};
+  const empty={'#':'#3a0a14','r':'#5a2030','h':'#8a5060'};
+  const coin=['.###.','#yyw#','#yoy#','#yoy#','.###.'];const cc={'#':'#7a4a00','y':'#ffd23f','o':'#e8a33a','w':'#fff8c8'};
+  const g=`<g shape-rendering="crispEdges">${P(27,0,heart,hc,2)}${P(43,0,heart,hc,2)}<g>${P(59,0,heart,hc,2)}<animate attributeName="opacity" values="1;1;0;1;0;1;1" keyTimes="0;.6;.65;.7;.75;.8;1" dur="3s" repeatCount="indefinite"/></g><g>${P(59,0,heart,empty,2)}<animate attributeName="opacity" values="0;0;1;0;1;0;0" keyTimes="0;.6;.65;.7;.75;.8;1" dur="3s" repeatCount="indefinite"/></g>
+  <g transform="translate(86 30)"><g>${AN('scale','1 1;.15 1;1 1;.15 1;1 1',1.6)}${P(-5,-5,coin,cc,2)}</g></g><g>${P(9,26,['.w.','www','.w.'],{w:'#ffffff'},1.6)}<animate attributeName="opacity" values="0;1;0" dur="1.6s" repeatCount="indefinite"/></g></g>`;
+  return ['',g];
+ },
+ koi(c,c2){
+  const d=rg('kwt',[[0,'#7fd8ff00'],[.8,'#7fd8ff22'],[1,'#7fd8ff66']]);
+  const fish=(body,spot)=>`<g><path d="M-8 0C-6 -3.4 2 -4 6 -1.6C8 -.6 8 .6 6 1.6C2 4 -6 3.4 -8 0Z" fill="${body}" stroke="#0004" stroke-width=".4"/><path d="M-1 -2.4C0 -4.6 2 -5.6 3 -5L1.6 -2.4Z" fill="${body}" opacity=".9"/><path d="M-1 2.4C0 4.6 2 5.6 3 5L1.6 2.4Z" fill="${body}" opacity=".9"/><path d="M-2 -1.6C0 -2.4 2 -1.2 1.4 .6C.6 2 -1.6 1.8 -2 -1.6Z" fill="${spot}"/><circle cx="4.6" cy="-.8" r=".6" fill="#111"/><g><path d="M-7.6 0L-12.5 -3.6C-12 -1.2 -12 1.2 -12.5 3.6Z" fill="${body}" opacity=".95"/>${AN('rotate','-14 -7.6 0;14 -7.6 0;-14 -7.6 0',.7)}</g></g>`;
+  const ring=`<circle cx="50" cy="50" r="40" fill="none" stroke="#7fd8ff" stroke-opacity=".35" stroke-width="1"/><circle cx="50" cy="50" r="40" fill="none" stroke="#bff0ff" stroke-width=".8" stroke-dasharray="3 9" opacity=".7"><animate attributeName="stroke-dashoffset" values="0;-48" dur="3s" repeatCount="indefinite"/></circle>`;
+  const ripple=(x,y,beg)=>`<circle cx="${x}" cy="${y}" r="1" fill="none" stroke="#bff0ff" stroke-width=".7"><animate attributeName="r" values="1;6" dur="2.4s" begin="${beg}s" repeatCount="indefinite"/><animate attributeName="opacity" values=".9;0" dur="2.4s" begin="${beg}s" repeatCount="indefinite"/></circle>`;
+  const swim=(f,dur,beg)=>`<g><animateMotion dur="${dur}s" begin="${beg}s" repeatCount="indefinite" rotate="auto" path="M50 9A41 41 0 1 1 49.9 9"/><g transform="scale(1.3)">${f}</g></g>`;
+  return [d,ring+ripple(12,36,0)+ripple(88,70,-1.2)+swim(fish('#ff7a2e','#ffffff'),10,0)+swim(fish('#f4f4f4','#ff3b3b'),10,-5)];
+ },
+ bow(c,c2){
+  const id='bw'+c.slice(1);const d=lg(id+'a',[[0,shade(c,.45)],[1,shade(c,-.15)]])+lg(id+'b',[[0,shade(c,.1)],[1,shade(c,-.4)]]);
+  const loop=`<path d="M50 14C44 4 30 -2 24 4C19 9 22 20 30 22C37 24 45 19 50 16Z" fill="url(#${id}a)" stroke="${shade(c,-.55)}" stroke-width="1.1" stroke-linejoin="round"/><path d="M47 14C42 8 33 4 29 7C26 9 27 15 31 17" fill="none" stroke="${shade(c,-.4)}" stroke-opacity=".5" stroke-width="1"/><path d="M28 8C27 11 28 14 30.5 15.5" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.3" stroke-linecap="round"/><path d="M46 18C42 24 38 30 37 36L42 33.5 44 38C45 31 47 24 49 19Z" fill="url(#${id}b)" stroke="${shade(c,-.55)}" stroke-width="1" stroke-linejoin="round"/>`;
+  const g=`<g>${AN('rotate','0 50 15;-5 50 15;0 50 15;4 50 15;0 50 15',2.2,SPL)}<g transform="translate(14 0)">${loop}${mir(loop)}<ellipse cx="50" cy="15.5" rx="5" ry="5.6" fill="url(#${id}b)" stroke="${shade(c,-.55)}" stroke-width="1.1"/><ellipse cx="48.8" cy="13.6" rx="1.6" ry="1.2" fill="#fff" opacity=".6"/></g></g>`+spk(86,6,2.4,'#fff','tw')+spk(28,6,1.8,'#fff','tw')+spk(92,34,1.6,'#fff','tw');
+  return [d,g];
+ }
+};
+Object.assign(HATS,HATS3);Object.assign(HAT2,HAT3);
+Object.assign(RAR,{'hat:fox':'Legendary','hat:dragon':'Legendary','hat:koi':'Legendary','hat:ghost':'Epic','hat:pumpkin':'Epic','hat:beanie':'Epic','hat:hearts':'Epic','hat:pixel':'Epic','hat:bow':'Rare'});
+
+/* ===== welcome v3, mod commands, custom chat colors, mascot avatars ===== */
+BOT_SYS.zapp={name:'Zapp',emoji:'⚡',color:'#ef6a3a',desc:'Built-in moderation commands.'};
+const DUR=[{n:'60 seconds',v:'60'},{n:'5 minutes',v:'300'},{n:'10 minutes',v:'600'},{n:'1 hour',v:'3600'},{n:'1 day',v:'86400'},{n:'1 week',v:'604800'}];
+const SYSBOT={id:'zapp',data:{name:'Zapp',prefix:'/',cmds:[
+ {n:'mute',d:'Time someone out so they can\'t send messages',act:'mod_mute',perm:'mute',o:[{n:'user',d:'Who to time out',t:'user',req:true,ch:[]},{n:'duration',d:'How long',t:'text',req:true,ch:DUR},{n:'reason',d:'Why (optional)',t:'text',ch:[]}]},
+ {n:'unmute',d:'End someone\'s timeout',act:'mod_unmute',perm:'mute',o:[{n:'user',d:'Who to unmute',t:'user',req:true,ch:[]}]},
+ {n:'kick',d:'Remove someone from the server (they can rejoin with an invite)',act:'mod_kick',perm:'kick',o:[{n:'user',d:'Who to kick',t:'user',req:true,ch:[]},{n:'reason',d:'Why (optional)',t:'text',ch:[]}]},
+ {n:'ban',d:'Ban someone so they can\'t come back',act:'mod_ban',perm:'ban',o:[{n:'user',d:'Who to ban',t:'user',req:true,ch:[]},{n:'reason',d:'Why (optional)',t:'text',ch:[]}]},
+ {n:'unban',d:'Let a banned person join again',act:'mod_unban',perm:'ban',o:[{n:'user',d:'Their name or @username',t:'text',req:true,ch:[]}]}
+]}};
+function botsAll(){if(S.view?.k!=='s')return [];const sys={...SYSBOT,data:{...SYSBOT.data,cmds:SYSBOT.data.cmds.filter(c=>can(c.perm))}};return sys.data.cmds.length?[...S.bots,sys]:S.bots}
+const durName=s=>DUR.find(x=>x.v===String(s))?.n||`${s} seconds`;
+async function modAct(act,u,opt={}){
+ const s=curServer();if(!s||!u)return;const sid=s.id;const perm={mod_mute:'mute',mod_unmute:'mute',mod_kick:'kick',mod_ban:'ban'}[act];
+ if(perm&&!can(perm))throw new Error('You don\'t have permission to do that.');
+ if(u===me)throw new Error('You can\'t do that to yourself.');if(u===s.data.owner)throw new Error('You can\'t do that to the server owner.');
+ const mref=db.doc(`servers/${sid}/members/${u}`);const said=t=>db.collection(`servers/${sid}/channels/${S.view.cid}/msgs`).add({uid:me,bot:'zapp',ts:Date.now(),text:t});const why=opt.reason?` Reason: ${String(opt.reason).slice(0,200)}`:'';
+ if(act==='mod_mute'){const x=await mref.get();const cur=x.exists?x.data():{roles:[]};await mref.set({...cur,mute:Date.now()+(+opt.dur||600)*1000});await said(`🔇 **@${name(u)}** was timed out for ${durName(opt.dur||600)}.${why}`);return}
+ if(act==='mod_unmute'){const x=await mref.get();if(x.exists)await mref.set({...x.data(),mute:null});await said(`🔊 **@${name(u)}**'s timeout was removed.`);return}
+ if(act==='mod_kick'){await mref.set({roles:[],kicked:Date.now()});await said(`👢 **${name(u)}** was kicked.${why}`);return}
+ if(act==='mod_ban'){await db.doc(`servers/${sid}/bans/${u}`).set({by:me,ts:Date.now(),reason:String(opt.reason||'').slice(0,200),name:name(u),username:S.profiles[u]?.username||''});const banned=[...new Set([...(s.data.banned||[]),u])];await db.doc('servers/'+sid).set({...s.data,banned});await mref.set({roles:[],kicked:Date.now(),banned:1});await said(`🔨 **${name(u)}** was banned.${why}`);return}
+}
+async function unban(q){const s=curServer();if(!s||!can('ban'))throw new Error('You don\'t have permission to do that.');q=String(q||'').replace(/^@/,'').toLowerCase().trim();const bs=await db.collection(`servers/${s.id}/bans`).get();const b=bs.docs.find(d=>d.id===q||String(d.data().name).toLowerCase()===q||String(d.data().username).toLowerCase()===q);if(!b)throw new Error('No banned person matches that.');await db.doc(`servers/${s.id}/bans/${b.id}`).delete();await db.doc('servers/'+s.id).set({...s.data,banned:(s.data.banned||[]).filter(x=>x!==b.id)});return b.data().name||'They'}
+function bansSec(c,s){
+ c.innerHTML=`<h2 class="sh">Bans</h2><p class="note">Banned people can't join again, even with an invite.</p><div id="banl" class="emlist"><p class="empty">Loading…</p></div>`;
+ db.collection(`servers/${s.id}/bans`).get().then(bs=>{const el=$('#banl');if(!el)return;el.innerHTML=bs.docs.map(d=>{const x=d.data();return `<div class="emi2">${S.profiles[d.id]?avHTML(d.id,32,undefined,false):''}<span>${esc(x.name||'Someone')}</span><small>${x.reason?esc(x.reason):'No reason given'}</small><button type="button" class="btn alt sm" data-unban="${esc(d.id)}">Unban</button></div>`}).join('')||'<p class="empty">Nobody is banned.</p>'}).catch(()=>{});
+}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-unban]');if(!t)return;e.stopPropagation();unban(t.dataset.unban).then(n=>{toast(n+' was unbanned');renderSettings()},fail)},true);
+const isMuted=()=>S.view?.k==='s'&&+S.members?.[me]?.mute>Date.now();
+/* mascot default avatars */
+const FACES={smile:'Smile',wink:'Wink',cool:'Cool',love:'Love',star:'Starstruck',sleepy:'Sleepy'};
+const AVFX={solid:'Solid',gradient:'Gradient',aurora:'Aurora',shine:'Shine',glow:'Glow'};
+function mascotSVG(face){
+ const eyes={
+  smile:'<ellipse cx="38" cy="51" rx="6.5" ry="8" fill="#1d1e21"/><ellipse cx="62" cy="51" rx="6.5" ry="8" fill="#1d1e21"/><circle cx="40" cy="48" r="2.2" fill="#fff"/><circle cx="64" cy="48" r="2.2" fill="#fff"/><path d="M43 64q7 6 14 0" fill="none" stroke="#1d1e21" stroke-width="3.2" stroke-linecap="round"/>',
+  wink:'<path d="M31.5 52q6.5-6 13 0" fill="none" stroke="#1d1e21" stroke-width="3.4" stroke-linecap="round"/><ellipse cx="62" cy="51" rx="6.5" ry="8" fill="#1d1e21"/><circle cx="64" cy="48" r="2.2" fill="#fff"/><path d="M42 63q8 8 16 0" fill="none" stroke="#1d1e21" stroke-width="3.2" stroke-linecap="round"/>',
+  cool:'<path d="M27 45h46v4c0 6-4 10-10 10h-5c-5 0-7-4-8-7-1 3-3 7-8 7h-5c-6 0-10-4-10-10z" fill="#1d1e21"/><path d="M31 48h10M55 48h10" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/><path d="M44 66q6 3 12-1" fill="none" stroke="#1d1e21" stroke-width="3.2" stroke-linecap="round"/>',
+  love:'<path d="M38 58c-6-4-8-7-8-10 0-3 2-5 4.5-5 1.6 0 2.8 1 3.5 2.2.7-1.2 1.9-2.2 3.5-2.2 2.5 0 4.5 2 4.5 5 0 3-2 6-8 10z" fill="#ff3b6b"/><path d="M62 58c-6-4-8-7-8-10 0-3 2-5 4.5-5 1.6 0 2.8 1 3.5 2.2.7-1.2 1.9-2.2 3.5-2.2 2.5 0 4.5 2 4.5 5 0 3-2 6-8 10z" fill="#ff3b6b"/><path d="M43 65q7 6 14 0" fill="none" stroke="#1d1e21" stroke-width="3.2" stroke-linecap="round"/>',
+  star:'<path d="M38 43l2.4 5.4 5.6.6-4.2 3.8 1.2 5.6-5-3-5 3 1.2-5.6-4.2-3.8 5.6-.6z" fill="#ffc21a" stroke="#1d1e21" stroke-width="1.4" stroke-linejoin="round"/><path d="M62 43l2.4 5.4 5.6.6-4.2 3.8 1.2 5.6-5-3-5 3 1.2-5.6-4.2-3.8 5.6-.6z" fill="#ffc21a" stroke="#1d1e21" stroke-width="1.4" stroke-linejoin="round"/><ellipse cx="50" cy="66" rx="5" ry="4" fill="#1d1e21"/>',
+  sleepy:'<path d="M32 52q6 4 12 0M56 52q6 4 12 0" fill="none" stroke="#1d1e21" stroke-width="3.2" stroke-linecap="round"/><ellipse cx="50" cy="65" rx="3" ry="2.4" fill="#1d1e21"/><text x="72" y="38" font-size="11" font-weight="900" fill="#1d1e21" font-family="Arial">z</text>'
+ };
+ return `<svg class="avm" viewBox="6 -2 90 96" aria-hidden="true"><path d="M50 27q-1.5-6 1-11" fill="none" stroke="#5cc06e" stroke-width="3" stroke-linecap="round"/><path d="M49.5 21c-6 0-10-4-11-9 6 0 10 4 11 9z" fill="#7fd18c"/><path d="M60 1 49 15h7l-4 11 13-15h-7l5-10z" fill="#ffd23f" stroke="#e8a33a" stroke-width="1" stroke-linejoin="round"/><path d="M28 26h44c9 0 16 7 16 16v20c0 9-7 16-16 16H48l-15 12c-2 1-4 0-4-2v-10c-8-1-15-8-15-16V42c0-9 7-16 14-16z" fill="#fff"/>${eyes[face]||eyes.smile}</svg>`;
+}
+
+function custBg(d){const a=sc(d?.bgc,'#1e2a4a');return d?.bgc2?`linear-gradient(170deg,${a},${sc(d.bgc2,'#3a1e4a')})`:a}
+function bgPickers(d){return `<div class="crow bgpk"><label>Custom color <input type="color" name="bgc" value="${sc(d.bgc,'#1e2a4a')}"></label><label class="tg" style="margin:0!important;padding:6px 10px"><input type="checkbox" name="bgg"${d.bgc2?' checked':''}><span class="trk"></span><span>Fade to</span></label><input type="color" name="bgc2" value="${sc(d.bgc2,'#3a1e4a')}"></div>`}
+const readBg=f=>f.bgc?{bgc:f.bgc.value,bgc2:f.bgg?.checked?f.bgc2.value:null}:{};
+document.addEventListener('input',e=>{const t=e.target;if(!t.matches?.('input[name=bgc],input[name=bgc2],input[name=bgg]'))return;const f=t.form;if(!f)return;if(t.name==='bgc2'&&f.bgg)f.bgg.checked=true;const r=f.querySelector('input[type=radio][value=custom][name=cbg],input[type=radio][value=custom][name=bg]');if(r&&!r.checked){r.checked=true;r.dispatchEvent(new Event('change',{bubbles:true}))}if(t.closest('#mbox'))applyTheme()},true);
+/* kicked / banned: leave on your own client */
+let kickSeen=null;
+function checkKicked(){const s=curServer();const m=S.members?.[me];if(!s||!m?.kicked||kickSeen===s.id+m.kicked)return;kickSeen=s.id+m.kicked;const p={...(S.profiles[me]||{})};p.servers=(p.servers||[]).filter(x=>x!==s.id);saveMe(p).catch(()=>{});openHome();renderRail();toast(m.banned?`You were banned from ${s.data.name}`:`You were removed from ${s.data.name}`)}
 
 const box=$('#box');
 box.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}else if(e.key==='Escape'&&replyTo){replyTo=null;renderReply()}});
@@ -3114,5 +3269,21 @@ input.tgl:checked::after{transform:translateX(18px);background:#fff}
 .t-Limited{background:linear-gradient(90deg,#7fd8ff44,#b46bff44,#ff6bd644);color:light-dark(#6b3fd6,#e7d6ff)}
 .tr.t-Limited{background:linear-gradient(90deg,#7fd8ff,#b46bff,#ff6bd6);box-shadow:0 0 6px #b46bff}
 .hat-beta{filter:drop-shadow(0 0 3px #b46bffaa) drop-shadow(0 1px 1px #0008)}
+
+.av .avm{width:80%;height:80%;pointer-events:none;filter:drop-shadow(0 1px 1px #0003)}
+.av.avx-gradient{background:linear-gradient(140deg,var(--a1),var(--a2))!important}
+.av.avx-aurora{background:linear-gradient(120deg,var(--a1),var(--a2),var(--a1),var(--a2))!important;background-size:300% 300%!important;animation:avAur 6s ease-in-out infinite}
+@keyframes avAur{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+.av.avx-shine{background:linear-gradient(110deg,transparent 38%,#ffffff70 50%,transparent 62%) 0 0/260% 100% no-repeat,linear-gradient(140deg,var(--a1),var(--a2))!important;animation:avShine 3.2s ease-in-out infinite}
+@keyframes avShine{0%{background-position:130% 0,0 0}60%,100%{background-position:-130% 0,0 0}}
+.av.avx-glow{background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--a2) 70%,#fff),var(--a1) 70%)!important;animation:avGlow 2.4s ease-in-out infinite}
+@keyframes avGlow{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--a1) 60%,transparent)}50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--a1) 25%,transparent),0 0 14px color-mix(in srgb,var(--a2) 60%,transparent)}}
+@media (prefers-reduced-motion:reduce){.av.avx-aurora,.av.avx-shine,.av.avx-glow{animation:none}}
+.rm .av{animation:none!important}
+.emb .ema{display:flex;align-items:center;gap:10px;margin-bottom:6px}.emb .ema .av{flex:none}.emb .ema b{font-size:16px;color:var(--ink);line-height:1.25}
+.bgpk{gap:10px;flex-wrap:wrap;margin-top:8px}.bgpk>label{display:flex!important;align-items:center;gap:8px;margin:0!important;font-weight:600}
+.bgt.bgcu{background:conic-gradient(from 0deg,#ff4f6d,#ffd23f,#3ad29f,#45b8ff,#7a6bff,#ff4f6d)!important}
+.emi2{display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px;background:var(--bg3);margin-bottom:6px}.emi2 span{font-weight:700}.emi2 small{color:var(--mute);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mutebar{padding:12px 16px;color:var(--mute);background:var(--bg3);border-radius:10px;font-weight:600;text-align:center}
 </style>
 </body></html>
