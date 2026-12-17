@@ -2,7 +2,7 @@
 <style>body{margin:0;background:#1e1f22;color:#eceef1;font:16px -apple-system,system-ui,sans-serif;padding:20px}h1{font-size:22px;margin:0 0 6px}p{color:#b5bac1;margin:0 0 14px;line-height:1.45}
 button{width:100%;height:56px;border:0;border-radius:14px;background:#ef6a3a;color:#fff;font:700 18px -apple-system,system-ui,sans-serif;margin-bottom:14px}button.ok{background:#2ea562}
 textarea{width:100%;box-sizing:border-box;height:55vh;background:#111214;color:#cfd3d8;border:1px solid #333;border-radius:12px;padding:12px;font:12px ui-monospace,Menlo,monospace}a{color:#8ab4ff}</style></head><body>
-<h1>zapp-ai function code</h1><p>Tap the button, then go back to Supabase and paste it into the new function. Name the function <b>zapp-ai</b>.</p>
+<h1>zapp-ai function code</h1><p>Tap the button. In Supabase, open your <b>zapp-ai</b> function, go to the <b>Code</b> tab, select everything, paste over it, and tap <b>Deploy</b>.</p>
 <button id="b">Copy code</button>
 <p><a href="https://supabase.com/dashboard/project/rfayxerasnvsylrzmvse/functions">Open Supabase Edge Functions</a></p>
 <textarea id="c" readonly>// Supabase Edge Function named: zapp-ai
@@ -83,12 +83,21 @@ Deno.serve(async (req) =&gt; {
         if (!ar.ok) return json({ error: &quot;bad_token&quot; }, 400);
         const a = await ar.json();
         const cr = await fetch(`https://discord.com/api/v10/applications/${a.id}/commands`, { headers: h });
-        const cmds = cr.ok ? await cr.json() : [];
+        let cmds: any[] = cr.ok ? await cr.json() : [];
+        // Many bots register commands per server, so read those too.
+        const gr = await fetch(&quot;https://discord.com/api/v10/users/@me/guilds?limit=50&quot;, { headers: h });
+        const guilds: any[] = gr.ok ? await gr.json() : [];
+        const seen = new Set(cmds.map((c: any) =&gt; c.name));
+        for (const g of guilds.slice(0, 25)) {
+          const r2 = await fetch(`https://discord.com/api/v10/applications/${a.id}/guilds/${g.id}/commands`, { headers: h });
+          if (!r2.ok) continue;
+          for (const c of await r2.json()) if (!seen.has(c.name)) { seen.add(c.name); cmds.push(c); }
+        }
         const bu = a.bot || {};
         return json({
           name: bu.username || a.name, desc: a.description || &quot;&quot;,
           img: bu.avatar ? `https://cdn.discordapp.com/avatars/${bu.id}/${bu.avatar}.png?size=256` : a.icon ? `https://cdn.discordapp.com/app-icons/${a.id}/${a.icon}.png?size=256` : &quot;&quot;,
-          cmds: (Array.isArray(cmds) ? cmds : []).filter((c: any) =&gt; (c.type || 1) === 1).slice(0, 25)
+          cmds: (Array.isArray(cmds) ? cmds : []).filter((c: any) =&gt; (c.type || 1) === 1).slice(0, 50)
             .map((c: any) =&gt; ({ n: c.name, d: c.description || &quot;&quot;, opts: (c.options || []).map((o: any) =&gt; o.name) })),
         });
       }

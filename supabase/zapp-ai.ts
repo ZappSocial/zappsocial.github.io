@@ -76,12 +76,21 @@ Deno.serve(async (req) => {
         if (!ar.ok) return json({ error: "bad_token" }, 400);
         const a = await ar.json();
         const cr = await fetch(`https://discord.com/api/v10/applications/${a.id}/commands`, { headers: h });
-        const cmds = cr.ok ? await cr.json() : [];
+        let cmds: any[] = cr.ok ? await cr.json() : [];
+        // Many bots register commands per server, so read those too.
+        const gr = await fetch("https://discord.com/api/v10/users/@me/guilds?limit=50", { headers: h });
+        const guilds: any[] = gr.ok ? await gr.json() : [];
+        const seen = new Set(cmds.map((c: any) => c.name));
+        for (const g of guilds.slice(0, 25)) {
+          const r2 = await fetch(`https://discord.com/api/v10/applications/${a.id}/guilds/${g.id}/commands`, { headers: h });
+          if (!r2.ok) continue;
+          for (const c of await r2.json()) if (!seen.has(c.name)) { seen.add(c.name); cmds.push(c); }
+        }
         const bu = a.bot || {};
         return json({
           name: bu.username || a.name, desc: a.description || "",
           img: bu.avatar ? `https://cdn.discordapp.com/avatars/${bu.id}/${bu.avatar}.png?size=256` : a.icon ? `https://cdn.discordapp.com/app-icons/${a.id}/${a.icon}.png?size=256` : "",
-          cmds: (Array.isArray(cmds) ? cmds : []).filter((c: any) => (c.type || 1) === 1).slice(0, 25)
+          cmds: (Array.isArray(cmds) ? cmds : []).filter((c: any) => (c.type || 1) === 1).slice(0, 50)
             .map((c: any) => ({ n: c.name, d: c.description || "", opts: (c.options || []).map((o: any) => o.name) })),
         });
       }

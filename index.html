@@ -1660,7 +1660,7 @@ function renderMsgs(){
   if(dl!==pday){h+=`<div class="day">${esc(dl)}</div>`;pday=dl;prev=null}
   const rp=m.reply&&typeof m.reply==='object'&&typeof m.reply.uid==='string'?`<button class="rp" data-jump="${esc(m.reply.id)}">${avHTML(m.reply.uid,16,undefined,false)}${sName(m.reply.uid)}<span class="rpt">${esc(String(m.reply.text||'').slice(0,100))}</span></button>`:'';
   if(m.sys==='boost'){const lv=+m.lvl||0;h+=`<div class="msys bst${!firstPaint&&!S.seen.has(d.id)?' in':''}" id="m-${esc(d.id)}"><span class="sico">${ic('gem',20)}</span><span><button data-prof="${esc(m.uid)}">${sName(m.uid)}</button> just boosted the server!${lv?` <b>${esc(curServer()?.data.name||'This server')} reached Level ${lv}!</b>`:''}<time>${hm(m.ts)}</time></span></div>`;S.seen.add(d.id);prev=null;continue}
-  const cm=m.cmd&&typeof m.cmd==='object'?`<div class="cmdl">${avHTML(m.uid,16,undefined,false)}${sName(m.uid)} used <b>/${esc(String(m.cmd.n||''))}</b></div>`:'';
+  const cm=m.cmd&&typeof m.cmd==='object'?`<div class="cmdl">${avHTML(m.uid,16,undefined,false)}${sName(m.uid)} used <b>${esc(String(m.cmd.p||'/'))}${esc(String(m.cmd.n||''))}</b></div>`:'';
   const isBot=!!m.bot||m.sys==='automod',bid=m.sys==='automod'?'automod':m.bot;
   const first=!!rp||!!cm||!prev||prev.uid!==m.uid||(prev.bot||prev.sys||'')!==(m.bot||m.sys||'')||m.ts-prev.ts>5*60e3;prev=m;
   const isNew=!firstPaint&&!S.seen.has(d.id);S.seen.add(d.id);
@@ -1731,12 +1731,12 @@ async function send(){
  if(ch?.locked&&!can('messages'))return;
  if(ch?.slow&&!can('messages')){const last=Math.max(0,...S.msgs.filter(d=>d.data.uid===me).map(d=>d.data.ts||0));const wait=ch.slow*1000-(Date.now()-last);if(wait>0){toast(`Slow mode is on. You can send again in ${Math.ceil(wait/1000)}s.`);return}}
  let tt=t;
- if(tt.startsWith('/')&&!pending.length){$('#cmdpop')?.classList.remove('open');const why0=S.view?.k==='s'?amCheck(tt):null;if(why0){box.value='';amBlock(tt,why0);return}try{const r=await runCommand(tt);if(r?.handled){box.value='';box.style.height='';replyTo=null;renderReply();return}if(r?.text)tt=r.text}catch(e){fail(e);return}}
+ if(cmdLike(tt)&&!pending.length){$('#cmdpop')?.classList.remove('open');const why0=S.view?.k==='s'?amCheck(tt):null;if(why0){box.value='';amBlock(tt,why0);return}try{const r=await runCommand(tt);if(r?.handled){box.value='';box.style.height='';replyTo=null;renderReply();return}if(r?.text)tt=r.text}catch(e){fail(e);return}}
  if(S.view?.k==='s'&&tt){const why=amCheck(tt);if(why){box.value='';box.style.height='';amBlock(tt,why);return}}
  const files=pending.slice(),rp=replyTo;pending=[];replyTo=null;box.value='';box.style.height='';renderPending();renderReply();
  const body={uid:me,text:tt.slice(0,4000),ts:Date.now(),files};if(rp)body.reply=rp;
  if(S.q){S.q='';$('#q').value=''}
- try{await db.collection(path).add(body);if(tt&&!tt.startsWith('/'))runKeys(tt);if(S.view?.k==='s'&&tt)sendPings(tt);if(S.view?.k==='d'&&S.view.other!==me)touchDM(S.view.other,body.ts,t||'Sent an attachment');if(R)R.emit('typing',{where:'none'}).catch(()=>{})}catch(e){box.value=t;pending=files;replyTo=rp;renderPending();renderReply();fail(e)}
+ try{await db.collection(path).add(body);if(tt&&!cmdLike(tt))runKeys(tt);if(S.view?.k==='s'&&tt)sendPings(tt);if(S.view?.k==='d'&&S.view.other!==me)touchDM(S.view.other,body.ts,t||'Sent an attachment');if(R)R.emit('typing',{where:'none'}).catch(()=>{})}catch(e){box.value=t;pending=files;replyTo=rp;renderPending();renderReply();fail(e)}
 }
 function renderPending(){$('#pend').innerHTML=pending.map((f,i)=>`<span>${ic('file',16)} ${esc(f.name)} <button class="ibtn" style="width:24px;height:24px" data-unpend="${i}" aria-label="Remove">${ic('x',14)}</button></span>`).join('')}
 function renderReply(){const b=$('#replyb');if(!replyTo){b.classList.remove('on');b.innerHTML='';return}b.classList.add('on');b.innerHTML=`${ic('reply',16)}<span>Replying to <b>${esc(name(replyTo.uid))}</b> · ${esc(replyTo.text)}</span><button class="ibtn" data-noreply aria-label="Cancel reply">${ic('x',16)}</button>`}
@@ -2147,14 +2147,19 @@ function botText(tpl,args){
   .replace(/\{number:(-?\d+)-(-?\d+)\}/g,(_,a,b)=>{a=+a;b=+b;if(b<a)[a,b]=[b,a];return String(a+Math.floor(Math.random()*(b-a+1)))})
   .replace(/\{random:([^}]*)\}/g,(_,l)=>rnd(l.split('|')));
 }
-function allCmds(){const out=[];if(S.view?.k==='s')for(const b of S.bots)for(const c of b.data.cmds||[])if(c.n)out.push({n:c.n,d:c.d||'',bot:b.id});for(const[k,[d]]of Object.entries(BUILTIN))out.push({n:k,d,bot:null});return out}
+function botPx(b){const p=String(b?.data?.prefix||'/').trim();return p&&p.length<=3?p:'/'}
+function allCmds(){const out=[];if(S.view?.k==='s')for(const b of S.bots)for(const c of b.data.cmds||[])if(c.n)out.push({n:c.n,d:c.d||'',bot:b.id,px:botPx(b)});for(const[k,[d]]of Object.entries(BUILTIN))out.push({n:k,d,bot:null,px:'/'});return out}
+function cmdLike(t){return t.startsWith('/')||(S.view?.k==='s'&&S.bots.some(b=>t.startsWith(botPx(b))))}
 async function botSay(bid,text,extra){const path=msgPath();if(!path||!text)return;await db.collection(path).add({uid:me,bot:bid,text:text.slice(0,4000),ts:Date.now(),...(extra||{})})}
 /* returns: {handled:true} if fully handled, or {text} replacement */
 async function runCommand(t){
- const m=t.match(/^\/([a-z0-9_-]{1,32})(?:\s+([\s\S]*))?$/i);if(!m)return null;const n=m[1].toLowerCase(),args=(m[2]||'').trim();
- if(BUILTIN[n])return {text:(args?args+' ':'')+BUILTIN[n][1]};
+ const bm=t.match(/^\/([a-z0-9_-]{1,32})(?:\s+([\s\S]*))?$/i);
+ if(bm&&BUILTIN[bm[1].toLowerCase()]){const args=(bm[2]||'').trim();return {text:(args?args+' ':'')+BUILTIN[bm[1].toLowerCase()][1]}}
  if(S.view?.k!=='s')return null;
- for(const b of S.bots){const c=(b.data.cmds||[]).find(x=>String(x.n).toLowerCase()===n);if(c){if(c.ai){if(!window.ZAP_AI){toast('AI commands work on the Zapp website');return {handled:true}}$('#box').value='';const r=await window.ZAP_AI({action:'reply',bot:b.data.name,persona:c.r,input:args||'(nothing)',user:name(me)}).catch(e=>{toast(aiErr(e));return null});if(r?.text)await botSay(b.id,r.text,{cmd:{n,a:args.slice(0,200)}});return {handled:true}}await botSay(b.id,botText(c.r,args)||'…',{cmd:{n,a:args.slice(0,200)}});return {handled:true}}}
+ for(const b of S.bots){const px=botPx(b);if(!t.startsWith(px))continue;const m=t.slice(px.length).match(/^([a-z0-9_-]{1,32})(?:\s+([\s\S]*))?$/i);if(!m)continue;const n=m[1].toLowerCase(),args=(m[2]||'').trim();
+  const c=(b.data.cmds||[]).find(x=>String(x.n).toLowerCase()===n);if(!c)continue;const meta={cmd:{n,a:args.slice(0,200),p:px}};
+  if(c.ai){if(!window.ZAP_AI){toast('AI commands work on the Zapp website');return {handled:true}}$('#box').value='';const r=await window.ZAP_AI({action:'reply',bot:b.data.name,persona:c.r,input:args||'(nothing)',user:name(me)}).catch(e=>{toast(aiErr(e));return null});if(r?.text)await botSay(b.id,r.text,meta);return {handled:true}}
+  await botSay(b.id,botText(c.r,args)||'…',meta);return {handled:true}}
  return null;
 }
 function runKeys(t){
@@ -2173,16 +2178,34 @@ function botCard(id){
 }
 /* slash popup */
 let cmdSel=0;
+function mentionList(q){
+ const v=S.view;let ids=[];if(v?.k==='s'){const s=curServer();ids=s?srvMembers(s.id):[]}else if(v?.k==='d')ids=[v.other,me];
+ q=q.toLowerCase();const hit=u=>{const p=S.profiles[u]||{};const nm=name(u).toLowerCase(),un=(p.username||'').toLowerCase();return !q||nm.startsWith(q)||un.startsWith(q)||nm.includes(' '+q)};
+ const people=ids.filter(u=>S.profiles[u]&&hit(u)).sort((a,b)=>(statusOf(a)==='off')-(statusOf(b)==='off')||name(a).localeCompare(name(b))).slice(0,12).map(u=>({u}));
+ const bots=v?.k==='s'?S.bots.filter(b=>!q||String(b.data.name||'').toLowerCase().startsWith(q)).slice(0,5).map(b=>({b:b.id})):[];
+ return people.concat(bots);
+}
+function caretAt(){const b=$('#box');const before=b.value.slice(0,b.selectionStart??b.value.length);const m=before.match(/(^|\s)@([^\s@]{0,32})$/);return m?{q:m[2],start:before.length-m[2].length-1}:null}
 function cmdPop(){
- const p=$('#cmdpop');if(!p)return;const v=$('#box').value;const m=v.match(/^\/([a-z0-9_-]*)$/i);
- if(!m||!msgPath()){p.classList.remove('open');return}
- const q=m[1].toLowerCase(),list=allCmds().filter(c=>c.n.toLowerCase().startsWith(q)).slice(0,8);
+ const p=$('#cmdpop');if(!p)return;const v=$('#box').value;
+ if(!msgPath()){p.classList.remove('open');return}
+ const at=caretAt();
+ if(at){const list=mentionList(at.q);if(!list.length){p.classList.remove('open');return}cmdSel=Math.min(cmdSel,list.length-1);
+  p.innerHTML=`<div class="cph">${ic('at',13)} Members${at.q?` matching <b>@${esc(at.q)}</b>`:''}</div>`+list.map((x,i)=>x.u?`<button type="button" class="${i===cmdSel?'on':''}" data-usemen="${esc(x.u)}">${avHTML(x.u,24,undefined,false)}<b>${nameHTML(x.u)}</b><small>${S.profiles[x.u]?.username?'@'+esc(S.profiles[x.u].username):''}</small><em>${statusOf(x.u)==='off'?'Offline':'Online'}</em></button>`:`<button type="button" class="${i===cmdSel?'on':''}" data-usemen="bot:${esc(x.b)}">${botAv(x.b,24,1)}<b>${esc(botOf(x.b).name)}</b><small></small><em>Bot</em></button>`).join('');
+  p.classList.add('open');return}
+ let m=null,px='/';
+ for(const cand of ['/',...new Set(S.view?.k==='s'?S.bots.map(botPx):[])]){if(v.startsWith(cand)){const mm=v.slice(cand.length).match(/^([a-z0-9_-]*)$/i);if(mm){m=mm;px=cand;break}}}
+ if(!m){p.classList.remove('open');return}
+ const q=m[1].toLowerCase(),list=allCmds().filter(c=>c.px===px&&c.n.toLowerCase().startsWith(q));
  if(!list.length){p.classList.remove('open');return}
  cmdSel=Math.min(cmdSel,list.length-1);
- p.innerHTML=`<div class="cph">${ic('slash',13)} Commands matching <b>/${esc(q)}</b></div>`+list.map((c,i)=>`<button type="button" class="${i===cmdSel?'on':''}" data-usecmd="${esc(c.n)}">${c.bot?botAv(c.bot,24,1):`<span class="av botav" style="width:24px;height:24px;font-size:13px;background:var(--bg4)">${ic('bolt',13)}</span>`}<b>/${esc(c.n)}</b><small>${esc(c.d)}</small><em>${c.bot?esc(botOf(c.bot).name):'Built in'}</em></button>`).join('');
- p.classList.add('open');
+ const groups=[];for(const c of list){const k=c.bot||'builtin';let g=groups.find(x=>x.k===k);if(!g){g={k,bot:c.bot,items:[]};groups.push(g)}g.items.push(c)}
+ let idx=0;
+ p.innerHTML=groups.map(g=>`<div class="cpg"><div class="cpgh">${g.bot?botAv(g.bot,18,1):`<span class="av botav" style="width:18px;height:18px;font-size:10px;background:var(--bg4)">${ic('bolt',10)}</span>`}${g.bot?esc(botOf(g.bot).name):'Built in'}</div>${g.items.map(c=>{const i=idx++;return `<button type="button" class="${i===cmdSel?'on':''}" data-usecmd="${esc(c.px+c.n)}"><b>${esc(c.px)}${esc(c.n)}</b><small>${esc(c.d)}</small></button>`}).join('')}</div>`).join('');
+ p.classList.add('open');p.querySelector('button.on')?.scrollIntoView({block:'nearest'});
 }
-function useCmd(n){const b=$('#box');b.value='/'+n+' ';$('#cmdpop')?.classList.remove('open');b.focus();cmdSel=0}
+function useCmd(n){const b=$('#box');b.value=n+' ';$('#cmdpop')?.classList.remove('open');b.focus();cmdSel=0}
+function useMention(u){const b=$('#box'),at=caretAt();const nm=u.startsWith('bot:')?botOf(u.slice(4)).name:name(u);if(!at){insertMention(u);return}const pos=b.selectionStart??b.value.length;b.value=b.value.slice(0,at.start)+'@'+nm+' '+b.value.slice(pos);const c=at.start+nm.length+2;b.focus();try{b.setSelectionRange(c,c)}catch{}$('#cmdpop')?.classList.remove('open');cmdSel=0}
 
 /* ---- settings: boost, automod, bots ---- */
 function boostSec(c,s){
@@ -2230,30 +2253,32 @@ function botsSec(c,s){
  const d=ed.d;const row=(arr,i,html)=>`<div class="brw">${html}<button type="button" class="ibtn no" data-brm="${arr}:${i}" aria-label="Remove">${ic('trash',16)}</button></div>`;
  c.innerHTML=`<button class="bback" data-botback>${ic('chev',15).replace('class="ic"','class="ic" style="transform:rotate(90deg)"')} All bots</button><h2 class="sh">${ed.id?'Edit bot':'New bot'}</h2><form id="sf" autocomplete="off">
  <div class="bedit"><div class="bprev" id="bprev"></div><div style="flex:1;min-width:200px"><label>Name</label><input name="name" maxlength="32" required value="${esc(d.name)}"><div class="cpair"><div><label>Emoji avatar</label><input name="emoji" maxlength="4" value="${esc(d.emoji)}" style="font-size:20px;text-align:center"></div><div><label>Color</label><div class="crow"><input type="color" name="color" value="${sc(d.color,'#5865f2')}">${swatches('color')}</div></div></div><label>Description</label><input name="desc" maxlength="120" value="${esc(d.desc||'')}" placeholder="What does this bot do?">${d.imgUrl?`<div class="bimg"><img src="${esc(d.imgUrl)}" alt="">Using its picture from Discord <button type="button" class="btn alt sm" data-rmimg>Use emoji instead</button></div>`:''}</div></div>
- <h4>Slash commands</h4><p class="note" style="font-size:13px">People type <b>/name</b> and the bot replies.</p>${(d.cmds||[]).map((x,i)=>row('cmds',i,`<span class="slp">/</span><input data-f="cmds:${i}:n" value="${esc(x.n)}" placeholder="name" maxlength="32" style="width:110px"><input data-f="cmds:${i}:d" value="${esc(x.d||'')}" placeholder="description" maxlength="80"><textarea data-f="cmds:${i}:r" rows="2" placeholder="${x.ai?'How the AI should answer, like: give short, kind advice':'Reply'}" maxlength="2000">${esc(x.r||'')}</textarea>${window.ZAP_AI||x.ai?`<label class="exl aiflag"><input type="checkbox" data-f="cmds:${i}:ai"${x.ai?' checked':''}> ${ic('sparkle',13)} AI answers</label>`:''}`)).join('')}${window.ZAP_AI&&(d.cmds||[]).some(x=>x.n&&!x.r)?`<button type="button" class="btn sm aig" data-aifill style="margin-right:8px">${ic('sparkle',15)} Write missing replies</button>`:''}<button type="button" class="btn alt sm" data-badd="cmds">${ic('plus',15)} Add command</button>
+ <h4>Commands</h4><div class="amr" style="border:0;padding:4px 0 10px"><div><b>Command prefix</b><small>What people type first. Use / for slash commands, or ! ? . like many Discord bots.</small></div><input class="pxin" data-f="prefix" maxlength="3" value="${esc(d.prefix||'/')}" autocapitalize="off" spellcheck="false"></div>${(d.cmds||[]).map((x,i)=>row('cmds',i,`<span class="slp">${esc(d.prefix||'/')}</span><input data-f="cmds:${i}:n" value="${esc(x.n)}" placeholder="name" maxlength="32" style="width:110px"><input data-f="cmds:${i}:d" value="${esc(x.d||'')}" placeholder="description" maxlength="80"><textarea data-f="cmds:${i}:r" rows="2" placeholder="${x.ai?'How the AI should answer, like: give short, kind advice':'Reply'}" maxlength="2000">${esc(x.r||'')}</textarea>${window.ZAP_AI||x.ai?`<label class="exl aiflag"><input type="checkbox" data-f="cmds:${i}:ai"${x.ai?' checked':''}> ${ic('sparkle',13)} AI answers</label>`:''}`)).join('')}${window.ZAP_AI&&(d.cmds||[]).some(x=>x.n&&!x.r)?`<button type="button" class="btn sm aig" data-aifill style="margin-right:8px">${ic('sparkle',15)} Write missing replies</button>`:''}<button type="button" class="btn alt sm" data-badd="cmds">${ic('plus',15)} Add command</button>
  <h4>Keyword replies</h4><p class="note" style="font-size:13px">When a message contains the keyword, the bot answers.</p>${(d.keys||[]).map((x,i)=>row('keys',i,`<input data-f="keys:${i}:k" value="${esc(x.k)}" placeholder="keyword" maxlength="60" style="width:130px"><textarea data-f="keys:${i}:r" rows="2" placeholder="Reply" maxlength="2000">${esc(x.r||'')}</textarea><label class="exl"><input type="checkbox" data-f="keys:${i}:exact"${x.exact?' checked':''}> Exact</label>`)).join('')}<button type="button" class="btn alt sm" data-badd="keys">${ic('plus',15)} Add keyword</button>
  <h4>Welcome message</h4><label class="amr"><div><b>Greet new members</b><small>Posts when someone joins with an invite</small></div><input type="checkbox" class="tgl" data-f="wel:on"${d.wel?.on?' checked':''}></label><div class="cpair"><div><label>Channel</label><select data-f="wel:cid"><option value="">Choose…</option>${S.channels.map(x=>`<option value="${esc(x.id)}"${d.wel?.cid===x.id?' selected':''}>#${esc(x.data.name)}</option>`).join('')}</select></div></div><textarea data-f="wel:t" rows="2" maxlength="2000" placeholder="Welcome {user}!">${esc(d.wel?.t||'')}</textarea>
  ${window.ZAP_AI||d.persona?`<h4>${ic('sparkle',15)} AI chat</h4><p class="note" style="font-size:13px">Give it a personality and it answers whenever someone writes @${esc(d.name||'Bot')}. Leave empty to turn this off.</p><textarea data-f="persona" rows="2" maxlength="600" placeholder="Like: a grumpy pirate who loves fish and talks like a sailor">${esc(d.persona||'')}</textarea>`:''}
  <details class="vars"><summary>Variables you can use</summary><p><code>{user}</code> who used it · <code>{server}</code> · <code>{channel}</code> · <code>{members}</code> member count · <code>{args}</code> text after the command · <code>{roll}</code> 1–6 · <code>{coin}</code> · <code>{8ball}</code> · <code>{number:1-100}</code> · <code>{random:a|b|c}</code></p></details>
+ ${ed.id&&S.servers.length>1?`<h4>Add to another server</h4><p class="note" style="font-size:13px">Bots live in one server, like on Discord. Copy this one to use it somewhere else too.</p><div class="cpsrv"><select id="cpto">${S.servers.filter(x=>x.id!==s.id).map(x=>`<option value="${esc(x.id)}">${esc(x.data.name)}</option>`).join('')}</select><button type="button" class="btn alt sm" data-cpbot>${ic('copy',15)} Copy bot</button></div>`:''}
  ${sbar(ed.id?'Save bot':'Create bot',ed.id?'<button type="button" class="btn bad" data-delbot>Delete bot</button>':'')}</form>`;
  const f=$('#sf');
  const pv=()=>{$('#bprev').innerHTML=`<div class="m first" style="padding:8px 10px">${`<span class="av botav" style="width:40px;height:40px;font-size:20px;background:${d.imgUrl?`url('${esc(d.imgUrl)}') center/cover`:`linear-gradient(140deg,${sc(d.color,'#5865f2')},color-mix(in srgb,${sc(d.color,'#5865f2')} 55%,#000))`}">${d.imgUrl?'':esc(d.emoji||'🤖')}</span>`}<div class="who"><span><span class="nm" style="color:${sc(d.color,'#9aa4ff')}">${esc(d.name||'Bot')}</span><span class="btag">${ic('check',10)}BOT</span></span><time>Today</time></div><div><div class="tx">${fmt(botText((d.cmds||[])[0]?.r||'Hi! I\'m ready.','something'))}</div></div></div>`};
  pv();
- const onEd=e=>{const t=e.target;if(t.name&&['name','emoji','color','desc'].includes(t.name))d[t.name]=t.value;if(t.dataset.f&&/:ai$/.test(t.dataset.f)){setTimeout(()=>renderSettings(),0)}const k=t.dataset.f;if(k){const [a,i,fld]=k.split(':');const val=t.type==='checkbox'?t.checked:t.value;if(a==='wel'){d.wel={...(d.wel||{}),[i]:val}}else if(a==='persona'){d.persona=val}else{d[a][+i]={...d[a][+i],[fld]:val}}}SET.dirty=true;pv()};
+ const onEd=e=>{const t=e.target;if(t.name&&['name','emoji','color','desc'].includes(t.name))d[t.name]=t.value;if(t.dataset.f&&/:ai$/.test(t.dataset.f)){setTimeout(()=>renderSettings(),0)}const k=t.dataset.f;if(k){const [a,i,fld]=k.split(':');const val=t.type==='checkbox'?t.checked:t.value;if(a==='wel'){d.wel={...(d.wel||{}),[i]:val}}else if(a==='persona'){d.persona=val}else if(a==='prefix'){d.prefix=val}else{d[a][+i]={...d[a][+i],[fld]:val}}}SET.dirty=true;pv()};
  f.addEventListener('input',onEd);f.addEventListener('change',onEd);
  f.onsubmit=e=>{e.preventDefault();busy(f,async()=>{
   const clean={name:String(d.name||'Bot').trim().slice(0,32)||'Bot',emoji:String(d.emoji||'🤖').slice(0,4),color:sc(d.color,'#5865f2'),desc:String(d.desc||'').slice(0,120),
-   cmds:(d.cmds||[]).map(x=>({n:String(x.n||'').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,32),d:String(x.d||'').slice(0,80),r:String(x.r||'').slice(0,2000),ai:!!x.ai})).filter(x=>x.n&&x.r).slice(0,25),persona:String(d.persona||'').slice(0,600),imgUrl:/^https:\/\/cdn\.discordapp\.com\//.test(d.imgUrl||'')?d.imgUrl:'',
+   cmds:(d.cmds||[]).map(x=>({n:String(x.n||'').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,32),d:String(x.d||'').slice(0,80),r:String(x.r||'').slice(0,2000),ai:!!x.ai})).filter(x=>x.n&&x.r).slice(0,50),persona:String(d.persona||'').slice(0,600),imgUrl:/^https:\/\/cdn\.discordapp\.com\//.test(d.imgUrl||'')?d.imgUrl:'',
    keys:(d.keys||[]).map(x=>({k:String(x.k||'').trim().slice(0,60),r:String(x.r||'').slice(0,2000),exact:!!x.exact})).filter(x=>x.k&&x.r).slice(0,25),
-   wel:{on:!!d.wel?.on,cid:String(d.wel?.cid||''),t:String(d.wel?.t||'').slice(0,2000)},by:d.by||me,created:d.created||Date.now()};
-  const taken=new Set(S.bots.filter(b=>b.id!==ed.id).flatMap(b=>(b.data.cmds||[]).map(x=>x.n)));const dup=clean.cmds.find(x=>taken.has(x.n)||BUILTIN[x.n]);if(dup){toast(`/${dup.n} is already used by another bot`);return}
+   wel:{on:!!d.wel?.on,cid:String(d.wel?.cid||''),t:String(d.wel?.t||'').slice(0,2000)},prefix:(String(d.prefix||'/').trim().replace(/\s/g,'').slice(0,3)||'/'),by:d.by||me,created:d.created||Date.now()};
+  const taken=new Set(S.bots.filter(b=>b.id!==ed.id&&botPx(b)===clean.prefix).flatMap(b=>(b.data.cmds||[]).map(x=>x.n)));const dup=clean.cmds.find(x=>taken.has(x.n)||(clean.prefix==='/'&&BUILTIN[x.n]));if(dup){toast(`${clean.prefix}${dup.n} is already used by another bot`);return}
   if(ed.id)await db.doc(`servers/${s.id}/bots/${ed.id}`).set(clean);else await db.collection(`servers/${s.id}/bots`).add(clean);
-  SET.dirty=false;SET.bot=null;toast(ed.id?'Bot saved':clean.name+' is ready! Try /'+(clean.cmds[0]?.n||'…'));renderSettings()})};
+  SET.dirty=false;SET.bot=null;toast(ed.id?'Bot saved':clean.name+' is ready! Try '+clean.prefix+(clean.cmds[0]?.n||'…'));renderSettings()})};
 }
 document.addEventListener('click',e=>{
- const t=e.target.closest('[data-botcard],[data-usecmd],[data-doboost],[data-unboost],[data-boostm],[data-editbot],[data-newbot],[data-botback],[data-badd],[data-brm],[data-delbot],[data-dismiss]');if(!t)return;const ds=t.dataset;
+ const t=e.target.closest('[data-botcard],[data-usecmd],[data-usemen],[data-doboost],[data-unboost],[data-boostm],[data-editbot],[data-newbot],[data-botback],[data-badd],[data-brm],[data-delbot],[data-dismiss]');if(!t)return;const ds=t.dataset;
  if(ds.botcard!==undefined&&!t.closest('#cmdpop')){e.stopPropagation();e.preventDefault();botCard(ds.botcard);return}
- if(ds.usecmd!==undefined){e.stopPropagation();e.preventDefault();if(t.closest('#mbox'))closeModal();useCmd(ds.usecmd);return}
+ if(ds.usecmd!==undefined){e.stopPropagation();e.preventDefault();if(t.closest('#mbox'))closeModal();useCmd(t.closest('#cmdpop')?ds.usecmd:(botPx(S.bots.find(b=>(b.data.cmds||[]).some(c=>c.n===ds.usecmd)))+ds.usecmd));return}
+ if(ds.usemen!==undefined){e.stopPropagation();e.preventDefault();useMention(ds.usemen);return}
  if('doboost' in ds){e.stopPropagation();setBoost(1);return}
  if('unboost' in ds){e.stopPropagation();setBoost(-1);return}
  if('boostm' in ds){e.stopPropagation();$('#smenu').classList.remove('open');boostModal();return}
@@ -2270,11 +2295,12 @@ document.addEventListener('click',e=>{
  const bx=$('#box');
  bx.addEventListener('keydown',e=>{
   const p=$('#cmdpop');if(!p?.classList.contains('open'))return;
-  const items=[...p.querySelectorAll('[data-usecmd]')];
+  const items=[...p.querySelectorAll('[data-usecmd],[data-usemen]')];
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();e.stopImmediatePropagation();cmdSel=(cmdSel+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;cmdPop();return}
-  if((e.key==='Enter'&&!e.shiftKey)||e.key==='Tab'){const it=items[cmdSel];if(it){e.preventDefault();e.stopImmediatePropagation();useCmd(it.dataset.usecmd)}return}
+  if((e.key==='Enter'&&!e.shiftKey)||e.key==='Tab'){const it=items[cmdSel];if(it){e.preventDefault();e.stopImmediatePropagation();it.dataset.usemen?useMention(it.dataset.usemen):useCmd(it.dataset.usecmd)}return}
   if(e.key==='Escape'){p.classList.remove('open');e.stopImmediatePropagation()}
  });
+ bx.addEventListener('click',()=>{cmdPop()});
  bx.addEventListener('input',()=>{cmdSel=0;cmdPop()});
 }
 
@@ -2285,13 +2311,13 @@ async function discordBot(token,appId){const api='https://discord.com/api/v10';c
  throw new Error(appId?'bad_id':'not_found')}
 function aiErr(e){const m=e?.message||'';return m==='setup'?'The AI helper isn\'t set up yet. Add the zapp-ai function in Supabase.':m==='no_key'?'Add your free GEMINI_API_KEY in Supabase to turn on AI.':m==='busy'?'The AI is busy right now. Try again in a minute.':m==='bad_token'?'Discord didn\'t accept that bot token.':m==='not_found'?'Discord has no app with that ID.':m==='setup_dc'?'Copying commands with a token needs the zapp-ai function in Supabase. For now, use the Application ID.':m==='bad_id'?'An Application ID is 17 to 20 numbers long.':m==='net'?'Couldn\'t reach Discord. Check your connection and try again.':'Something went wrong. Try again.'}
 function normBot(b,extra){const hex=/^#[0-9a-f]{6}$/i;return {...JSON.parse(JSON.stringify(BOT_TPL.blank)),name:String(b.name||'New bot').slice(0,32),emoji:String(b.emoji||'🤖').slice(0,4),color:hex.test(b.color||'')?b.color:'#5865f2',desc:String(b.desc||'').slice(0,120),
- cmds:(Array.isArray(b.cmds)?b.cmds:[]).slice(0,25).map(c=>({n:String(c.n||c.name||'').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,32),d:String(c.d||'').slice(0,80),r:String(c.r||'').slice(0,2000),ai:!!c.ai})).filter(c=>c.n),
+ cmds:(Array.isArray(b.cmds)?b.cmds:[]).slice(0,50).map(c=>({n:String(c.n||c.name||'').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,32),d:String(c.d||'').slice(0,80),r:String(c.r||'').slice(0,2000),ai:!!c.ai})).filter(c=>c.n),
  keys:(Array.isArray(b.keys)?b.keys:[]).slice(0,25).map(k=>({k:String(k.k||'').slice(0,60),r:String(k.r||'').slice(0,2000),exact:!!k.exact})).filter(k=>k.k),
  wel:{on:!!b.wel?.on,cid:sysChannel()||'',t:String(b.wel?.t||'').slice(0,2000)},persona:String(b.persona||'').slice(0,600),...(extra||{})}}
 async function aiBusy(btn,fn){const t=btn.innerHTML;btn.disabled=true;btn.classList.add('ld');btn.innerHTML=`<span class="aspin"></span> Working…`;try{await fn()}catch(e){toast(aiErr(e))}finally{btn.disabled=false;btn.classList.remove('ld');btn.innerHTML=t}}
 const DCI='<svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.6 5.3A17 17 0 0 0 15.4 4l-.5 1a15.8 15.8 0 0 0-5.8 0l-.5-1a17 17 0 0 0-4.2 1.3C1.7 9.3 1 13.2 1.3 17a17 17 0 0 0 5.2 2.6l1.1-1.8a11 11 0 0 1-1.7-.8l.4-.3a12.2 12.2 0 0 0 11.4 0l.4.3c-.5.3-1.1.6-1.7.8l1.1 1.8a17 17 0 0 0 5.2-2.6c.4-4.4-.7-8.3-2.7-11.7zM8.7 14.7c-1 0-1.9-1-1.9-2.1s.8-2.1 1.9-2.1 1.9 1 1.9 2.1-.8 2.1-1.9 2.1zm6.6 0c-1 0-1.9-1-1.9-2.1s.8-2.1 1.9-2.1 1.9 1 1.9 2.1-.8 2.1-1.9 2.1z"/></svg>';
 document.addEventListener('click',e=>{
- const t=e.target.closest('[data-aibot],[data-dimport],[data-aifill],[data-rmimg]');if(!t||!SET)return;e.stopPropagation();const ds=t.dataset;
+ const t=e.target.closest('[data-aibot],[data-dimport],[data-aifill],[data-rmimg],[data-cpbot]');if(!t||!SET)return;e.stopPropagation();const ds=t.dataset;
  if('aibot' in ds){const q=$('#aip')?.value.trim();if(!q){toast('Describe the bot you want first');$('#aip')?.focus();return}
   aiBusy(t,async()=>{const r=await window.ZAP_AI({action:'bot',prompt:q});if(!r?.bot)throw new Error('ai');SET.bot={id:null,d:normBot(r.bot)};renderSettings();toast('Here\'s your bot. Check it over, then tap Create bot.')});return}
  if('dimport' in ds){const token=$('#dtok')?.value.trim(),appId=$('#dapp')?.value.trim();if(!token&&!appId){toast('Paste a bot token or an Application ID');return}
@@ -2300,6 +2326,7 @@ document.addEventListener('click',e=>{
    if(d.cmds.length&&window.ZAP_AI){try{const f=await window.ZAP_AI({action:'bot',prompt:'Recreate this Discord bot for Zapp',base:{name:r.name,desc:r.desc,cmds:r.cmds}});const by={};for(const c of f?.bot?.cmds||[])by[String(c.n||'').toLowerCase()]=c;d.cmds=d.cmds.map(c=>by[c.n]&&by[c.n].r?{...c,r:String(by[c.n].r).slice(0,2000),ai:!!by[c.n].ai}:c);if(f?.bot?.persona)d.persona=String(f.bot.persona).slice(0,600)}catch{}}
    SET.bot={id:null,d};renderSettings();toast(`${d.name} imported from Discord`)});return}
  if('aifill' in ds){const d=SET.bot?.d;if(!d)return;aiBusy(t,async()=>{const f=await window.ZAP_AI({action:'bot',prompt:'Write replies for this bot',base:{name:d.name,desc:d.desc,cmds:d.cmds.map(c=>({n:c.n,d:c.d}))}});const by={};for(const c of f?.bot?.cmds||[])by[String(c.n||'').toLowerCase()]=c;d.cmds=d.cmds.map(c=>!c.r&&by[c.n]?{...c,r:String(by[c.n].r||'').slice(0,2000),ai:!!by[c.n].ai}:c);SET.dirty=true;renderSettings();toast('Replies written. Check them, then save.')});return}
+ if('cpbot' in ds){const b=S.bots.find(x=>x.id===SET.bot?.id),to=$('#cpto')?.value;if(!b||!to)return;db.collection(`servers/${to}/bots`).add({...b.data,created:Date.now()}).then(()=>toast(`${b.data.name} added to ${S.servers.find(x=>x.id===to)?.data.name||'that server'}`),fail);return}
  if('rmimg' in ds){const d=SET.bot?.d;if(d){d.imgUrl='';SET.dirty=true;renderSettings()}return}
 },true);
 /* ===== notifications: sounds, unread badges, pings ===== */
@@ -2752,5 +2779,12 @@ input.tgl:checked::after{transform:translateX(18px);background:#fff}
 @keyframes sheetup{from{transform:translateY(100%)}}
 .cxhold{transform:scale(.97);transition:transform .2s}
 @media (hover:none){.m,.it,.srv,#mem .it{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}}
+
+#cmdpop{max-height:min(340px,45vh)}
+.cpg+.cpg{margin-top:4px;padding-top:4px;border-top:1px solid var(--line)}
+.cpgh{display:flex;align-items:center;gap:6px;padding:6px 8px 4px;font:700 11.5px Figtree,Inter,sans-serif;color:var(--faint);text-transform:uppercase;letter-spacing:.03em}
+#cmdpop button .nm{font-size:14px}
+.pxin{width:70px!important;text-align:center;font:700 16px ui-monospace,Menlo,monospace}
+.cpsrv{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}.cpsrv select{margin:0;flex:1;min-width:160px}
 </style>
 </body></html>
