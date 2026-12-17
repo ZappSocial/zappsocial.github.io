@@ -297,7 +297,7 @@ window.ZAP_BOOT=async()=>{
  window.ZAP_BLOB=id=>`${CFG.url}/storage/v1/object/public/uploads/${id.split('/').map(encodeURIComponent).join('/')}`;
  window.ZAP_RPC=async(fn,args)=>{const {data,error}=await sb.rpc(fn,args);if(error)throw error;return data};
  window.ZAP_AI=async body=>{const {data:{session:s2}}=await sb.auth.getSession();let r;for(const fn of ['clever-processor','zapp-ai']){try{r=await fetch(`${CFG.url}/functions/v1/${fn}`,{method:'POST',headers:{Authorization:'Bearer '+(s2?.access_token||CFG.key),apikey:CFG.key,'Content-Type':'application/json'},body:JSON.stringify(body)})}catch{throw new Error('setup')}if(r.status!==404)break}let j={};try{j=await r.json()}catch{}if(!r.ok)throw new Error(r.status===404&&!j.error?'setup':(j.error||'ai_error'));return j};
- window.ZAP_SIGNOUT=async()=>{await sb.auth.signOut();location.reload()};
+ window.ZAP_SIGNOUT=async()=>{await sb.auth.signOut();location.reload()};window.ZAP_EMAIL=session.user.email||'';window.ZAP_PASSWORD=async pw=>{const {error}=await sb.auth.updateUser({password:pw});if(error)throw error};
  window.ZAP_IMPORT=async code=>{
   const {data:{session:s}}=await sb.auth.getSession();
   const r=await fetch(`${CFG.url}/functions/v1/discord-template?code=${encodeURIComponent(code)}`,{headers:{Authorization:'Bearer '+(s?.access_token||CFG.key),apikey:CFG.key}});
@@ -472,7 +472,7 @@ window.ZAP_BOOT=async()=>{
   <div id="smenu" class="smenu"></div>
   <button class="find" id="find"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Find a conversation</span><kbd style="white-space:nowrap">Ctrl K</kbd></button>
   <div id="list"></div>
-  <div id="mebar"><button class="mecard" id="mecard"><span id="meav" class="av" style="width:34px;height:34px;background:#7b7489">?</span><span class="n"><b id="mename">Loading…</b><small id="mestat">Connecting</small></span></button><button class="ibtn" data-editme data-tip="Customize profile" data-ic="palette" data-s="19"></button><button class="ibtn" data-shop data-tip="Shop" data-ic="bag" data-s="19"></button></div>
+  <div id="mebar"><button class="mecard" id="mecard"><span id="meav" class="av" style="width:34px;height:34px;background:#7b7489">?</span><span class="n"><b id="mename">Loading…</b><small id="mestat">Connecting</small></span></button><button class="ibtn" data-editme data-tip="Customize profile" data-ic="palette" data-s="19"></button><button class="ibtn" data-shop data-tip="Shop" data-ic="bag" data-s="19"></button><button class="ibtn" data-usettings data-tip="User settings" data-ic="gear" data-s="19"></button></div>
  </div>
 </nav>
 
@@ -1273,7 +1273,7 @@ function refreshTiles(f,data,nm){f.querySelectorAll('.tiles').forEach(t=>{if(nm&
 let SET=null;
 function openSettings(sec){
  const s=curServer();if(!s)return;
- const secs=[['overview','Overview','sparkle',can('server')],['look','Appearance','palette',can('server')],['roles','Roles','shield',can('roles')],['members','Members','users',can('roles')],['channels','Channels','hash',can('channels')],['boost','Server Boost','gem',true],['automod','AutoMod','shieldc',can('server')],['bots','Bots','bot',can('server')]].filter(x=>x[3]);
+ const secs=[['overview','Overview','sparkle',can('server')],['look','Appearance','palette',can('server')],['roles','Roles','shield',can('roles')],['members','Members','users',can('roles')],['channels','Channels','hash',can('channels')],['emoji','Emoji','smile',true],['boost','Server Boost','gem',true],['automod','AutoMod','shieldc',can('server')],['bots','Bots','bot',can('server')]].filter(x=>x[3]);
  if(!secs.length)return;
  const cur=sec&&secs.find(x=>x[0]===sec)?sec:(SET?.sid===s.id&&secs.find(x=>x[0]===SET.sec)?SET.sec:secs[0][0]);
  SET={sid:s.id,sec:cur,role:SET?.sid===s.id?SET.role:null,dirty:false,last:null,bot:null};
@@ -1286,10 +1286,10 @@ function renderSettings(){
  const s=S.servers.find(x=>x.id===SET?.sid);const c=$('#scont');if(!s||!c)return;
  document.querySelectorAll('.snav [data-sec]').forEach(b=>b.classList.toggle('cur',b.dataset.sec===SET.sec));if(SET.sec!=='bots')SET.bot=null;
  const same=SET.last===SET.sec,y=c.scrollTop;SET.last=SET.sec;
- ({overview:ovSec,look:lookSec,roles:rolesSec,members:memSec,channels:chansSec,boost:boostSec,automod:automodSec,bots:botsSec})[SET.sec](c,s);
+ ({overview:ovSec,look:lookSec,roles:rolesSec,members:memSec,channels:chansSec,boost:boostSec,automod:automodSec,bots:botsSec,emoji:emojiSec})[SET.sec](c,s);
  c.scrollTop=same?y:0;
 }
-function refreshSettings(){if(SET&&$('#modal').classList.contains('open')&&$('#mbox').classList.contains('settings')&&(['roles','members','channels','boost'].includes(SET.sec)||(SET.sec==='bots'&&!SET.bot))&&!SET.dirty&&!document.activeElement?.matches?.('#scont input,#scont textarea'))renderSettings()}
+function refreshSettings(){if(SET&&$('#modal').classList.contains('open')&&$('#mbox').classList.contains('settings')&&(['roles','members','channels','boost','emoji'].includes(SET.sec)||(SET.sec==='bots'&&!SET.bot))&&!SET.dirty&&!document.activeElement?.matches?.('#scont input,#scont textarea'))renderSettings()}
 const sbar=(l,extra='')=>`<div class="sbar">${extra}<span style="flex:1"></span><button type="submit" class="btn" data-l="${l}">${l}</button></div>`;
 async function busy(f,fn){const b=f.querySelector('[type=submit]');if(b){b.disabled=true;b.textContent='Saving…'}try{await fn()}catch(e){fail(e)}finally{if(b){b.disabled=false;b.textContent=b.dataset.l}}}
 function ovSec(c,s){
@@ -1491,7 +1491,7 @@ function friendState(u){const f=S.friends[frPair(u)];if(!f)return null;if(f.stat
 const friendsList=()=>Object.values(S.friends).filter(f=>f.status==='accepted').map(f=>f.users.find(x=>x!==me)).filter(u=>u&&S.profiles[u]).sort((a,b)=>name(a).localeCompare(name(b)));
 const incoming=()=>Object.values(S.friends).filter(f=>f.status==='pending'&&f.to===me&&S.profiles[f.from]);
 const outgoing=()=>Object.values(S.friends).filter(f=>f.status==='pending'&&f.from===me&&S.profiles[f.to]);
-async function sendFriend(u){if(!me||u===me)return;const ex=S.friends[frPair(u)];if(ex?.status==='accepted'){toast('You are already friends');return}if(ex?.status==='pending'&&ex.from!==me)return acceptFriend(u);try{await db.doc('friends/'+frPair(u)).set({users:[me,u].sort(),from:me,to:u,status:'pending',ts:Date.now()});toast('Friend request sent to '+name(u))}catch(e){fail(e)}}
+async function sendFriend(u){if(!me||u===me)return;{const fr=S.profiles[u]?.fr;if(fr==='none'&&friendState(u)!=='incoming'){toast(name(u)+' isn\'t accepting friend requests');return}if(fr==='mutual'&&!S.servers.some(x=>srvMembers(x.id).includes(u))&&friendState(u)!=='incoming'){toast(name(u)+' only accepts requests from people in their servers');return}}const ex=S.friends[frPair(u)];if(ex?.status==='accepted'){toast('You are already friends');return}if(ex?.status==='pending'&&ex.from!==me)return acceptFriend(u);try{await db.doc('friends/'+frPair(u)).set({users:[me,u].sort(),from:me,to:u,status:'pending',ts:Date.now()});toast('Friend request sent to '+name(u))}catch(e){fail(e)}}
 async function acceptFriend(u){try{await db.doc('friends/'+frPair(u)).update({status:'accepted',ts:Date.now()});toast('You and '+name(u)+' are now friends')}catch(e){fail(e)}}
 async function dropFriend(u,msg){try{await db.doc('friends/'+frPair(u)).delete();if(msg)toast(msg)}catch(e){fail(e)}}
 function addByName(q){
@@ -1535,7 +1535,7 @@ function fmt(t){
  h=h.replace(/`([^`\n]+)`/g,'<code>$1</code>');
  h=h.replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>');
  h=h.replace(/https:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
- h=h.replace(/:([a-z0-9_]{2,32}):/g,(m,n)=>S.emoji[n]?`<img class="cem" alt=":${n}:" title=":${n}:" src="${esc(blob(S.emoji[n].asset))}">`:m);
+ h=h.replace(/:([a-z0-9_]{2,32}):/g,(m,n)=>emojiOf(n)?`<img class="cem" alt=":${n}:" title=":${n}:" src="${esc(blob(emojiOf(n).asset))}">`:m);
  const multi=[...new Set([...Object.keys(S.profiles).map(u=>name(u)),...(S.bots||[]).map(x=>String(x.data.name||'')),...(S.roles||[]).map(r=>String(r.data.name||''))].filter(n=>/\s/.test(n)&&n.length<=40))].sort((a,b)=>b.length-a.length);
  for(const n of multi){const e=esc(n).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');h=h.replace(new RegExp('(^|\\s)@('+e+')(?=$|[\\s.,!?:;)])','gi'),'$1<span class="mtn">@$2</span>')}
  h=h.replace(/(^|\s)@([\p{L}\p{N}_.-]{2,32})/gu,'$1<span class="mtn">@$2</span>');
@@ -1543,7 +1543,7 @@ function fmt(t){
  return h;
 }
 const onlyEmoji=t=>/^(\s*(:[a-z0-9_]{2,32}:|\p{Extended_Pictographic}️?)\s*){1,4}$/u.test(t);
-function emo(k){const n=k.slice(1,-1);return k.startsWith(':')&&S.emoji[n]?`<img class="cem" alt="${esc(k)}" src="${esc(blob(S.emoji[n].asset))}">`:esc(k)}
+function emo(k){const n=k.slice(1,-1);return k.startsWith(':')&&emojiOf(n)?`<img class="cem" alt="${esc(k)}" src="${esc(blob(emojiOf(n).asset))}">`:esc(k)}
 const hm=ts=>new Date(ts).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
 function when(ts){const d=new Date(ts);return dayLabel(ts)==='Today'?'Today at '+hm(ts):dayLabel(ts)==='Yesterday'?'Yesterday at '+hm(ts):d.toLocaleDateString()+' '+hm(ts)}
 function dayLabel(ts){const d=new Date(ts),n=new Date(),y=new Date();y.setDate(n.getDate()-1);if(d.toDateString()===n.toDateString())return 'Today';if(d.toDateString()===y.toDateString())return 'Yesterday';return d.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'})}
@@ -1685,7 +1685,7 @@ function renderAll(){renderRail();renderSide();renderHead();renderMembers();rend
 function resetView(){if(unCh)unCh();if(unMsg)unMsg();unSrv.forEach(f=>f());unSrv=[];unCh=unMsg=null;S.q='';$('#q').value='';replyTo=null;renderReply()}
 function openServer(sid){
  resetView();
- S.view={k:'s',sid,cid:null};S.channels=[];S.cats=[];S.roles=[];S.members={};S.msgs=[];S.boosts={};S.bots=[];renderAll();showLoading();
+ S.view={k:'s',sid,cid:null};S.channels=[];S.cats=[];S.roles=[];S.members={};S.msgs=[];S.boosts={};S.bots=[];S.semoji={};renderAll();showLoading();
  const base=`servers/${sid}`;
  unCh=db.collection(base+'/channels').onSnapshot(s=>{
   S.channels=s.docs.map(d=>({id:d.id,data:d.data()})).sort(byPos);
@@ -1695,13 +1695,14 @@ function openServer(sid){
  },fail);
  unSrv.push(db.collection(base+'/cats').onSnapshot(s=>{S.cats=s.docs.map(d=>({id:d.id,data:d.data()})).sort(byPos);if(S.view?.sid===sid){renderSide();refreshSettings()}},()=>{}));
  unSrv.push(db.collection(base+'/roles').onSnapshot(s=>{S.roles=s.docs.map(d=>({id:d.id,data:d.data()})).sort((a,b)=>byPos(b,a));if(S.view?.sid===sid)afterMembers()},()=>{}));
+ unSrv.push(db.collection(base+'/emoji').onSnapshot(s=>{S.semoji={};s.docs.forEach(d=>{const x=d.data();if(typeof x.asset==='string')S.semoji[d.id]=x});if(S.view?.sid===sid){if(msgPath())renderMsgs();refreshSettings()}},()=>{}));
  unSrv.push(db.collection(base+'/boosts').onSnapshot(s=>{S.boosts={};s.docs.forEach(d=>S.boosts[d.id]=d.data());if(S.view?.sid===sid){renderSide();renderMembers();applyTheme();renderRail();refreshSettings();if(msgPath())renderMsgs()}},()=>{}));
  unSrv.push(db.collection(base+'/bots').onSnapshot(s=>{S.bots=s.docs.map(d=>({id:d.id,data:d.data()})).map(fixBot).sort((a,b)=>(a.data.created||0)-(b.data.created||0));if(S.view?.sid===sid){saveFixedBots(sid);renderMembers();if(msgPath())renderMsgs();refreshSettings()}},()=>{}));
  unSrv.push(db.collection(base+'/members').onSnapshot(s=>{S.members={};s.docs.forEach(d=>S.members[d.id]=d.data());if(S.view?.sid===sid)afterMembers()},()=>{}));
  presence();
 }
 function openChannel(cid,keepNav){if(unMsg)unMsg();S.q='';$('#q').value='';replyTo=null;renderReply();S.view.cid=cid;{const pp=S.pings[S.view.sid];if(pp&&(!pp.cid||pp.cid===cid))clearPing(S.view.sid)}renderSide();renderHead();setComposer();subMsgs();presence();if(!keepNav)closeNav()}
-function openDM(u){if(!me)return;resetView();if(u!==me&&!S.dms.find(x=>x.id===pairId(me,u)))touchDM(u,Date.now(),'');S.view={k:'d',other:u,pair:pairId(me,u)};hiddenDMs.delete(S.view.pair);saveSet('zap-hid',hiddenDMs);S.msgs=[];renderAll();markDMRead(S.view.pair);subMsgs();presence();closeNav()}
+function openDM(u){if(!me)return;if(u!==me&&S.profiles[u]?.dmp==='friends'&&friendState(u)!=='friend'&&!S.dms.find(x=>x.id===pairId(me,u))){toast(name(u)+' only accepts DMs from friends');return}resetView();if(u!==me&&!S.dms.find(x=>x.id===pairId(me,u)))touchDM(u,Date.now(),'');S.view={k:'d',other:u,pair:pairId(me,u)};hiddenDMs.delete(S.view.pair);saveSet('zap-hid',hiddenDMs);S.msgs=[];renderAll();markDMRead(S.view.pair);subMsgs();presence();closeNav()}
 function openHome(){resetView();S.view={k:'home'};renderAll();$('#msgs').innerHTML=homeHTML();presence();closeNav()}
 function showLoading(){$('#msgs').innerHTML='<div style="padding-top:20px">'+Array.from({length:7},(_,i)=>`<div class="sk"><i></i><i style="width:${20+i*7%30}%"></i><i style="width:${40+i*13%45}%"></i>${i%3?'':'<i style="width:30%"></i>'}</div>`).join('')+'</div>'}
 function subMsgs(more){
@@ -1941,8 +1942,8 @@ function getSet(){if(!me)return;const p={...(S.profiles[me]||{})};p.owned=[...ne
 
 function openPicker(anchor,mode){
  pickMode=mode;const p=$('#pick');
- const cus=Object.keys(S.emoji).sort();
- p.innerHTML=`${cus.length?'<h4>Custom</h4><div class="g">'+cus.map(n=>`<button data-pe=":${esc(n)}:" data-tip=":${esc(n)}:"><img src="${esc(blob(S.emoji[n].asset))}" alt=":${esc(n)}:"></button>`).join('')+'</div>':''}<h4>Standard</h4><div class="g">${STD.map(e=>`<button data-pe="${e}">${e}</button>`).join('')}</div>${A?`<button class="btn alt sm" style="width:100%;margin-top:8px" data-addemo>${ic('plus',16)} Upload custom emoji</button>`:''}`;
+ const cus=Object.keys(S.emoji).sort(),sv=S.view?.k==='s'?curServer():null,sem=sv?Object.keys(S.semoji).sort():[];
+ p.innerHTML=`${sem.length?`<h4>${srvIcon(sv.data,16).replace('class="sicon"','class="sicon sic"')} ${esc(sv.data.name)}</h4><div class="g">${sem.map(n=>`<button data-pe=":${esc(n)}:" data-tip=":${esc(n)}:"><img src="${esc(blob(S.semoji[n].asset))}" alt=":${esc(n)}:"></button>`).join('')}</div>`:''}${sv&&can('server')&&A?`<button class="btn alt sm" style="width:100%;margin:6px 0" data-sec="emoji">${ic('plus',16)} Add emoji to ${esc(sv.data.name)}</button>`:''}${cus.length?'<h4>Custom</h4><div class="g">'+cus.map(n=>`<button data-pe=":${esc(n)}:" data-tip=":${esc(n)}:"><img src="${esc(blob(S.emoji[n].asset))}" alt=":${esc(n)}:"></button>`).join('')+'</div>':''}<h4>Standard</h4><div class="g">${STD.map(e=>`<button data-pe="${e}">${e}</button>`).join('')}</div>${A?`<button class="btn alt sm" style="width:100%;margin-top:8px" data-addemo>${ic('plus',16)} Upload custom emoji</button>`:''}`;
  p.classList.add('open');
  const r=anchor.getBoundingClientRect();p.style.left=Math.max(10,Math.min(r.left-260,innerWidth-p.offsetWidth-10))+'px';p.style.top=Math.max(10,r.top-p.offsetHeight-8)+'px';
 }
@@ -2256,7 +2257,7 @@ function botsSec(c,s){
  <div class="bedit"><div class="bprev" id="bprev"></div><div style="flex:1;min-width:200px"><label>Name</label><input name="name" maxlength="32" required value="${esc(d.name)}"><div class="cpair"><div><label>Emoji avatar</label><input name="emoji" maxlength="4" value="${esc(d.emoji)}" style="font-size:20px;text-align:center"></div><div><label>Color</label><div class="crow"><input type="color" name="color" value="${sc(d.color,'#5865f2')}">${swatches('color')}</div></div></div><label>Description</label><input name="desc" maxlength="120" value="${esc(d.desc||'')}" placeholder="What does this bot do?">${d.imgUrl?`<div class="bimg"><img src="${esc(d.imgUrl)}" alt="">Using its picture from Discord <button type="button" class="btn alt sm" data-rmimg>Use emoji instead</button></div>`:''}</div></div>
  <h4>Commands</h4><div class="amr" style="border:0;padding:4px 0 10px"><div><b>Command prefix</b><small>What people type first. Use / for slash commands, or ! ? . like many Discord bots.</small></div><input class="pxin" data-f="prefix" maxlength="3" value="${esc(d.prefix||'/')}" autocapitalize="off" spellcheck="false"></div>${(d.cmds||[]).map((x,i)=>row('cmds',i,`<span class="slp">${esc(d.prefix||'/')}</span><input data-f="cmds:${i}:n" value="${esc(x.n)}" placeholder="name" maxlength="48" style="width:150px"><input data-f="cmds:${i}:d" value="${esc(x.d||'')}" placeholder="description" maxlength="100"><select data-f="cmds:${i}:act">${Object.entries(ACTIONS).map(([k,l])=>`<option value="${k}"${(x.act||'reply')===k?' selected':''}>${esc(l)}</option>`).join('')}</select>${(x.act||'reply')==='reply'?`<textarea data-f="cmds:${i}:r" rows="2" placeholder="${x.ai?'How the AI should answer, like: give short, kind advice':'Reply. Use {option} to show what someone typed, like {song}'}" maxlength="2000">${esc(x.r||'')}</textarea>`:`<p class="note cmdnote">${esc(ACT_NOTE[x.act]||'')}</p>`}<details class="copts"${(x.o||[]).length||x.emb?' open':''}><summary>Options (${(x.o||[]).length})${x.emb?' · embed':''}</summary>${(x.o||[]).map((o,j)=>`<div class="orow"><input data-f="cmdo:${i}:${j}:n" value="${esc(o.n)}" placeholder="option name" maxlength="32"><select data-f="cmdo:${i}:${j}:t">${Object.entries(OPT_LABEL).filter(([k])=>k!=='mention').map(([k,l])=>`<option value="${k}"${o.t===k?' selected':''}>${esc(l)}</option>`).join('')}</select><label class="exl"><input type="checkbox" data-f="cmdo:${i}:${j}:req"${o.req?' checked':''}> Required</label><input data-f="cmdo:${i}:${j}:d" value="${esc(o.d||'')}" placeholder="description" maxlength="100" style="flex-basis:100%"><button type="button" class="ibtn no" data-orm="${i}:${j}" aria-label="Remove option">${ic('x',15)}</button></div>`).join('')}<button type="button" class="btn alt sm" data-oadd="${i}">${ic('plus',14)} Add option</button>${(x.act||'reply')==='reply'?`<label class="exl" style="margin-top:8px"><input type="checkbox" data-f="cmds:${i}:emb"${x.emb?' checked':''}> Send as an embed (colored box, like Discord)</label>${x.emb?`<div class="embf"><input data-f="cmds:${i}:et" value="${esc(x.et||'')}" placeholder="Embed title" maxlength="256"><input type="color" data-f="cmds:${i}:ec" value="${sc(x.ec,'#5865f2')}"><input data-f="cmds:${i}:ei" value="${esc(x.ei||'')}" placeholder="Image link (https://…)" inputmode="url"></div>`:''}`:''}</details>${window.ZAP_AI||x.ai?`<label class="exl aiflag"><input type="checkbox" data-f="cmds:${i}:ai"${x.ai?' checked':''}> ${ic('sparkle',13)} AI answers</label>`:''}`)).join('')}${window.ZAP_AI&&(d.cmds||[]).some(x=>x.n&&!x.r)?`<button type="button" class="btn sm aig" data-aifill style="margin-right:8px">${ic('sparkle',15)} Write missing replies</button>`:''}<button type="button" class="btn alt sm" data-badd="cmds">${ic('plus',15)} Add command</button>
  <h4>Keyword replies</h4><p class="note" style="font-size:13px">When a message contains the keyword, the bot answers.</p>${(d.keys||[]).map((x,i)=>row('keys',i,`<input data-f="keys:${i}:k" value="${esc(x.k)}" placeholder="keyword" maxlength="60" style="width:130px"><textarea data-f="keys:${i}:r" rows="2" placeholder="Reply" maxlength="2000">${esc(x.r||'')}</textarea><label class="exl"><input type="checkbox" data-f="keys:${i}:exact"${x.exact?' checked':''}> Exact</label>`)).join('')}<button type="button" class="btn alt sm" data-badd="keys">${ic('plus',15)} Add keyword</button>
- <h4>Welcome message</h4><label class="amr"><div><b>Greet new members</b><small>Posts when someone joins with an invite</small></div><input type="checkbox" class="tgl" data-f="wel:on"${d.wel?.on?' checked':''}></label><div class="cpair"><div><label>Channel</label><select data-f="wel:cid"><option value="">Choose…</option>${S.channels.map(x=>`<option value="${esc(x.id)}"${d.wel?.cid===x.id?' selected':''}>#${esc(x.data.name)}</option>`).join('')}</select></div><div><label>Style</label><select data-f="wel:style">${[['text','Plain text'],['embed','Embed (colored box)'],['null','Embed + animated null welcome card']].map(([k,l])=>`<option value="${k}"${(d.wel?.style||'text')===k?' selected':''}>${l}</option>`).join('')}</select></div></div>${(d.wel?.style||'text')!=='text'?`<div class="cpair"><div><label>Title</label><input data-f="wel:title" value="${esc(d.wel?.title||'Welcome to {server}')}" maxlength="256"></div><div><label>Color</label><div class="crow"><input type="color" data-f="wel:color" value="${sc(d.wel?.color,'#e91e63')}"></div></div></div><label class="exl"><input type="checkbox" data-f="wel:mention"${d.wel?.mention!==false?' checked':''}> Ping the new member above it</label>${d.wel?.style==='embed'?`<label>Image link (optional)</label><input data-f="wel:img" value="${esc(d.wel?.img||'')}" placeholder="https://…" inputmode="url">`:''}`:''}<label>Message</label><textarea data-f="wel:t" rows="2" maxlength="2000" placeholder="We're happy to have you here.">${esc(d.wel?.t||'')}</textarea><p class="note" style="font-size:12px;margin:4px 0 0">Use {user} {username} {server} {count}</p>${S.roles.length?`<label>Give new members a role</label><select data-f="wel:role"><option value="">No role</option>${S.roles.map(r=>`<option value="${esc(r.id)}"${d.wel?.role===r.id?' selected':''}>${esc(r.data.name)}</option>`).join('')}</select>`:''}
+ <h4>Welcome message</h4><label class="amr"><div><b>Greet new members</b><small>Posts when someone joins with an invite</small></div><input type="checkbox" class="tgl" data-f="wel:on"${d.wel?.on?' checked':''}></label><div class="cpair"><div><label>Channel</label><select data-f="wel:cid"><option value="">Choose…</option>${S.channels.map(x=>`<option value="${esc(x.id)}"${d.wel?.cid===x.id?' selected':''}>#${esc(x.data.name)}</option>`).join('')}</select></div><div><label>Style</label><select data-f="wel:style">${[['text','Plain text'],['embed','Embed (colored box)'],['null','Embed + animated /vfx welcome card']].map(([k,l])=>`<option value="${k}"${(d.wel?.style||'text')===k?' selected':''}>${l}</option>`).join('')}</select></div></div>${(d.wel?.style||'text')!=='text'?`<div class="cpair"><div><label>Title</label><input data-f="wel:title" value="${esc(d.wel?.title||'Welcome to {server}')}" maxlength="256"></div><div><label>Color</label><div class="crow"><input type="color" data-f="wel:color" value="${sc(d.wel?.color,'#e91e63')}"></div></div></div><label class="exl"><input type="checkbox" data-f="wel:mention"${d.wel?.mention!==false?' checked':''}> Ping the new member above it</label>${d.wel?.style==='embed'?`<label>Image link (optional)</label><input data-f="wel:img" value="${esc(d.wel?.img||'')}" placeholder="https://…" inputmode="url">`:''}`:''}<label>Message</label><textarea data-f="wel:t" rows="2" maxlength="2000" placeholder="We're happy to have you here.">${esc(d.wel?.t||'')}</textarea><p class="note" style="font-size:12px;margin:4px 0 0">Use {user} {username} {server} {count}</p>${S.roles.length?`<label>Give new members a role</label><select data-f="wel:role"><option value="">No role</option>${S.roles.map(r=>`<option value="${esc(r.id)}"${d.wel?.role===r.id?' selected':''}>${esc(r.data.name)}</option>`).join('')}</select>`:''}
  ${window.ZAP_AI||d.persona?`<h4>${ic('sparkle',15)} AI chat</h4><p class="note" style="font-size:13px">Give it a personality and it answers whenever someone writes @${esc(d.name||'Bot')}. Leave empty to turn this off.</p><textarea data-f="persona" rows="2" maxlength="600" placeholder="Like: a grumpy pirate who loves fish and talks like a sailor">${esc(d.persona||'')}</textarea>`:''}
  <details class="vars"><summary>Variables you can use</summary><p><code>{user}</code> who used it · <code>{server}</code> · <code>{channel}</code> · <code>{members}</code> member count · <code>{args}</code> text after the command · <code>{roll}</code> 1–6 · <code>{coin}</code> · <code>{8ball}</code> · <code>{number:1-100}</code> · <code>{random:a|b|c}</code></p></details>
  ${ed.id&&S.servers.length>1?`<h4>Add to another server</h4><p class="note" style="font-size:13px">Bots live in one server, like on Discord. Copy this one to use it somewhere else too.</p><div class="cpsrv"><select id="cpto">${S.servers.filter(x=>x.id!==s.id).map(x=>`<option value="${esc(x.id)}">${esc(x.data.name)}</option>`).join('')}</select><button type="button" class="btn alt sm" data-cpbot>${ic('copy',15)} Copy bot</button></div>`:''}
@@ -2340,15 +2341,15 @@ const saveSet=(k,s)=>{try{localStorage.setItem(k,JSON.stringify([...s]))}catch{}
 let AC=null;
 function audio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch{}}return AC}
 ['pointerdown','keydown','touchend'].forEach(ev=>addEventListener(ev,()=>{const a=audio();if(a&&a.state!=='running')a.resume().catch(()=>{})},{passive:true}));
-function ding(kind){
- const a=audio();if(!a||a.state!=='running')return;const now=Date.now();if(now-lastDing<900)return;lastDing=now;
+function ding(kind,force){
+ if(!force&&(kind==='dm'?!USET.snd:!USET.sndMention))return;const a=audio();if(!a||a.state!=='running')return;const now=Date.now();if(now-lastDing<900)return;lastDing=now;
  const t=a.currentTime,notes=kind==='dm'?[[987.8,0,.16],[1318.5,.1,.14]]:[[1174.7,0,.14],[1568,.08,.14],[2349.3,.16,.1]];
- for(const[f,d,v]of notes){const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(v,t+d+.012);g.gain.exponentialRampToValueAtTime(.0008,t+d+.42);o.connect(g);g.connect(a.destination);o.start(t+d);o.stop(t+d+.45)}
+ for(const[f,d,v]of notes){const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(v*(USET.vol??.8)+.0001,t+d+.012);g.gain.exponentialRampToValueAtTime(.0008,t+d+.42);o.connect(g);g.connect(a.destination);o.start(t+d);o.stop(t+d+.45)}
 }
 const dmUnread=d=>Math.max(0,+(d.unread||{})[me]||0);
 const viewingDM=pair=>S.view?.k==='d'&&S.view.pair===pair&&!document.hidden;
 function totalUnread(){return S.dms.reduce((a,d)=>a+dmUnread(d),0)+Object.entries(S.pings).reduce((a,[sid,p])=>a+(mutedSrv.has(sid)?0:+p?.n||0),0)}
-function updateBadge(){const n=totalUnread()+incoming().length;document.title=(n?`(${n}) `:'')+T0;try{if(navigator.setAppBadge){n?navigator.setAppBadge(n):navigator.clearAppBadge()}}catch{}}
+function updateBadge(){const n=totalUnread()+incoming().length;document.title=(n?`(${n}) `:'')+T0;try{if(navigator.setAppBadge){n&&USET.appBadge!==false?navigator.setAppBadge(n):navigator.clearAppBadge()}}catch{}}
 async function markDMRead(pair){const d=S.dms.find(x=>x.id===pair);if(!d||!dmUnread(d))return;d.unread={...(d.unread||{}),[me]:0};renderRail();renderSide();updateBadge();try{await db.doc('dms/'+pair).update({unread:d.unread})}catch{}}
 function onDMs(){
  const cur={};for(const d of S.dms){cur[d.id]=dmUnread(d);if(cur[d.id]&&viewingDM(d.id))markDMRead(d.id)}
@@ -2410,7 +2411,7 @@ function userItems(u,el){
   else if(fs==='outgoing')it.push({l:'Cancel friend request',i:'x',f:()=>dropFriend(u,'Request cancelled')});
   else it.push({l:'Add friend',i:'plus',f:()=>sendFriend(u)});}
  if(srv&&can('roles')&&S.roles.length&&srvMembers(srv.id).includes(u)){it.push({sep:1});const mine=rolesOf(u).map(r=>r.id);for(const r of S.roles.slice(0,12))it.push({l:r.data.name||'role',i:mine.includes(r.id)?'check':null,on:mine.includes(r.id),f:()=>toggleRole(u,r.id)})}
- it.push({sep:1});if(p.username)it.push({l:'Copy username',i:'copy',f:()=>copy('@'+p.username,'Username copied')});it.push({l:'Copy user ID',i:'copy',f:()=>copy(u,'User ID copied')});
+ it.push({sep:1});if(p.username)it.push({l:'Copy username',i:'copy',f:()=>copy('@'+p.username,'Username copied')});if(devOn())it.push({l:'Copy user ID',i:'copy',f:()=>copy(u,'User ID copied')});
  return it;
 }
 function msgItems(mid,el){
@@ -2421,7 +2422,7 @@ function msgItems(mid,el){
  if(m.text)it.push({l:'Copy text',i:'copy',f:()=>copy(m.text,'Message copied')});
  if(!isBot&&m.uid!==me&&msgPath())it.push({l:'Mention',i:'at',f:()=>insertMention(m.uid)});
  if(m.uid&&!isBot)it.push({l:'Profile',i:'users',f:()=>openPop(m.uid,el.querySelector('.av')||el)});
- it.push({l:'Copy message ID',i:'copy',f:()=>copy(mid,'Message ID copied')});
+ if(devOn())it.push({l:'Copy message ID',i:'copy',f:()=>copy(mid,'Message ID copied')});
  if(mod&&canWrite&&me){it.push({sep:1});it.push({l:'Delete message',i:'trash',danger:1,f:()=>fakeClick({del:mid})})}
  return it;
 }
@@ -2429,7 +2430,7 @@ function chanItems(cid){
  const c=S.channels.find(x=>x.id===cid);if(!c)return null;const sid=S.view?.sid,p=S.pings[sid];const it=[];
  if(p&&(!p.cid||p.cid===cid))it.push({l:'Mark as read',i:'check',f:()=>clearPing(sid)});
  if(can('channels')){it.push({l:'Edit channel',i:'gear',f:()=>channelModal(c)});it.push({l:'Create channel',i:'plus',f:()=>channelModal(null,c.data.cat||null)})}
- it.push({l:'Copy channel name',i:'copy',f:()=>copy('#'+c.data.name,'Channel name copied')});it.push({l:'Copy channel ID',i:'copy',f:()=>copy(cid,'Channel ID copied')});
+ it.push({l:'Copy channel name',i:'copy',f:()=>copy('#'+c.data.name,'Channel name copied')});if(devOn())it.push({l:'Copy channel ID',i:'copy',f:()=>copy(cid,'Channel ID copied')});
  return it;
 }
 function srvItems(sid){
@@ -2441,7 +2442,7 @@ function srvItems(sid){
  it.push({sep:1});
  it.push({l:'Server settings',i:'gear',f:()=>withServer(sid,()=>openSettings())});
  it.push({l:'Edit my profile',i:'palette',f:()=>me&&profileModal()});
- it.push({l:'Copy server ID',i:'copy',f:()=>copy(sid,'Server ID copied')});
+ if(devOn())it.push({l:'Copy server ID',i:'copy',f:()=>copy(sid,'Server ID copied')});
  if(!own){it.push({sep:1});it.push({l:'Leave server',i:'x',danger:1,f:()=>fakeClick({leave:sid})})}
  return it;
 }
@@ -2555,7 +2556,7 @@ function embedHTML(e){if(!e||typeof e!=='object')return '';const col=sc(e.c,'#58
 const NC_BASE=window.ZAP_BOOT?location.origin+location.pathname.replace(/[^/]*$/,'')+'assets/null/':null;
 let NC=null;
 function ncLoad(){if(NC||!NC_BASE)return NC;NC={ready:false,words:{}};fetch(NC_BASE+'welcome-template.json').then(r=>r.json()).then(m=>{NC.meta=m;let left=Object.keys(m.words).length;for(const k of Object.keys(m.words)){const im=new Image();im.onload=()=>{if(--left===0)NC.ready=true};im.src=NC_BASE+'words/'+k+'.png';NC.words[k]=im}}).catch(()=>{});try{new FontFace('WelcomeCard',`url(${NC_BASE}Montserrat.ttf)`).load().then(f=>document.fonts.add(f)).catch(()=>{})}catch{}return NC}
-function nullCardHTML(c){if(!NC_BASE)return '';ncLoad();return `<div class="ncard" data-nc="${esc(JSON.stringify({u:String(c.u||'friend').slice(0,40),n:+c.n||0,tm:String(c.tm||'').slice(0,12)}))}"><img src="${NC_BASE}welcome-template.gif" alt="Welcome card" loading="lazy"><canvas width="840" height="338"></canvas></div>`}
+function nullCardHTML(c){if(!NC_BASE)return '';ncLoad();return `<div class="ncard" data-nc="${esc(JSON.stringify({u:String(c.u||'friend').slice(0,40),n:+c.n||0,tm:String(c.tm||'').slice(0,12)}))}"><img src="${NC_BASE}welcome-template-vfx.gif" alt="Welcome card" loading="lazy"><canvas width="840" height="338"></canvas></div>`}
 {
  const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,cl=t=>Math.max(0,Math.min(1,t));
  const alphaAt=(m,ms)=>{let a=0;for(const[s0,al]of m.alpha){if(s0>ms)break;a=al}return a};
@@ -2639,10 +2640,71 @@ async function toggleBotRole(bid,rid){const b=S.bots.find(x=>x.id===bid),s=curSe
 function botItems(bid,el){const b=S.bots.find(x=>x.id===bid);if(!b)return null;const it=[{l:'View bot',i:'bot',f:()=>botCard(bid)}];
  if(can('server'))it.push({l:'Edit bot',i:'gear',f:()=>{openSettings('bots');setTimeout(()=>{if(SET){SET.bot={id:b.id,d:JSON.parse(JSON.stringify({...BOT_TPL.blank,...b.data}))};renderSettings()}},50)}});
  if(can('roles')&&S.roles.length){it.push({sep:1});const mine=b.data.roles||[];for(const r of S.roles.slice(0,12))it.push({l:r.data.name||'role',i:mine.includes(r.id)?'check':null,on:mine.includes(r.id),f:()=>toggleBotRole(bid,r.id)})}
- it.push({sep:1},{l:'Copy bot ID',i:'copy',f:()=>copy(bid,'Bot ID copied')});return it}
+ if(devOn())it.push({sep:1},{l:'Copy bot ID',i:'copy',f:()=>copy(bid,'Bot ID copied')});return it}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-copyid]');if(!t)return;e.stopPropagation();e.preventDefault();copy(t.dataset.copyid,'ID copied')},true);
 document.addEventListener('click',e=>{const t=e.target.closest('[data-usechan]');if(!t)return;e.stopPropagation();e.preventDefault();useChan(t.dataset.usechan)},true);
 document.addEventListener('click',e=>{const t=e.target.closest('.chm[data-cid]');if(!t)return;e.stopPropagation();e.preventDefault();if(S.channels.find(c=>c.id===t.dataset.cid))openChannel(t.dataset.cid)},true);
+/* ===== user settings ===== */
+const USET_DEF={snd:true,sndMention:true,vol:.8,appBadge:true,theme:'dark',dense:'cozy',fs:15,rm:false,dev:true};
+let USET=(()=>{try{return {...USET_DEF,...JSON.parse(localStorage.getItem('zap-uset')||'{}')}}catch{return {...USET_DEF}}})();
+function saveUset(){try{localStorage.setItem('zap-uset',JSON.stringify(USET))}catch{}applyUset()}
+function applyUset(){
+ const r=document.documentElement;r.style.colorScheme=USET.theme==='light'?'light':USET.theme==='system'?'light dark':'dark';
+ r.classList.toggle('th-mid',USET.theme==='midnight');r.classList.toggle('dense',USET.dense==='compact');r.classList.toggle('rm',!!USET.rm);
+ r.style.setProperty('--mfs',(+USET.fs||15)+'px');
+}
+applyUset();
+let USEC='account';
+function openUserSettings(sec){
+ if(!me)return;USEC=sec||USEC;$('#pop').classList.remove('open');
+ const secs=[['account','My Account','users'],['profile','Profile','palette'],['notif','Notifications','bell'],['look','Appearance','sparkle'],['a11y','Accessibility','eye'],['privacy','Privacy & safety','shieldc'],['adv','Advanced','gear']];
+ const mb=$('#mbox');mb.className='settings';
+ mb.innerHTML=`<div class="stg"><nav class="snav"><div class="snh">${avHTML(me,28,undefined,false)}<span>${esc(name(me))}</span></div>${secs.map(([k,l,i])=>`<button data-usec="${k}">${ic(i,17)}<span>${l}</span></button>`).join('')}${window.ZAP_SIGNOUT?`<div class="sep2"></div><button class="dang" data-signout2>${ic('x',17)}<span>Log out</span></button>`:''}</nav><div class="scont" id="ucont"></div><button class="ibtn sclose" data-cancel aria-label="Close settings">${ic('x',20)}</button></div>`;
+ $('#modal').classList.add('open');renderUset();
+}
+const tg2=(k,t,d,on)=>`<label class="amr"><div><b>${t}</b><small>${d}</small></div><input type="checkbox" class="tgl" data-us="${k}"${on?' checked':''}></label>`;
+const seg=(k,opts,cur)=>`<div class="segc">${opts.map(([v,l])=>`<button type="button" class="${cur===v?'on':''}" data-useg="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
+function renderUset(){
+ const c=$('#ucont');if(!c)return;document.querySelectorAll('.snav [data-usec]').forEach(b=>b.classList.toggle('cur',b.dataset.usec===USEC));const p=S.profiles[me]||{};
+ if(USEC==='account')c.innerHTML=`<h2 class="sh">My Account</h2><div class="acard"><div class="acb" style="background:linear-gradient(120deg,${sc(p.banner,'#5b3fd6')},${sc(p.banner2,'#ff4f6d')})"></div><div class="aci">${avHTML(me,72,undefined,false)}<div><b>${nameHTML(me)}</b><small>@${esc(p.username||'')}</small></div><button class="btn sm" data-editme>Edit profile</button></div>
+  <div class="arows"><div class="arow"><div><small>Display name</small><b>${esc(name(me))}</b></div><button class="btn alt sm" data-editme>Edit</button></div><div class="arow"><div><small>Username</small><b>@${esc(p.username||'')}</b></div><button class="btn alt sm" data-editme>Edit</button></div>${window.ZAP_EMAIL?`<div class="arow"><div><small>Email</small><b data-reveal="${esc(window.ZAP_EMAIL)}">${esc(window.ZAP_EMAIL.replace(/^(.).*(@.*)$/,'$1••••••$2'))}</b></div><button class="btn alt sm" data-revealbtn>Reveal</button></div>`:''}${devOn()?`<div class="arow"><div><small>User ID</small><b class="mono">${esc(me)}</b></div><button class="btn alt sm" data-copyid="${esc(me)}">Copy</button></div>`:''}</div></div>
+  ${window.ZAP_PASSWORD?`<h4>Password</h4><form id="pwf" class="pwf"><input type="password" name="p1" minlength="6" required placeholder="New password" autocomplete="new-password"><input type="password" name="p2" minlength="6" required placeholder="Type it again" autocomplete="new-password"><button class="btn sm" type="submit" data-l="Change password">Change password</button></form>`:''}
+  ${window.ZAP_SIGNOUT?`<h4>Log out</h4><p class="note">Signs you out on this device.</p><button class="btn bad sm" data-signout2>Log out</button>`:''}`;
+ else if(USEC==='profile')c.innerHTML=`<h2 class="sh">Profile</h2><p class="note">Your name style, avatar, banner, decorations and effects.</p><div class="card" style="max-width:340px;margin:14px 0">${previewCard(me,p)}</div><button class="btn" data-editme>${ic('palette',16)} Customize profile</button> <button class="btn alt" data-shop>${ic('bag',16)} Shop</button>`;
+ else if(USEC==='notif')c.innerHTML=`<h2 class="sh">Notifications</h2><p class="note">Sounds play while Zapp is open.</p><div class="amc">${tg2('snd','Direct message sounds','Play a sound when someone DMs you',USET.snd)}${tg2('sndMention','Mention sounds','Play a sound when someone @mentions you in a server',USET.sndMention)}<label class="amr" style="cursor:default"><div><b>Volume</b><small>How loud the sounds are</small></div><input type="range" min="0" max="1" step=".05" value="${USET.vol}" data-us="vol" style="width:140px"></label>${tg2('appBadge','Unread count on the app icon','Show the red number on your Home Screen icon',USET.appBadge)}</div><button class="btn alt sm" style="margin-top:12px" data-testding>${ic('bell',15)} Play a test sound</button>`;
+ else if(USEC==='look')c.innerHTML=`<h2 class="sh">Appearance</h2><h4>Theme</h4><div class="thpick">${[['dark','Dark','#1d1e21','#2d2e33'],['midnight','Midnight','#000','#111214'],['light','Light','#f1f2f4','#ffffff'],['system','Match device','linear-gradient(90deg,#1d1e21 50%,#f1f2f4 50%)','#888']].map(([k,l,a,b])=>`<button type="button" class="thp${USET.theme===k?' on':''}" data-useg="theme" data-v="${k}"><i style="background:${a}"><i style="background:${b}"></i></i><span>${l}</span></button>`).join('')}</div><h4>Message display</h4>${seg('dense',[['cozy','Cozy'],['compact','Compact']],USET.dense)}<h4>Text size · ${USET.fs}px</h4><input type="range" min="13" max="19" step="1" value="${USET.fs}" data-us="fs" style="width:100%"><div class="fsprev"><div class="m first" style="padding:8px 10px">${avHTML(me,40,undefined,false)}<div class="who"><span>${nameHTML(me)}</span><time>Today</time></div><div><div class="tx">This is how your messages look. 👋</div></div></div></div>`;
+ else if(USEC==='a11y')c.innerHTML=`<h2 class="sh">Accessibility</h2><div class="amc">${tg2('rm','Reduce motion','Turn off animations, sliding and bouncing',USET.rm)}</div>`;
+ else if(USEC==='privacy')c.innerHTML=`<h2 class="sh">Privacy & safety</h2><h4>Who can send you friend requests</h4>${seg('fr',[['all','Everyone'],['mutual','People in my servers'],['none','No one']],p.fr||'all')}<h4>Who can DM you</h4>${seg('dmp',[['all','Everyone'],['friends','Friends only']],p.dmp||'all')}<p class="note" style="margin-top:12px">To hide that you're online, set your status to Invisible in your profile.</p>`;
+ else if(USEC==='adv')c.innerHTML=`<h2 class="sh">Advanced</h2><div class="amc">${tg2('dev','Developer mode','Shows Copy ID for servers, channels, people, messages and bots when you right-click or press and hold',USET.dev)}</div>`;
+ const f=$('#pwf');if(f)f.onsubmit=e=>{e.preventDefault();if(f.p1.value!==f.p2.value){toast('The passwords don\'t match');return}busy(f,async()=>{await window.ZAP_PASSWORD(f.p1.value);f.reset();toast('Password changed')})};
+}
+const devOn=()=>USET.dev!==false;
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-usec],[data-useg],[data-signout2],[data-revealbtn],[data-testding],[data-usettings]');if(!t)return;const ds=t.dataset;
+ if('usettings' in ds){e.stopPropagation();openUserSettings();return}
+ if(ds.usec){e.stopPropagation();USEC=ds.usec;renderUset();return}
+ if('signout2' in ds){e.stopPropagation();window.ZAP_SIGNOUT?.();return}
+ if('revealbtn' in ds){e.stopPropagation();const b=$('[data-reveal]');if(b){b.textContent=b.dataset.reveal;t.remove()}return}
+ if('testding' in ds){e.stopPropagation();lastDing=0;ding('dm',true);return}
+ if(ds.useg){e.stopPropagation();const k=ds.useg,v=ds.v;
+  if(k==='fr'||k==='dmp'){const p={...(S.profiles[me]||{}),[k]:v};saveMe(p).then(()=>toast('Saved'),fail);setTimeout(renderUset,30);return}
+  USET[k]=v;saveUset();renderUset();renderMsgs();return}
+},true);
+document.addEventListener('input',e=>{const t=e.target.closest('#ucont [data-us]');if(!t)return;const k=t.dataset.us;USET[k]=t.type==='checkbox'?t.checked:t.type==='range'?+t.value:t.value;saveUset();if(k==='fs'){const h=t.previousElementSibling;if(h)h.textContent='Text size · '+t.value+'px'}if(k==='dev')renderUset()});
+document.addEventListener('change',e=>{const t=e.target.closest('#ucont input[type=checkbox][data-us]');if(!t)return;USET[t.dataset.us]=t.checked;saveUset()});
+/* ===== server emojis ===== */
+S.semoji={};
+const emojiOf=n=>(S.view?.k==='s'&&S.semoji[n])||S.emoji[n];
+const emojiCap=()=>50+50*lvlOf(liveBoosts());
+function emojiSec(c,s){
+ const list=Object.entries(S.semoji).sort((a,b)=>a[0].localeCompare(b[0]));const cap=emojiCap();
+ c.innerHTML=`<h2 class="sh">Emoji</h2><p class="note">Custom emoji anyone in this server can use. Type <b>:name:</b> or pick them from the emoji button. GIFs animate. Boosting raises the limit.</p>
+ <div class="emcap"><b>${list.length}</b> of ${cap} slots used<div class="bprog"><i style="width:${Math.min(100,list.length/cap*100)}%"></i></div></div>
+ ${A&&can('server')?`<form id="sf" class="emup"><input name="n" required maxlength="32" placeholder="emoji_name" autocapitalize="off" spellcheck="false"><input id="emf" type="file" accept="image/png,image/gif,image/jpeg,image/webp" required><button class="btn sm" type="submit" data-l="Upload">${ic('plus',15)} Upload</button></form>`:''}
+ <div class="emlist">${list.map(([n,x])=>`<div class="emi2"><img src="${esc(blob(x.asset))}" alt=":${esc(n)}:"><span>:${esc(n)}:</span><small>${x.by&&S.profiles[x.by]?'by '+esc(name(x.by)):''}</small>${can('server')||x.by===me?`<button type="button" class="ibtn no" data-delemo="${esc(n)}" aria-label="Delete">${ic('trash',15)}</button>`:''}</div>`).join('')||'<p class="empty">No emoji yet. Upload the first one!</p>'}</div>`;
+ const f=$('#sf');if(f)f.onsubmit=e=>{e.preventDefault();busy(f,async()=>{const n=f.n.value.toLowerCase().replace(/[^a-z0-9_]/g,'').slice(0,32);if(n.length<2){toast('Use 2+ letters or numbers');return}if(S.semoji[n]){toast(':'+n+': already exists here');return}if(Object.keys(S.semoji).length>=cap){toast('No emoji slots left. Boost the server for more.');return}const id=await maybeUpload(f,'#emf');if(!id)return;await db.doc(`servers/${s.id}/emoji/${n}`).set({asset:id,by:me,ts:Date.now()});f.reset();toast(':'+n+': added to '+s.data.name)})};
+}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-delemo]');if(!t)return;e.stopPropagation();const n=t.dataset.delemo,s=curServer();if(!s)return;db.doc(`servers/${s.id}/emoji/${n}`).delete().then(()=>toast(':'+n+': deleted'),fail)},true);
 
 const box=$('#box');
 box.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}else if(e.key==='Escape'&&replyTo){replyTo=null;renderReply()}});
@@ -2989,5 +3051,24 @@ input.tgl:checked::after{transform:translateX(18px);background:#fff}
 .chm{background:color-mix(in srgb,var(--acc2,#7a8bff) 22%,transparent);color:color-mix(in srgb,var(--acc2,#9aa4ff) 85%,#fff);padding:0 3px;border-radius:4px;font-weight:600;cursor:pointer}
 .chm:hover{background:color-mix(in srgb,var(--acc2,#7a8bff) 40%,transparent)}
 .idrow{display:flex;gap:8px;align-items:center}.idrow input{margin:0;flex:1;font:13px ui-monospace,Menlo,monospace;color:var(--mute)}
+
+/* user settings */
+.th-mid{--bg0:#000;--bg1:#060607;--bg2:#0d0d0f;--bg3:#161619;--bg4:#202024}
+.tx{font-size:var(--mfs,15px)}
+.dense .m{padding-top:1px;padding-bottom:1px}.dense .m.first{margin-top:6px}.dense .m>.av,.dense .m>.botav{width:32px!important;height:32px!important;font-size:13px}.dense .m{grid-template-columns:32px minmax(0,1fr)}
+.rm *,.rm *::before,.rm *::after{animation:none!important;transition:none!important}
+.acard{border-radius:14px;overflow:hidden;background:var(--bg1);margin-top:14px}
+.acb{height:90px}.aci{display:flex;align-items:center;gap:14px;padding:0 16px;margin-top:-30px}.aci .av{border:6px solid var(--bg1);box-sizing:content-box}.aci>div{flex:1;min-width:0;padding-top:28px}.aci b{display:block;font-size:18px}.aci small{color:var(--mute)}.aci .btn{margin-top:28px}
+.arows{margin:14px 16px 16px;background:var(--bg2);border-radius:10px;padding:4px 14px}
+.arow{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.arow:last-child{border:0}.arow>div{flex:1;min-width:0}.arow small{display:block;color:var(--faint);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.02em}.arow b{font-weight:500;overflow-wrap:anywhere}.mono{font:13px ui-monospace,Menlo,monospace}
+.pwf{display:flex;flex-wrap:wrap;gap:8px}.pwf input{margin:0;flex:1 1 180px}
+.segc{display:inline-flex;gap:4px;background:var(--bg1);padding:4px;border-radius:10px;flex-wrap:wrap}.segc button{padding:8px 14px;border-radius:7px;color:var(--mute);font-weight:600;font-size:14px;transition:background .15s,color .15s}.segc button.on{background:var(--bg4);color:var(--ink)}
+.thpick{display:flex;gap:10px;flex-wrap:wrap}.thp{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;color:var(--mute)}.thp>i{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line2);transition:transform .2s var(--ease)}.thp>i>i{width:26px;height:26px;border-radius:50%}.thp.on>i{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 30%,transparent)}.thp:hover>i{transform:scale(1.05)}.thp.on span{color:var(--ink);font-weight:600}
+.fsprev{margin-top:12px;border-radius:12px;background:var(--bg1);border:1px solid var(--line)}
+/* server emoji */
+.emcap{margin-top:12px;font-size:14px;color:var(--mute)}.emcap b{color:var(--ink)}
+.emup{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0}.emup input{margin:0;flex:1 1 160px}
+.emlist{display:grid;gap:4px}.emi2{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:10px;background:var(--bg3)}.emi2 img{width:32px;height:32px;object-fit:contain}.emi2 span{font-weight:600;font-family:ui-monospace,Menlo,monospace;font-size:13.5px}.emi2 small{flex:1;color:var(--faint)}
+#pick h4 .sic{display:inline-grid;vertical-align:-3px;margin-right:4px}
 </style>
 </body></html>
