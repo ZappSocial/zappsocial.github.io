@@ -296,6 +296,7 @@ window.ZAP_BOOT=async()=>{
  try{const p=await db.doc('profiles/'+uid).get();if(!p.exists){const C=['#ef6a3a','#3d8bfd','#2ea562','#e8a33a','#c86bff','#16c7b7'];const r=()=>C[Math.floor(Math.random()*C.length)];await db.doc('profiles/'+uid).set({name:myName,bio:'',status:'online',color:r(),color2:r(),banner:r(),banner2:r(),font:'inter',fx:'none',deco:'none',joined:Date.now()})}}catch{}
  window.ZAP_BLOB=id=>`${CFG.url}/storage/v1/object/public/uploads/${id.split('/').map(encodeURIComponent).join('/')}`;
  window.ZAP_RPC=async(fn,args)=>{const {data,error}=await sb.rpc(fn,args);if(error)throw error;return data};
+ window.ZAP_AI=async body=>{const {data:{session:s2}}=await sb.auth.getSession();let r;try{r=await fetch(`${CFG.url}/functions/v1/zapp-ai`,{method:'POST',headers:{Authorization:'Bearer '+(s2?.access_token||CFG.key),apikey:CFG.key,'Content-Type':'application/json'},body:JSON.stringify(body)})}catch{throw new Error('setup')}let j={};try{j=await r.json()}catch{}if(!r.ok)throw new Error(r.status===404&&!j.error?'setup':(j.error||'ai_error'));return j};
  window.ZAP_SIGNOUT=async()=>{await sb.auth.signOut();location.reload()};
  window.ZAP_IMPORT=async code=>{
   const {data:{session:s}}=await sb.auth.getSession();
@@ -1070,8 +1071,136 @@ function hatSVG(k,p){
   d=rg('sg',[[0,'#ffffff'],[.5,'#fff1a0'],[1,'#ffb13d']]);
   g=`${spk(12,18,7.5,'url(#sg)','tw')}${spk(88,22,6,'url(#sg)','tw')}${spk(93,70,4.2,'url(#sg)','tw')}${spk(7,72,4.8,'url(#sg)','tw')}${spk(30,1,3.4,'#fff','tw')}${spk(72,0,2.6,'#fff','tw')}`;break;
  }
+ if(HAT2[k]){const r=HAT2[k](c,c2);d=r[0];g=r[1]}
  return `<svg class="hat hat-${k}" viewBox="0 0 100 100" aria-hidden="true"><defs>${d}</defs>${g}</svg>`;
 }
+/* ===== advanced avatar decorations ===== */
+const pol=(r,deg)=>{const a=deg*Math.PI/180;return [50+r*Math.sin(a),50-r*Math.cos(a)]};
+const f1=n=>Math.round(n*10)/10;
+const HATS2={
+ zap:['Lightning aura','Crackling electric bolts'],
+ flames:['Inferno','A ring of living fire'],
+ wings:['Angel wings','Soft feathers that flap'],
+ laurel:['Golden laurel','A champion\'s wreath'],
+ galaxy:['Galaxy','A planet orbits your head'],
+ butterflies:['Butterflies','Two friends flutter by'],
+ sakura:['Sakura branch','Blossoms with falling petals'],
+ visor:['Cyber visor','Neon scanner, very future'],
+ glitch:['Glitch','Corrupted in style'],
+ witch:['Witch hat','Crooked, starry, magical'],
+ headset:['Gamer headset','RGB glow and a mic'],
+ party:['Party hat','Confetti included'],
+ frog:['Froggy','Blinks at you'],
+ bubbles:['Bubbles','Rising, popping, floating']
+};
+const HAT2={
+ zap(c,c2){
+  const d=lg('zpg',[[0,'#f2fdff'],[.5,'#7fd8ff'],[1,'#4a7dff']]);
+  let g=`<circle cx="50" cy="50" r="37" fill="none" stroke="#7fd8ff" stroke-opacity=".28" stroke-width="4"/><circle class="zr" cx="50" cy="50" r="37" fill="none" stroke="url(#zpg)" stroke-width="2" stroke-dasharray="14 9 4 9" stroke-linecap="round"/>`;
+  const bolt=a=>{const rs=[34,37.5,40.5,43.5,46.5,49.5];const pts=rs.map((r,i)=>pol(r,a+(i%2?4.5:-3.5)*(i?1:0)));const dd='M'+pts.map(p=>f1(p[0])+' '+f1(p[1])).join('L');const br=pol(44,a+11),bm=pts[3];return `<g class="bz"><path d="${dd}" fill="none" stroke="#7fd8ff" stroke-width="3.6" stroke-opacity=".55" stroke-linejoin="round"/><path d="${dd}M${f1(bm[0])} ${f1(bm[1])}L${f1(br[0])} ${f1(br[1])}" fill="none" stroke="#fff" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></g>`};
+  g+=[18,96,162,236,300].map(bolt).join('');
+  g+=[[60,47],[333,46],[130,48],[208,47]].map(([a,r])=>{const p=pol(r,a);return spk(f1(p[0]),f1(p[1]),2.2,'#d8f6ff','tw')}).join('');
+  return [d,g];
+ },
+ flames(c,c2){
+  const d=lg('flg',[[0,'#d91f1a'],[.42,'#ff7a1f'],[.78,'#ffcf3d'],[1,'#fff4b8']])+lg('flg2',[[0,'#ff9a2e'],[1,'#fff7cf']]);
+  let g=`<circle cx="50" cy="50" r="36" fill="none" stroke="#ff7a1f" stroke-opacity=".45" stroke-width="3"/>`;
+  const fl=(a,h,w,dur,del)=>{const [x,y]=pol(35.5,a);const tilt=(a>180?a-360:a)*.45;const hh=h,ww=w;
+   const path=`M${f1(x-ww)} ${f1(y)}C${f1(x-ww)} ${f1(y-hh*.45)} ${f1(x-ww*.15)} ${f1(y-hh*.55)} ${f1(x)} ${f1(y-hh)}C${f1(x+ww*.15)} ${f1(y-hh*.55)} ${f1(x+ww)} ${f1(y-hh*.45)} ${f1(x+ww)} ${f1(y)}Q${f1(x)} ${f1(y+ww*.9)} ${f1(x-ww)} ${f1(y)}Z`;
+   const inner=`M${f1(x-ww*.45)} ${f1(y)}C${f1(x-ww*.45)} ${f1(y-hh*.3)} ${f1(x)} ${f1(y-hh*.45)} ${f1(x)} ${f1(y-hh*.55)}C${f1(x)} ${f1(y-hh*.45)} ${f1(x+ww*.45)} ${f1(y-hh*.3)} ${f1(x+ww*.45)} ${f1(y)}Q${f1(x)} ${f1(y+ww*.5)} ${f1(x-ww*.45)} ${f1(y)}Z`;
+   return `<g transform="rotate(${f1(tilt)} ${f1(x)} ${f1(y)})"><g class="fl" style="animation-duration:${dur}s;animation-delay:-${del}s"><path d="${path}" fill="url(#flg)"/><path d="${inner}" fill="url(#flg2)" opacity=".9"/></g></g>`};
+  const spots=[[64,19,5.6],[86,24,6.2],[108,20,5.6],[130,15,5.2],[152,10,4.4],[180,7,4],[208,10,4.4],[230,15,5.2],[252,20,5.6],[274,24,6.2],[296,19,5.6],[40,14,4.8],[320,14,4.8],[18,9,4],[342,9,4]];
+  g+=spots.map(([a,h,w],i)=>fl(a,h,w,(.7+(i%4)*.13).toFixed(2),(i*.17).toFixed(2))).join('');
+  g+=[[26,62],[74,60],[18,40],[82,38],[50,86]].map(([x,y],i)=>`<circle class="em" cx="${x}" cy="${y}" r="${1+(i%2)*.5}" fill="#ffd36b" style="animation-delay:-${(i*.45).toFixed(2)}s"/>`).join('');
+  return [d,g];
+ },
+ wings(c,c2){
+  const d=lg('wgf',[[0,'#ffffff'],[1,'#dfe6f5']])+lg('wgf2',[[0,'#ffffff'],[1,'#c9d4ea']]);
+  const px=21,py=58;
+  const fan=(angs,len,rx,fill,off)=>angs.map((a,i)=>`<ellipse cx="${px}" cy="${f1(py-off-len[i])}" rx="${rx}" ry="${len[i]}" fill="${fill}" stroke="#a9b6d3" stroke-width=".8" transform="rotate(${a} ${px} ${py})"/>`).join('');
+  const wing=`<g><animateTransform attributeName="transform" type="rotate" values="0 ${px} ${py};12 ${px} ${py};0 ${px} ${py}" dur="2.6s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1"/>${fan([-118,-100,-82,-64,-46,-30],[13,17,19,19,16,12],4.4,'url(#wgf2)',2)}${fan([-110,-88,-66,-44],[9,11,11,9],4,'url(#wgf)',1)}<path d="M${px-3} ${py-2}c-3-4-2-9 2-11" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity=".8"/></g>`;
+  return [d,wing+mir(wing)];
+ },
+ laurel(c,c2){
+  const d=lg('lrg',[[0,'#fff3b0'],[.5,'#f2c443'],[1,'#a8720c']])+lg('lrr',[[0,'#ff6b6b'],[1,'#b3122a']]);
+  let br=`<path d="M${pol(40,186).map(f1).join(' ')}A40 40 0 0 1 ${pol(40,312).map(f1).join(' ')}" fill="none" stroke="#a8720c" stroke-width="1.6" stroke-linecap="round"/>`;
+  for(let a=192;a<=306;a+=12){const [x,y]=pol(40,a);const tan=a+90;for(const side of [-1,1]){const rot=tan-90+side*38+180;br+=`<path d="M0 0C2.2-3.4 7.2-3.6 10 0C7.2 3.6 2.2 3.4 0 0Z" fill="url(#lrg)" stroke="#8a5d08" stroke-width=".5" transform="translate(${f1(x)} ${f1(y)}) rotate(${f1(rot)}) scale(1.15)"/>`}}
+  const tip=pol(40,310);br+=`<path d="M0 0C2.2-3.4 7.2-3.6 10 0C7.2 3.6 2.2 3.4 0 0Z" fill="url(#lrg)" stroke="#8a5d08" stroke-width=".5" transform="translate(${f1(tip[0])} ${f1(tip[1])}) rotate(${310+180+90}) scale(1.2)"/>`;
+  const bow=`<path d="M50 88l-9-5c-2 4-2 8 0 11z M50 88l9-5c2 4 2 8 0 11z" fill="url(#lrr)" stroke="#7a0a19" stroke-width=".6"/><path d="M48 89l-4 9 3-1 2 2 1-9zM52 89l4 9-3-1-2 2-1-9z" fill="url(#lrr)"/><circle cx="50" cy="88.5" r="2.4" fill="#d8283c" stroke="#7a0a19" stroke-width=".6"/>`;
+  return [d,br+mir(br)+bow+spk(22,30,2.4,'#fffbe0','tw')+spk(80,72,2,'#fffbe0','tw')];
+ },
+ galaxy(c,c2){
+  const d=lg('gxr',[[0,'#b388ff'],[.5,'#5ec8ff'],[1,'#ff7ad9']],0)+rg('gxp',[[0,'#ffe6b8'],[.5,'#ff9a3d'],[1,'#7a2d0a']])+rg('gxm',[[0,'#f2f8ff'],[.6,'#9cc0ee'],[1,'#3b5b8a']])+`<mask id="gxk"><rect x="-20" y="-20" width="140" height="140" fill="#fff"/><circle cx="50" cy="50" r="35.5" fill="#000"/></mask>`;
+  const E='M2 50A48 13 0 1 1 98 50A48 13 0 1 1 2 50';
+  const g=`<g transform="rotate(-16 50 50)"><path d="M2 50A48 13 0 0 1 98 50" fill="none" stroke="url(#gxr)" stroke-width="2.4" opacity=".75" mask="url(#gxk)"/><path d="M98 50A48 13 0 0 1 2 50" fill="none" stroke="url(#gxr)" stroke-width="2.6"/><path d="M98 50A48 13 0 0 1 2 50" fill="none" stroke="#fff" stroke-width=".6" opacity=".6"/>
+  <g><circle r="5.2" fill="url(#gxp)"/><ellipse rx="8.6" ry="2" fill="none" stroke="#ffd59a" stroke-width="1.1" transform="rotate(-20)"/><animateMotion dur="7s" repeatCount="indefinite" path="${E}"/></g>
+  <g><circle r="2.6" fill="url(#gxm)"/><animateMotion dur="7s" begin="-3.5s" repeatCount="indefinite" path="${E}"/></g></g>`
+  +[[14,16,2.2],[88,20,2.6],[82,86,2],[12,80,1.8],[50,4,2]].map(([x,y,r])=>spk(x,y,r,'#e8e2ff','tw')).join('');
+  return [d,g];
+ },
+ butterflies(c,c2){
+  const fly=(col,id,path,dur,beg,sc_)=>{const dd=lg(id,[[0,shade(col,.45)],[1,shade(col,-.2)]]);
+   const half=`<path d="M0 0C-3-8-11-9-10-2C-9 2-4 2 0 0Z" fill="url(#${id})" stroke="${shade(col,-.55)}" stroke-width=".6"/><path d="M0 .5C-2 5-8 8-7 3C-6 .8-2 .5 0 .5Z" fill="url(#${id})" stroke="${shade(col,-.55)}" stroke-width=".6"/><circle cx="-6" cy="-3.5" r="1.4" fill="#fff" opacity=".75"/>`;
+   return [dd,`<g><animateMotion dur="${dur}s" begin="${beg}s" repeatCount="indefinite" path="${path}"/><g transform="scale(${sc_})"><g><animateTransform attributeName="transform" type="scale" values="1 1;.25 1;1 1" dur=".32s" repeatCount="indefinite"/>${half}${mir2(half)}</g><ellipse rx=".9" ry="4" fill="#2a2230"/><path d="M-.4-3.6C-1.4-6-2.6-7-3.4-7.4M.4-3.6C1.4-6 2.6-7 3.4-7.4" stroke="#2a2230" stroke-width=".5" fill="none"/></g></g>`]};
+  const mir2=h=>`<g transform="scale(-1 1)">${h}</g>`;
+  const a=fly(c,'bfa','M84 20C96 6 104 26 90 32C80 36 72 30 76 22C79 16 82 22 84 20Z',5.5,0,1.05),b=fly(c2,'bfb','M18 74C6 82 2 64 14 60C22 57 28 66 24 72C21 76 20 72 18 74Z',6.5,-2,.9);
+  return [a[0]+b[0],a[1]+b[1]];
+ },
+ sakura(c,c2){
+  const d=rg('skp',[[0,'#fff0f6'],[.6,'#ffb3cf'],[1,'#f0739c']]);
+  const bl=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})">${[0,72,144,216,288].map(r=>`<ellipse cx="0" cy="-3.1" rx="2.5" ry="3.4" fill="url(#skp)" stroke="#e05a88" stroke-width=".35" transform="rotate(${r})"/>`).join('')}<circle r="1.3" fill="#ffd34d"/></g>`;
+  let g=`<path d="M0 50C4 32 14 18 32 11C40 8 47 7 55 8" fill="none" stroke="#5b3a2e" stroke-width="2.8" stroke-linecap="round"/><path d="M18 24C21 18 25 16 30 15M38 9C40 5 43 3 46 2" fill="none" stroke="#5b3a2e" stroke-width="1.6" stroke-linecap="round"/>`;
+  g+=bl(8,32,1.15)+bl(22,19,1.25)+bl(31,15,.85)+bl(46,4,1)+bl(55,8,1.1)+bl(4,46,.8);
+  const pet=(path,dur,beg)=>`<ellipse rx="1.6" ry="2.3" fill="url(#skp)" opacity="0"><animateMotion dur="${dur}s" begin="${beg}s" repeatCount="indefinite" path="${path}"/><animateTransform attributeName="transform" type="rotate" values="0;360" dur="${dur/2}s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.8;1" dur="${dur}s" begin="${beg}s" repeatCount="indefinite"/></ellipse>`;
+  g+=pet('M22 20C14 40 26 58 12 84',4.2,0)+pet('M46 8C40 30 54 44 40 70',5,-1.8)+pet('M10 34C2 50 14 66 4 92',4.6,-3);
+  return [d,g];
+ },
+ visor(c,c2){
+  const d=lg('vsg',[[0,'#00e5ff'],[.5,'#7a5cff'],[1,'#ff2bd6']],0)+lg('vsh',[[0,'#ffffff'],[1,'#ffffff00']]);
+  const g=`<path d="M13 41Q50 31 87 41L86 52Q50 45 14 52Z" fill="#0b0d1a" opacity=".92"/><path d="M15 42Q50 33 85 42L84.5 50Q50 43.5 15.5 50Z" fill="url(#vsg)" opacity=".85"/><path d="M18 42.6Q50 35 82 42.6" fill="none" stroke="url(#vsh)" stroke-width="1.2" opacity=".9"/>
+  <rect class="vscan" x="16" y="36" width="3" height="16" fill="#fff" opacity=".85" clip-path="url(#vsc)"/><clipPath id="vsc"><path d="M15 42Q50 33 85 42L84.5 50Q50 43.5 15.5 50Z"/></clipPath>
+  <circle cx="12.5" cy="46.5" r="4.6" fill="#141729" stroke="url(#vsg)" stroke-width="1.6"/><circle cx="87.5" cy="46.5" r="4.6" fill="#141729" stroke="url(#vsg)" stroke-width="1.6"/><circle class="vled" cx="87.5" cy="46.5" r="1.6" fill="#ff2bd6"/><circle class="vled" cx="12.5" cy="46.5" r="1.6" fill="#00e5ff" style="animation-delay:-.6s"/>`;
+  return [d,g];
+ },
+ glitch(c,c2){
+  const g=`<g class="gc1"><circle cx="50" cy="50" r="37.5" fill="none" stroke="#00f0ff" stroke-width="2.2" stroke-dasharray="30 6 12 4 40 8"/></g><g class="gc2"><circle cx="50" cy="50" r="37.5" fill="none" stroke="#ff2bd6" stroke-width="2.2" stroke-dasharray="18 10 26 5 34 6"/></g><circle cx="50" cy="50" r="37.5" fill="none" stroke="#fff" stroke-width=".8" opacity=".7"/>`
+  +[[14,30,5,2.4,'#00f0ff'],[82,22,4,2,'#ff2bd6'],[86,66,6,2.2,'#fff'],[18,74,3,3,'#ff2bd6'],[60,10,5,1.8,'#00f0ff'],[40,90,6,2,'#fff']].map(([x,y,w,h,f],i)=>`<rect class="gp" x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" style="animation-delay:-${(i*.37).toFixed(2)}s"/>`).join('');
+  return ['',g];
+ },
+ witch(c,c2){
+  const d=lg('wtg',[[0,'#7b4fc9'],[1,'#2c1550']])+lg('wtb',[[0,'#5d38a3'],[1,'#22103f']]);
+  const g=`<g transform="rotate(-8 50 18)"><ellipse cx="50" cy="20" rx="32" ry="6.5" fill="url(#wtb)" stroke="#170a2c" stroke-width="1"/><path d="M33 19C36 8 42-3 54-11C58-14 65-13 63-9C58-5 60 4 67 19Z" fill="url(#wtg)" stroke="#170a2c" stroke-width="1" stroke-linejoin="round"/><path d="M33.6 16.4Q50 20 66.4 16.4L67 19.6Q50 23.6 33 19.6Z" fill="${c2}"/><rect x="46" y="15.4" width="8" height="6.2" rx="1" fill="none" stroke="#ffd34d" stroke-width="1.6"/><path d="M40 5C42 0 46-4 50-7" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="1.4" stroke-linecap="round"/></g>`
+  +spk(16,14,2.6,'#ffe98a','tw')+spk(86,8,2.2,'#ffe98a','tw')+spk(80,30,1.6,'#d9c4ff','tw')+`<path d="M59-7a3.4 3.4 0 1 0 3 3.6 2.6 2.6 0 1 1-3-3.6z" fill="#ffe98a"/>`;
+  return [d,g];
+ },
+ headset(c,c2){
+  const d=lg('hsl',[[0,c],[.5,c2],[1,c]],0);
+  const g=`<path d="M14 48C12 22 30 9 50 9S88 22 86 48" fill="none" stroke="#1b1c22" stroke-width="6" stroke-linecap="round"/><path d="M14 48C12 22 30 9 50 9S88 22 86 48" fill="none" stroke="url(#hsl)" stroke-width="1.6" stroke-linecap="round" class="hrgb"/>
+  <rect x="5" y="40" width="14" height="24" rx="6" fill="#23242c" stroke="#0e0f13" stroke-width="1"/><rect x="81" y="40" width="14" height="24" rx="6" fill="#23242c" stroke="#0e0f13" stroke-width="1"/><rect x="7.5" y="44" width="4" height="16" rx="2" fill="url(#hsl)" class="hrgb"/><rect x="88.5" y="44" width="4" height="16" rx="2" fill="url(#hsl)" class="hrgb"/>
+  <path d="M12 62C14 74 22 80 32 80" fill="none" stroke="#1b1c22" stroke-width="2.6" stroke-linecap="round"/><circle cx="33.5" cy="80" r="3.2" fill="#23242c"/><circle class="vled" cx="33.5" cy="80" r="1.3" fill="${c}"/>`;
+  return [d,g];
+ },
+ party(c,c2){
+  const d=`<clipPath id="ptc"><path d="M0 28L11 0 22 28Q11 32 0 28Z"/></clipPath>`+rg('ptp',[[0,'#ffffff'],[1,'#e4dcf0']]);
+  const stripes=[-6,2,10,18,26].map(x=>`<path d="M${x} 32L${x+10} 0 ${x+15} 0 ${x+5} 32Z" fill="${c2}"/>`).join('');
+  const g=`<g transform="translate(60 -8) rotate(22 11 28)"><path d="M0 28L11 0 22 28Q11 32 0 28Z" fill="${c}"/><g clip-path="url(#ptc)">${stripes}${[[6,18],[14,12],[10,24]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.4" fill="#fff"/>`).join('')}</g><path d="M0 28L11 0 22 28" fill="none" stroke="${shade(c,-.45)}" stroke-width=".8"/>${[0,4,8,12,16,20].map(x=>`<circle cx="${x+1}" cy="${28.5+Math.sin(x)*.6}" r="2.2" fill="url(#ptp)"/>`).join('')}<circle cx="11" cy="-1" r="3.6" fill="url(#ptp)"/></g>`
+  +[[24,14,'#ff5d5d',0],[38,6,'#4be38a',-.6],[90,36,'#48b8ff',-1.1],[16,30,'#ffd34d',-1.6],[92,14,'#ff7ad9',-2.1]].map(([x,y,f,dl])=>`<rect class="cf" x="${x}" y="${y}" width="3" height="1.6" rx=".5" fill="${f}" style="animation-delay:${dl}s"/>`).join('');
+  return [d,g];
+ },
+ frog(c,c2){
+  const d=rg('frg',[[0,'#b8f08a'],[.6,'#5fbf3a'],[1,'#2f7a1d']]);
+  const eye=(x,del)=>`<circle cx="${x}" cy="17" r="10" fill="url(#frg)" stroke="#2a6a18" stroke-width="1"/><circle cx="${x}" cy="16" r="6.4" fill="#fff"/><circle cx="${x+1}" cy="16.6" r="3.4" fill="#1b1b22"/><circle cx="${x+2.2}" cy="15.2" r="1.2" fill="#fff"/><ellipse cx="${x}" cy="12" rx="7.4" ry="0" fill="#5fbf3a"><animate attributeName="ry" values="0;0;7;0" keyTimes="0;.9;.95;1" dur="4.2s" begin="${del}s" repeatCount="indefinite"/><animate attributeName="cy" values="10;10;16;10" keyTimes="0;.9;.95;1" dur="4.2s" begin="${del}s" repeatCount="indefinite"/></ellipse>`;
+  return [d,eye(34,0)+eye(66,-.05)];
+ },
+ bubbles(c,c2){
+  const d=rg('bbg',[[0,'#ffffff55'],[.7,'#7fd8ff22'],[1,'#7fd8ff66']]);
+  const b=(x,r,dur,beg)=>`<g opacity="0"><animateTransform attributeName="transform" type="translate" values="0 0;${(x>50?3:-3)} -40;0 -84" dur="${dur}s" begin="${beg}s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.12;.8;1" dur="${dur}s" begin="${beg}s" repeatCount="indefinite"/><circle cx="${x}" cy="96" r="${r}" fill="url(#bbg)" stroke="#dff6ff" stroke-width=".7"/><ellipse cx="${x-r*.35}" cy="${96-r*.4}" rx="${r*.28}" ry="${r*.18}" fill="#fff" transform="rotate(-35 ${x-r*.35} ${96-r*.4})"/></g>`;
+  return [d,b(10,4,4.2,0)+b(86,3,3.6,-1.2)+b(16,2.4,3.2,-2)+b(92,4.6,4.8,-2.6)+b(6,3,4,-3.2)+b(80,2.2,3,-.5)];
+ }
+};
+Object.assign(HATS,HATS2);
+Object.assign(RAR,{'hat:zap':'Legendary','hat:flames':'Legendary','hat:wings':'Legendary','hat:laurel':'Legendary','hat:galaxy':'Epic','hat:butterflies':'Epic','hat:sakura':'Epic','hat:visor':'Epic','hat:glitch':'Epic','hat:witch':'Epic','hat:headset':'Epic'});
+
 function pfxHTML(k){
  if(!PFX[k])return '';
  const r=i=>{const v=Math.sin(i*91.7+k.length*13.3)*10000;return v-Math.floor(v)};
@@ -2004,7 +2133,7 @@ function ephHTML(){const k=viewKey();return S.eph.filter(e=>e.k===k).map((e,i)=>
 /* ---- bots ---- */
 const BOT_SYS={automod:{name:'AutoMod',emoji:'🛡️',color:'#ef6a3a',desc:'Keeps the chat clean. Set it up in Server settings.'}};
 function botOf(id){return BOT_SYS[id]||S.bots.find(b=>b.id===id)?.data||{name:'Deleted bot',emoji:'🤖',color:'#6b7280'}}
-function botAv(id,size,nocard){const b=botOf(id);return `<span class="av botav"${nocard?'':` data-botcard="${esc(id)}"`} style="width:${size}px;height:${size}px;font-size:${Math.round(size*.5)}px;background:${b.img?`url('${esc(blob(b.img))}') center/cover`:`linear-gradient(140deg,${sc(b.color,'#5865f2')},color-mix(in srgb,${sc(b.color,'#5865f2')} 55%,#000))`}">${b.img?'':esc(b.emoji||'🤖')}</span>`}
+function botAv(id,size,nocard){const b=botOf(id);return `<span class="av botav"${nocard?'':` data-botcard="${esc(id)}"`} style="width:${size}px;height:${size}px;font-size:${Math.round(size*.5)}px;background:${b.img?`url('${esc(blob(b.img))}') center/cover`:b.imgUrl?`url('${esc(b.imgUrl)}') center/cover`:`linear-gradient(140deg,${sc(b.color,'#5865f2')},color-mix(in srgb,${sc(b.color,'#5865f2')} 55%,#000))`}">${b.img||b.imgUrl?'':esc(b.emoji||'🤖')}</span>`}
 function botName(id){const b=botOf(id);return `<span class="nm" style="color:${sc(b.color,'#9aa4ff')}">${esc(b.name||'Bot')}</span><span class="btag">${ic('check',10)}${id==='automod'?'SYSTEM':'BOT'}</span>`}
 const BUILTIN={shrug:['Adds ¯\\_(ツ)_/¯ to your message','¯\\_(ツ)_/¯'],tableflip:['Flips a table','(╯°□°)╯︵ ┻━┻'],unflip:['Puts the table back','┬─┬ノ( º _ ºノ)'],lenny:['Adds a lenny face','( ͡° ͜ʖ ͡°)']};
 const BALL=['It is certain.','Without a doubt.','Yes, definitely.','Most likely.','Signs point to yes.','Ask again later.','Better not tell you now.','Cannot predict now.','Don\'t count on it.','My reply is no.','Very doubtful.','Outlook not so good.'];
@@ -2025,11 +2154,12 @@ async function runCommand(t){
  const m=t.match(/^\/([a-z0-9_-]{1,32})(?:\s+([\s\S]*))?$/i);if(!m)return null;const n=m[1].toLowerCase(),args=(m[2]||'').trim();
  if(BUILTIN[n])return {text:(args?args+' ':'')+BUILTIN[n][1]};
  if(S.view?.k!=='s')return null;
- for(const b of S.bots){const c=(b.data.cmds||[]).find(x=>String(x.n).toLowerCase()===n);if(c){await botSay(b.id,botText(c.r,args)||'…',{cmd:{n,a:args.slice(0,200)}});return {handled:true}}}
+ for(const b of S.bots){const c=(b.data.cmds||[]).find(x=>String(x.n).toLowerCase()===n);if(c){if(c.ai){if(!window.ZAP_AI){toast('AI commands work on the Zapp website');return {handled:true}}$('#box').value='';const r=await window.ZAP_AI({action:'reply',bot:b.data.name,persona:c.r,input:args||'(nothing)',user:name(me)}).catch(e=>{toast(aiErr(e));return null});if(r?.text)await botSay(b.id,r.text,{cmd:{n,a:args.slice(0,200)}});return {handled:true}}await botSay(b.id,botText(c.r,args)||'…',{cmd:{n,a:args.slice(0,200)}});return {handled:true}}}
  return null;
 }
 function runKeys(t){
  if(S.view?.k!=='s')return;const low=t.toLowerCase();
+ for(const b of S.bots){if(b.data.persona&&window.ZAP_AI&&low.includes('@'+String(b.data.name||'').toLowerCase()))window.ZAP_AI({action:'reply',bot:b.data.name,persona:b.data.persona,input:t,user:name(me)}).then(r=>{if(r?.text)return botSay(b.id,r.text)}).catch(()=>{})}
  for(const b of S.bots){const k=(b.data.keys||[]).find(x=>x.k&&(x.exact?low.trim()===String(x.k).toLowerCase().trim():low.includes(String(x.k).toLowerCase())));if(k)setTimeout(()=>botSay(b.id,botText(k.r,t)).catch(()=>{}),550)}
 }
 async function botWelcome(sid){
@@ -2090,27 +2220,28 @@ const BOT_TPL={
 function botsSec(c,s){
  const ed=SET.bot;
  if(!ed){
-  c.innerHTML=`<h2 class="sh">Bots</h2><p class="note">Make your own bots with no code. They answer /commands, reply to keywords and welcome new members.</p>
+  c.innerHTML=`<h2 class="sh">Bots</h2><p class="note">Make your own bots with no code. They answer /commands, reply to keywords and welcome new members.</p>${window.ZAP_AI?`<div class="aibox"><div class="aih">${ic('sparkle',18)}<b>Create a bot with AI</b></div><textarea id="aip" rows="2" maxlength="600" placeholder="Describe it, like: a pirate bot that tells jokes, flips coins and welcomes new people"></textarea><div class="aibar"><span class="note" style="font-size:12px;margin:0">You can change everything before saving.</span><button type="button" class="btn sm aig" data-aibot>${ic('sparkle',15)} Generate</button></div></div><details class="dimp"><summary>${DCI} Import a bot from Discord</summary><p class="note" style="font-size:13px">Copies your bot's name, picture and slash commands, and AI writes what each command says on Zapp. Your bot's code keeps running on Discord only. The token is used once and never saved.</p><label for="dtok">Bot token (copies commands)</label><input id="dtok" type="password" autocomplete="off" placeholder="From the Discord Developer Portal, under Bot"><label for="dapp">Or just the Application ID (name and picture)</label><input id="dapp" inputmode="numeric" autocomplete="off" placeholder="123456789012345678"><div class="aibar"><span></span><button type="button" class="btn sm" data-dimport>${DCI} Import</button></div></details>`:'<p class="note" style="font-size:13px">AI bot building and Discord bot import work on your Zapp website.</p>'}
   <div class="bots">${S.bots.map(b=>`<button class="botc" data-editbot="${esc(b.id)}">${botAv(b.id,44,1)}<div><div>${botName(b.id)}</div><small>${esc(b.data.desc||'')}</small><small class="bst">${(b.data.cmds||[]).length} command${(b.data.cmds||[]).length===1?'':'s'} · ${(b.data.keys||[]).length} keyword repl${(b.data.keys||[]).length===1?'y':'ies'}${b.data.wel?.on?' · welcomes members':''}</small></div>${ic('chev',16).replace('class="ic"','class="ic" style="transform:rotate(-90deg)"')}</button>`).join('')||'<p class="empty">No bots yet.</p>'}</div>
   <h4>Start from a template</h4><div class="btpl">${Object.entries(BOT_TPL).map(([k,t])=>`<button data-newbot="${k}"><span class="av botav" style="width:40px;height:40px;font-size:20px;background:linear-gradient(140deg,${t.color},color-mix(in srgb,${t.color} 55%,#000))">${t.emoji}</span><b>${k==='blank'?'Blank bot':esc(t.name)}</b><small>${k==='blank'?'Start from scratch':esc(t.desc)}</small></button>`).join('')}</div>`;
   return;
  }
  const d=ed.d;const row=(arr,i,html)=>`<div class="brw">${html}<button type="button" class="ibtn no" data-brm="${arr}:${i}" aria-label="Remove">${ic('trash',16)}</button></div>`;
  c.innerHTML=`<button class="bback" data-botback>${ic('chev',15).replace('class="ic"','class="ic" style="transform:rotate(90deg)"')} All bots</button><h2 class="sh">${ed.id?'Edit bot':'New bot'}</h2><form id="sf" autocomplete="off">
- <div class="bedit"><div class="bprev" id="bprev"></div><div style="flex:1;min-width:200px"><label>Name</label><input name="name" maxlength="32" required value="${esc(d.name)}"><div class="cpair"><div><label>Emoji avatar</label><input name="emoji" maxlength="4" value="${esc(d.emoji)}" style="font-size:20px;text-align:center"></div><div><label>Color</label><div class="crow"><input type="color" name="color" value="${sc(d.color,'#5865f2')}">${swatches('color')}</div></div></div><label>Description</label><input name="desc" maxlength="120" value="${esc(d.desc||'')}" placeholder="What does this bot do?"></div></div>
- <h4>Slash commands</h4><p class="note" style="font-size:13px">People type <b>/name</b> and the bot replies.</p>${(d.cmds||[]).map((x,i)=>row('cmds',i,`<span class="slp">/</span><input data-f="cmds:${i}:n" value="${esc(x.n)}" placeholder="name" maxlength="32" style="width:110px"><input data-f="cmds:${i}:d" value="${esc(x.d||'')}" placeholder="description" maxlength="80"><textarea data-f="cmds:${i}:r" rows="2" placeholder="Reply" maxlength="2000">${esc(x.r||'')}</textarea>`)).join('')}<button type="button" class="btn alt sm" data-badd="cmds">${ic('plus',15)} Add command</button>
+ <div class="bedit"><div class="bprev" id="bprev"></div><div style="flex:1;min-width:200px"><label>Name</label><input name="name" maxlength="32" required value="${esc(d.name)}"><div class="cpair"><div><label>Emoji avatar</label><input name="emoji" maxlength="4" value="${esc(d.emoji)}" style="font-size:20px;text-align:center"></div><div><label>Color</label><div class="crow"><input type="color" name="color" value="${sc(d.color,'#5865f2')}">${swatches('color')}</div></div></div><label>Description</label><input name="desc" maxlength="120" value="${esc(d.desc||'')}" placeholder="What does this bot do?">${d.imgUrl?`<div class="bimg"><img src="${esc(d.imgUrl)}" alt="">Using its picture from Discord <button type="button" class="btn alt sm" data-rmimg>Use emoji instead</button></div>`:''}</div></div>
+ <h4>Slash commands</h4><p class="note" style="font-size:13px">People type <b>/name</b> and the bot replies.</p>${(d.cmds||[]).map((x,i)=>row('cmds',i,`<span class="slp">/</span><input data-f="cmds:${i}:n" value="${esc(x.n)}" placeholder="name" maxlength="32" style="width:110px"><input data-f="cmds:${i}:d" value="${esc(x.d||'')}" placeholder="description" maxlength="80"><textarea data-f="cmds:${i}:r" rows="2" placeholder="${x.ai?'How the AI should answer, like: give short, kind advice':'Reply'}" maxlength="2000">${esc(x.r||'')}</textarea>${window.ZAP_AI||x.ai?`<label class="exl aiflag"><input type="checkbox" data-f="cmds:${i}:ai"${x.ai?' checked':''}> ${ic('sparkle',13)} AI answers</label>`:''}`)).join('')}${window.ZAP_AI&&(d.cmds||[]).some(x=>x.n&&!x.r)?`<button type="button" class="btn sm aig" data-aifill style="margin-right:8px">${ic('sparkle',15)} Write missing replies</button>`:''}<button type="button" class="btn alt sm" data-badd="cmds">${ic('plus',15)} Add command</button>
  <h4>Keyword replies</h4><p class="note" style="font-size:13px">When a message contains the keyword, the bot answers.</p>${(d.keys||[]).map((x,i)=>row('keys',i,`<input data-f="keys:${i}:k" value="${esc(x.k)}" placeholder="keyword" maxlength="60" style="width:130px"><textarea data-f="keys:${i}:r" rows="2" placeholder="Reply" maxlength="2000">${esc(x.r||'')}</textarea><label class="exl"><input type="checkbox" data-f="keys:${i}:exact"${x.exact?' checked':''}> Exact</label>`)).join('')}<button type="button" class="btn alt sm" data-badd="keys">${ic('plus',15)} Add keyword</button>
  <h4>Welcome message</h4><label class="amr"><div><b>Greet new members</b><small>Posts when someone joins with an invite</small></div><input type="checkbox" class="tgl" data-f="wel:on"${d.wel?.on?' checked':''}></label><div class="cpair"><div><label>Channel</label><select data-f="wel:cid"><option value="">Choose…</option>${S.channels.map(x=>`<option value="${esc(x.id)}"${d.wel?.cid===x.id?' selected':''}>#${esc(x.data.name)}</option>`).join('')}</select></div></div><textarea data-f="wel:t" rows="2" maxlength="2000" placeholder="Welcome {user}!">${esc(d.wel?.t||'')}</textarea>
+ ${window.ZAP_AI||d.persona?`<h4>${ic('sparkle',15)} AI chat</h4><p class="note" style="font-size:13px">Give it a personality and it answers whenever someone writes @${esc(d.name||'Bot')}. Leave empty to turn this off.</p><textarea data-f="persona" rows="2" maxlength="600" placeholder="Like: a grumpy pirate who loves fish and talks like a sailor">${esc(d.persona||'')}</textarea>`:''}
  <details class="vars"><summary>Variables you can use</summary><p><code>{user}</code> who used it · <code>{server}</code> · <code>{channel}</code> · <code>{members}</code> member count · <code>{args}</code> text after the command · <code>{roll}</code> 1–6 · <code>{coin}</code> · <code>{8ball}</code> · <code>{number:1-100}</code> · <code>{random:a|b|c}</code></p></details>
  ${sbar(ed.id?'Save bot':'Create bot',ed.id?'<button type="button" class="btn bad" data-delbot>Delete bot</button>':'')}</form>`;
  const f=$('#sf');
- const pv=()=>{$('#bprev').innerHTML=`<div class="m first" style="padding:8px 10px">${`<span class="av botav" style="width:40px;height:40px;font-size:20px;background:linear-gradient(140deg,${sc(d.color,'#5865f2')},color-mix(in srgb,${sc(d.color,'#5865f2')} 55%,#000))">${esc(d.emoji||'🤖')}</span>`}<div class="who"><span><span class="nm" style="color:${sc(d.color,'#9aa4ff')}">${esc(d.name||'Bot')}</span><span class="btag">${ic('check',10)}BOT</span></span><time>Today</time></div><div><div class="tx">${fmt(botText((d.cmds||[])[0]?.r||'Hi! I\'m ready.','something'))}</div></div></div>`};
+ const pv=()=>{$('#bprev').innerHTML=`<div class="m first" style="padding:8px 10px">${`<span class="av botav" style="width:40px;height:40px;font-size:20px;background:${d.imgUrl?`url('${esc(d.imgUrl)}') center/cover`:`linear-gradient(140deg,${sc(d.color,'#5865f2')},color-mix(in srgb,${sc(d.color,'#5865f2')} 55%,#000))`}">${d.imgUrl?'':esc(d.emoji||'🤖')}</span>`}<div class="who"><span><span class="nm" style="color:${sc(d.color,'#9aa4ff')}">${esc(d.name||'Bot')}</span><span class="btag">${ic('check',10)}BOT</span></span><time>Today</time></div><div><div class="tx">${fmt(botText((d.cmds||[])[0]?.r||'Hi! I\'m ready.','something'))}</div></div></div>`};
  pv();
- const onEd=e=>{const t=e.target;if(t.name&&['name','emoji','color','desc'].includes(t.name))d[t.name]=t.value;const k=t.dataset.f;if(k){const [a,i,fld]=k.split(':');const val=t.type==='checkbox'?t.checked:t.value;if(a==='wel'){d.wel={...(d.wel||{}),[i]:val}}else{d[a][+i]={...d[a][+i],[fld]:val}}}SET.dirty=true;pv()};
+ const onEd=e=>{const t=e.target;if(t.name&&['name','emoji','color','desc'].includes(t.name))d[t.name]=t.value;if(t.dataset.f&&/:ai$/.test(t.dataset.f)){setTimeout(()=>renderSettings(),0)}const k=t.dataset.f;if(k){const [a,i,fld]=k.split(':');const val=t.type==='checkbox'?t.checked:t.value;if(a==='wel'){d.wel={...(d.wel||{}),[i]:val}}else if(a==='persona'){d.persona=val}else{d[a][+i]={...d[a][+i],[fld]:val}}}SET.dirty=true;pv()};
  f.addEventListener('input',onEd);f.addEventListener('change',onEd);
  f.onsubmit=e=>{e.preventDefault();busy(f,async()=>{
   const clean={name:String(d.name||'Bot').trim().slice(0,32)||'Bot',emoji:String(d.emoji||'🤖').slice(0,4),color:sc(d.color,'#5865f2'),desc:String(d.desc||'').slice(0,120),
-   cmds:(d.cmds||[]).map(x=>({n:String(x.n||'').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,32),d:String(x.d||'').slice(0,80),r:String(x.r||'').slice(0,2000)})).filter(x=>x.n&&x.r).slice(0,25),
+   cmds:(d.cmds||[]).map(x=>({n:String(x.n||'').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,32),d:String(x.d||'').slice(0,80),r:String(x.r||'').slice(0,2000),ai:!!x.ai})).filter(x=>x.n&&x.r).slice(0,25),persona:String(d.persona||'').slice(0,600),imgUrl:/^https:\/\/cdn\.discordapp\.com\//.test(d.imgUrl||'')?d.imgUrl:'',
    keys:(d.keys||[]).map(x=>({k:String(x.k||'').trim().slice(0,60),r:String(x.r||'').slice(0,2000),exact:!!x.exact})).filter(x=>x.k&&x.r).slice(0,25),
    wel:{on:!!d.wel?.on,cid:String(d.wel?.cid||''),t:String(d.wel?.t||'').slice(0,2000)},by:d.by||me,created:d.created||Date.now()};
   const taken=new Set(S.bots.filter(b=>b.id!==ed.id).flatMap(b=>(b.data.cmds||[]).map(x=>x.n)));const dup=clean.cmds.find(x=>taken.has(x.n)||BUILTIN[x.n]);if(dup){toast(`/${dup.n} is already used by another bot`);return}
@@ -2144,6 +2275,27 @@ document.addEventListener('click',e=>{
  });
  bx.addEventListener('input',()=>{cmdSel=0;cmdPop()});
 }
+
+/* ---- AI helper + Discord import ---- */
+function aiErr(e){const m=e?.message||'';return m==='setup'?'The AI helper isn\'t set up yet. Add the zapp-ai function in Supabase.':m==='no_key'?'Add your free GEMINI_API_KEY in Supabase to turn on AI.':m==='busy'?'The AI is busy right now. Try again in a minute.':m==='bad_token'?'Discord didn\'t accept that bot token.':m==='not_found'?'Discord has no app with that ID.':'The AI couldn\'t do that. Try again.'}
+function normBot(b,extra){const hex=/^#[0-9a-f]{6}$/i;return {...JSON.parse(JSON.stringify(BOT_TPL.blank)),name:String(b.name||'New bot').slice(0,32),emoji:String(b.emoji||'🤖').slice(0,4),color:hex.test(b.color||'')?b.color:'#5865f2',desc:String(b.desc||'').slice(0,120),
+ cmds:(Array.isArray(b.cmds)?b.cmds:[]).slice(0,25).map(c=>({n:String(c.n||c.name||'').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,32),d:String(c.d||'').slice(0,80),r:String(c.r||'').slice(0,2000),ai:!!c.ai})).filter(c=>c.n),
+ keys:(Array.isArray(b.keys)?b.keys:[]).slice(0,25).map(k=>({k:String(k.k||'').slice(0,60),r:String(k.r||'').slice(0,2000),exact:!!k.exact})).filter(k=>k.k),
+ wel:{on:!!b.wel?.on,cid:sysChannel()||'',t:String(b.wel?.t||'').slice(0,2000)},persona:String(b.persona||'').slice(0,600),...(extra||{})}}
+async function aiBusy(btn,fn){const t=btn.innerHTML;btn.disabled=true;btn.classList.add('ld');btn.innerHTML=`<span class="aspin"></span> Working…`;try{await fn()}catch(e){toast(aiErr(e))}finally{btn.disabled=false;btn.classList.remove('ld');btn.innerHTML=t}}
+const DCI='<svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.6 5.3A17 17 0 0 0 15.4 4l-.5 1a15.8 15.8 0 0 0-5.8 0l-.5-1a17 17 0 0 0-4.2 1.3C1.7 9.3 1 13.2 1.3 17a17 17 0 0 0 5.2 2.6l1.1-1.8a11 11 0 0 1-1.7-.8l.4-.3a12.2 12.2 0 0 0 11.4 0l.4.3c-.5.3-1.1.6-1.7.8l1.1 1.8a17 17 0 0 0 5.2-2.6c.4-4.4-.7-8.3-2.7-11.7zM8.7 14.7c-1 0-1.9-1-1.9-2.1s.8-2.1 1.9-2.1 1.9 1 1.9 2.1-.8 2.1-1.9 2.1zm6.6 0c-1 0-1.9-1-1.9-2.1s.8-2.1 1.9-2.1 1.9 1 1.9 2.1-.8 2.1-1.9 2.1z"/></svg>';
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-aibot],[data-dimport],[data-aifill],[data-rmimg]');if(!t||!SET)return;e.stopPropagation();const ds=t.dataset;
+ if('aibot' in ds){const q=$('#aip')?.value.trim();if(!q){toast('Describe the bot you want first');$('#aip')?.focus();return}
+  aiBusy(t,async()=>{const r=await window.ZAP_AI({action:'bot',prompt:q});if(!r?.bot)throw new Error('ai');SET.bot={id:null,d:normBot(r.bot)};renderSettings();toast('Here\'s your bot. Check it over, then tap Create bot.')});return}
+ if('dimport' in ds){const token=$('#dtok')?.value.trim(),appId=$('#dapp')?.value.trim();if(!token&&!appId){toast('Paste a bot token or an Application ID');return}
+  aiBusy(t,async()=>{const r=await window.ZAP_AI({action:'discord',token,appId});if($('#dtok'))$('#dtok').value='';
+   const img=/^https:\/\/cdn\.discordapp\.com\//.test(r.img||'')?r.img:'';let d=normBot({name:r.name,desc:r.desc,emoji:'🤖',cmds:(r.cmds||[]).map(c=>({n:c.n,d:c.d,r:''}))},{imgUrl:img});
+   if(d.cmds.length){try{const f=await window.ZAP_AI({action:'bot',prompt:'Recreate this Discord bot for Zapp',base:{name:r.name,desc:r.desc,cmds:r.cmds}});const by={};for(const c of f?.bot?.cmds||[])by[String(c.n||'').toLowerCase()]=c;d.cmds=d.cmds.map(c=>by[c.n]?{...c,r:String(by[c.n].r||'').slice(0,2000),ai:!!by[c.n].ai}:c);if(f?.bot?.persona)d.persona=String(f.bot.persona).slice(0,600)}catch{}}
+   SET.bot={id:null,d};renderSettings();toast(`${d.name} imported from Discord`)});return}
+ if('aifill' in ds){const d=SET.bot?.d;if(!d)return;aiBusy(t,async()=>{const f=await window.ZAP_AI({action:'bot',prompt:'Write replies for this bot',base:{name:d.name,desc:d.desc,cmds:d.cmds.map(c=>({n:c.n,d:c.d}))}});const by={};for(const c of f?.bot?.cmds||[])by[String(c.n||'').toLowerCase()]=c;d.cmds=d.cmds.map(c=>!c.r&&by[c.n]?{...c,r:String(by[c.n].r||'').slice(0,2000),ai:!!by[c.n].ai}:c);SET.dirty=true;renderSettings();toast('Replies written. Check them, then save.')});return}
+ if('rmimg' in ds){const d=SET.bot?.d;if(d){d.imgUrl='';SET.dirty=true;renderSettings()}return}
+},true);
 
 const box=$('#box');
 box.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}else if(e.key==='Escape'&&replyTo){replyTo=null;renderReply()}});
@@ -2355,5 +2507,58 @@ input.tgl:checked::after{transform:translateX(18px);background:#fff}
 .bprev{align-self:flex-start}
 .bgoal:not(.big) .bgtt{flex-wrap:wrap;row-gap:1px}
 .bgoal:not(.big) .bgtt span{flex-basis:100%;padding-left:20px;font-size:11.5px}
+
+/* advanced decorations */
+.hat-zap{filter:drop-shadow(0 0 2px #7fd8ff) drop-shadow(0 0 7px #3d7bffaa)}
+.hat-zap .zr{animation:zdash 2.2s linear infinite}
+@keyframes zdash{to{stroke-dashoffset:-72}}
+.hat-zap .bz{opacity:0;animation:bz 2.4s steps(1,end) infinite}
+.hat-zap .bz:nth-of-type(2){animation-delay:-.5s}.hat-zap .bz:nth-of-type(3){animation-delay:-1.1s}.hat-zap .bz:nth-of-type(4){animation-delay:-1.6s}.hat-zap .bz:nth-of-type(5){animation-delay:-2s}
+@keyframes bz{0%{opacity:1}5%{opacity:.25}9%{opacity:1}16%,100%{opacity:0}}
+.hat-flames{filter:drop-shadow(0 0 3px #ff7a1f) drop-shadow(0 0 7px #ff3d1f88)}
+.hat-flames .fl{transform-box:fill-box;transform-origin:50% 85%;animation:flk .8s ease-in-out infinite alternate}
+@keyframes flk{0%{transform:scale(1,.86) skewX(-3deg)}50%{transform:scale(.94,1.1) skewX(2deg)}100%{transform:scale(1.04,.96) skewX(-1deg)}}
+.hat-flames .em{animation:emb 2.2s linear infinite}
+@keyframes emb{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translateY(-26px);opacity:0}}
+.hat-wings{filter:drop-shadow(0 0 3px #ffffffaa) drop-shadow(0 1.5px 1.2px #0006)}
+.hat-laurel{filter:drop-shadow(0 0 2px #ffd34d88) drop-shadow(0 1.2px 1px #0007)}
+.hat-galaxy{filter:drop-shadow(0 0 3px #9b6bffaa)}
+.hat-sakura{filter:drop-shadow(0 1.2px 1px #0006)}
+.hat-visor{filter:drop-shadow(0 0 4px #7a5cffaa)}
+.hat-visor .vscan{animation:vscan 2.4s ease-in-out infinite}
+@keyframes vscan{0%,100%{transform:translateX(0)}50%{transform:translateX(64px)}}
+.vled{animation:vled 1.2s ease-in-out infinite alternate}
+@keyframes vled{to{opacity:.25}}
+.hat-glitch .gc1{animation:gl1 1.8s steps(1,end) infinite}.hat-glitch .gc2{animation:gl2 1.8s steps(1,end) infinite}
+@keyframes gl1{0%,100%{transform:none}10%{transform:translate(-1.6px,.6px)}14%{transform:translate(1px,-.8px)}18%{transform:none}62%{transform:translate(1.4px,0)}66%{transform:none}}
+@keyframes gl2{0%,100%{transform:none}10%{transform:translate(1.6px,-.6px)}14%{transform:translate(-1px,.8px)}18%{transform:none}62%{transform:translate(-1.4px,.4px)}66%{transform:none}}
+.hat-glitch .gp{opacity:0;animation:gpix 1.8s steps(1,end) infinite}
+@keyframes gpix{0%{opacity:1}12%{opacity:0}40%{opacity:1}46%,100%{opacity:0}}
+.hat-glitch{filter:drop-shadow(0 0 2px #00f0ff88)}
+.hat-witch{animation:hov 3.6s ease-in-out infinite}
+.hat-headset .hrgb{animation:hue 4s linear infinite}
+@keyframes hue{to{filter:hue-rotate(360deg)}}
+.hat-headset{filter:drop-shadow(0 1.5px 1.2px #0008)}
+.hat-party .cf{animation:cff 2.6s ease-in infinite}
+@keyframes cff{0%{transform:translateY(-6px) rotate(0);opacity:0}15%{opacity:1}100%{transform:translateY(22px) rotate(220deg);opacity:0}}
+.hat-frog{animation:hov 4s ease-in-out infinite}
+.hat-bubbles{filter:drop-shadow(0 0 2px #7fd8ff66)}
+@media (prefers-reduced-motion:reduce){.hat animate,.hat animateTransform,.hat animateMotion{display:none}}
+
+.aibox{margin-top:16px;padding:14px;border-radius:14px;background:linear-gradient(135deg,color-mix(in srgb,#9b6bff 16%,var(--bg3)),color-mix(in srgb,#3d8bfd 10%,var(--bg3)));border:1px solid color-mix(in srgb,#9b6bff 35%,transparent);position:relative;overflow:hidden}
+.aibox::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 40%,#ffffff12 50%,transparent 60%);background-size:250% 100%;animation:shine 6s ease-in-out infinite;pointer-events:none}
+.aih{display:flex;align-items:center;gap:8px;margin-bottom:8px}.aih .ic{color:#c3a6ff}
+.aibox textarea{margin:0;background:var(--bg1)}
+.aibar{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-top:10px}
+.btn.aig{background:linear-gradient(120deg,#9b6bff,#3d8bfd);background-size:200% 100%;animation:slide 4s linear infinite;box-shadow:0 6px 18px #7a5cff55}
+.btn .aspin{width:14px;height:14px;border-radius:50%;border:2px solid #fff6;border-top-color:#fff;animation:spin .7s linear infinite}
+.dimp{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--bg3);border:1px solid var(--line)}
+.dimp summary{cursor:pointer;display:flex;align-items:center;gap:8px;font-weight:600;color:var(--ink);list-style:none}
+.dimp summary::-webkit-details-marker{display:none}
+.dimp summary .ic{color:#7d8bff}
+.dimp[open] summary{margin-bottom:6px}
+.aiflag{color:#c3a6ff}
+.bimg{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);margin-top:8px}
+.bimg img{width:28px;height:28px;border-radius:50%}
 </style>
 </body></html>
