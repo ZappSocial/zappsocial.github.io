@@ -72,18 +72,75 @@ create table if not exists public.docs(
 create index if not exists docs_parent_idx on public.docs(parent);
 alter table public.docs replica identity full;
 alter table public.docs enable row level security;
+create or replace function public.zap_member(sid text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from docs s where s.path = 'servers/' || sid
+      and (s.data->>'owner' = auth.uid()::text
+        or exists (select 1 from docs m where m.path = 'servers/' || sid || '/members/' || auth.uid()::text)));
+$$;
+create or replace function public.zap_pair(p text) returns boolean
+language sql stable as $$ select auth.uid() is not null and (split_part(split_part(p, '/', 2), '+', 1) = auth.uid()::text
+  or split_part(split_part(p, '/', 2), '+', 2) = auth.uid()::text); $$;
+create or replace function public.zap_read(p text, d jsonb) returns boolean
+language sql stable as $$ select case split_part(p, '/', 1)
+  when 'profiles' then true
+  when 'emoji' then true
+  when 'servers' then public.zap_member(split_part(p, '/', 2))
+  when 'dms' then public.zap_pair(p)
+  when 'friends' then public.zap_pair(p)
+  when 'invites' then public.zap_member(d->>'sid')
+  else false end; $$;
+create or replace function public.zap_write(p text, d jsonb) returns boolean
+language sql stable as $$ select case split_part(p, '/', 1)
+  when 'profiles' then p = 'profiles/' || auth.uid()::text
+  when 'emoji' then true
+  when 'servers' then public.zap_member(split_part(p, '/', 2))
+    or (split_part(p, '/', 3) = '' and d->>'owner' = auth.uid()::text)
+  when 'dms' then public.zap_pair(p)
+  when 'friends' then public.zap_pair(p)
+  when 'invites' then public.zap_member(d->>'sid')
+  else false end; $$;
+
 drop policy if exists "zap read" on public.docs;
 drop policy if exists "zap insert" on public.docs;
 drop policy if exists "zap update" on public.docs;
 drop policy if exists "zap delete" on public.docs;
-create policy "zap read" on public.docs for select to authenticated using (path not like 'dms/%' or position(auth.uid()::text in split_part(path, '/', 2)) > 0);
-create policy "zap insert" on public.docs for insert to authenticated
-  with check ((path not like 'profiles/%' or path = 'profiles/' || auth.uid()::text) and (path not like 'dms/%' or position(auth.uid()::text in split_part(path, '/', 2)) > 0));
+create policy "zap read" on public.docs for select to authenticated using (public.zap_read(path, data));
+create policy "zap insert" on public.docs for insert to authenticated with check (public.zap_write(path, data));
 create policy "zap update" on public.docs for update to authenticated
-  using ((path not like 'profiles/%' or path = 'profiles/' || auth.uid()::text) and (path not like 'dms/%' or position(auth.uid()::text in split_part(path, '/', 2)) > 0))
-  with check ((path not like 'profiles/%' or path = 'profiles/' || auth.uid()::text) and (path not like 'dms/%' or position(auth.uid()::text in split_part(path, '/', 2)) > 0));
-create policy "zap delete" on public.docs for delete to authenticated
-  using ((path not like 'profiles/%' or path = 'profiles/' || auth.uid()::text) and (path not like 'dms/%' or position(auth.uid()::text in split_part(path, '/', 2)) > 0));
+  using (public.zap_write(path, data)) with check (public.zap_write(path, data));
+create policy "zap delete" on public.docs for delete to authenticated using (public.zap_write(path, data));
+
+-- Look up an invite (only with the exact code) and join through it.
+create or replace function public.zap_invite(code text) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare sid text; s jsonb; n int;
+begin
+  if auth.uid() is null then return null; end if;
+  select data->>'sid' into sid from docs where path = 'invites/' || lower(code);
+  if sid is null then return null; end if;
+  select data into s from docs where path = 'servers/' || sid;
+  if s is null then return null; end if;
+  select count(*) into n from docs where parent = 'servers/' || sid || '/members';
+  if not exists (select 1 from docs where path = 'servers/' || sid || '/members/' || (s->>'owner')) then n := n + 1; end if;
+  return jsonb_build_object('sid', sid, 'n', n, 'data', s);
+end $$;
+create or replace function public.zap_join(code text) returns text
+language plpgsql volatile security definer set search_path = public as $$
+declare sid text;
+begin
+  if auth.uid() is null then raise exception 'Sign in first'; end if;
+  select data->>'sid' into sid from docs where path = 'invites/' || lower(code);
+  if sid is null or not exists (select 1 from docs where path = 'servers/' || sid) then
+    raise exception 'This invite is invalid or the server was deleted'; end if;
+  insert into docs(path, parent, data, updated_at)
+    values ('servers/' || sid || '/members/' || auth.uid()::text, 'servers/' || sid || '/members', '{"roles":[]}'::jsonb, now())
+    on conflict (path) do nothing;
+  return sid;
+end $$;
+revoke all on function public.zap_invite(text), public.zap_join(text), public.zap_member(text) from public, anon;
+grant execute on function public.zap_invite(text), public.zap_join(text), public.zap_member(text) to authenticated;
 do $$ begin
   alter publication supabase_realtime add table public.docs;
 exception when duplicate_object then null; end $$;
@@ -234,10 +291,11 @@ window.ZAP_BOOT=async()=>{
  const sb=supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
  let {data:{session}}=await sb.auth.getSession();
  if(!session||location.hash.includes('type=recovery'))session=await authScreen(sb);
- const uid=session.user.id,myName=(session.user.user_metadata?.name||session.user.email?.split('@')[0]||'').slice(0,40);
+ const uid=session.user.id,myName=(session.user.user_metadata?.name||'Zapp user').slice(0,40);
  const db=makeDb(sb,uid);
  try{const p=await db.doc('profiles/'+uid).get();if(!p.exists){const C=['#ef6a3a','#3d8bfd','#2ea562','#e8a33a','#c86bff','#16c7b7'];const r=()=>C[Math.floor(Math.random()*C.length)];await db.doc('profiles/'+uid).set({name:myName,bio:'',status:'online',color:r(),color2:r(),banner:r(),banner2:r(),font:'inter',fx:'none',deco:'none',joined:Date.now()})}}catch{}
  window.ZAP_BLOB=id=>`${CFG.url}/storage/v1/object/public/uploads/${id.split('/').map(encodeURIComponent).join('/')}`;
+ window.ZAP_RPC=async(fn,args)=>{const {data,error}=await sb.rpc(fn,args);if(error)throw error;return data};
  window.ZAP_SIGNOUT=async()=>{await sb.auth.signOut();location.reload()};
  window.ZAP_IMPORT=async code=>{
   const {data:{session:s}}=await sb.auth.getSession();
@@ -1257,12 +1315,17 @@ function srvMembers(sid){const s=S.allServers.find(x=>x.id===sid);return Object.
 async function saveMe(p){S.profiles[me]=p;syncServers();await db.doc('profiles/'+me).set(p)}
 async function joinServer(sid){
  if(!me)return;const p={...(S.profiles[me]||{})};p.servers=[...new Set([...(p.servers||[]),sid])];
- try{await saveMe(p);const m=db.doc(`servers/${sid}/members/${me}`);const x=await m.get();if(!x.exists)await m.set({roles:[]});closeModal();renderRail();openServer(sid);toast('Welcome to '+(S.allServers.find(s=>s.id===sid)?.data.name||'the server'))}catch(e){fail(e)}
+ try{
+  if(window.ZAP_RPC&&S.joinCode){try{await window.ZAP_RPC('zap_join',{code:S.joinCode})}catch(e){if(!/zap_join|function/i.test(e?.message||''))throw e}}
+  await saveMe(p);const m=db.doc(`servers/${sid}/members/${me}`);const x=await m.get();if(!x.exists)await m.set({roles:[]});
+  if(!S.allServers.find(s=>s.id===sid)){await new Promise(res=>{const t=setTimeout(res,6000);subServers(()=>{if(S.allServers.find(s=>s.id===sid)){clearTimeout(t);res()}})})}
+  S.joinCode=null;closeModal();renderRail();openServer(sid);toast('Welcome to '+(S.allServers.find(s=>s.id===sid)?.data.name||'the server'))}catch(e){fail(e)}
 }
 async function leaveServer(sid){
  const p={...(S.profiles[me]||{})};p.servers=(p.servers||[]).filter(x=>x!==sid);
  try{await saveMe(p);await db.doc(`servers/${sid}/members/${me}`).delete().catch(()=>{});closeModal();openHome();renderRail();toast('You left the server')}catch(e){fail(e)}
 }
+let unServers=null,subServers=()=>{};
 const genCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join('');
 async function inviteModal(){
  const s=curServer();if(!s||!me)return;const code=genCode();
@@ -1276,9 +1339,12 @@ function joinModal(prefill){
   const code=invCode(f.j.value),out=$('#jprev');if(!out)return;
   if(!code){out.innerHTML=f.j.value.trim()?'<p class="note" style="color:#ff6b6b;margin-top:10px">That doesn\'t look like an invite.</p>':'';return}
   out.innerHTML='<p class="note" style="margin-top:10px">Checking invite…</p>';
-  try{const inv=await db.doc('invites/'+code).get();const sid=inv.exists?inv.data().sid:null;const s=S.allServers.find(x=>x.id===sid);
+  try{let s=null,n=0;
+   if(window.ZAP_RPC){try{const r=await window.ZAP_RPC('zap_invite',{code});if(r?.sid){s={id:r.sid,data:r.data||{}};n=r.n||1}}catch(e){if(!/zap_invite|function/i.test(e?.message||''))throw e}}
+   if(!s){const inv=await db.doc('invites/'+code).get();const sid=inv.exists?inv.data().sid:null;s=S.allServers.find(x=>x.id===sid)||null;if(s)n=srvMembers(s.id).length}
+   S.joinCode=s?code:null;
    if(!s){out.innerHTML='<p class="note" style="color:#ff6b6b;margin-top:10px">This invite is invalid or the server was deleted.</p>';return}
-   const n=srvMembers(s.id).length,inS=mySids().has(s.id);
+   const inS=mySids().has(s.id);
    out.innerHTML=`<div class="jcard">${srvIcon(s.data,56)}<div><small>You've been invited to join</small><b>${esc(s.data.name)}</b><small>${n} member${n===1?'':'s'}${s.data.desc?' · '+esc(s.data.desc):''}</small></div></div><button type="button" class="btn" style="width:100%;margin-top:12px" data-joinsrv="${esc(s.id)}">${inS?'Open server':'Join server'}</button>`;
   }catch(e){out.innerHTML='<p class="note" style="color:#ff6b6b;margin-top:10px">Could not check that invite. Try again.</p>'}
  });
@@ -1875,13 +1941,13 @@ let made=false,unMade=false;
   if(me&&!s.metadata.fromCache&&!S.profiles[me]&&canWrite&&!made){made=true;db.doc('profiles/'+me).set({name:'',bio:'',status:'online',color:pick(),color2:pick(),banner:pick(),banner2:pick(),font:'inter',fx:'none',deco:'none',joined:Date.now()}).catch(()=>{})}
  },fail);
  let first=true;
- db.collection('servers').orderBy('created').onSnapshot(s=>{
-  S.allServers=s.docs.map(d=>({id:d.id,data:d.data()}));syncServers();
+ subServers=(after)=>{unServers?.();unServers=db.collection('servers').orderBy('created').onSnapshot(s=>{
+  S.allServers=s.docs.map(d=>({id:d.id,data:d.data()}));syncServers();after?.();
   if(S.view?.k==='s'&&!S.servers.find(x=>x.id===S.view.sid)&&!s.metadata.fromCache)openHome();
   if(first&&!s.metadata.fromCache){first=false;if(!S.view)openHome();const hm=location.hash.match(/^#invite-([a-z0-9]{6,12})$/i);if(hm){try{history.replaceState(null,'',location.pathname+location.search)}catch{}setTimeout(()=>joinModal(hm[1].toLowerCase()),400)}}
   renderRail();if(S.view?.k==='s'){renderSide();renderHead();if(msgPath())renderMsgs()}
   if(S.view?.k==='home')renderMembers();
- },fail);
+ },fail)};subServers();
  db.collection('friends').onSnapshot(s=>{S.friends={};s.docs.forEach(d=>{const x=d.data();if(Array.isArray(x.users)&&x.users.includes(me))S.friends[d.id]=x});if(S.view?.k!=='s')renderSide();renderMembers();if(lastPop&&$('#pop').classList.contains('open'))openPop(lastPop.u,lastPop.el,true)},()=>{});
  db.collection('dms').onSnapshot(s=>{S.dms=s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>Array.isArray(x.members)&&x.members.includes(me)).sort((a,b)=>(b.last||0)-(a.last||0));if(S.view?.k!=='s')renderSide()},()=>{});
  db.collection('emoji').onSnapshot(s=>{S.emoji={};s.docs.forEach(d=>{const x=d.data();if(typeof x.asset==='string')S.emoji[d.id]=x});if(msgPath())renderMsgs()},()=>{});
