@@ -1,0 +1,124 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Zapp admin setup</title>
+<style>body{margin:0;background:#1e1f22;color:#eceef1;font:16px -apple-system,system-ui,sans-serif;padding:20px}h1{font-size:22px;margin:0 0 6px}p{color:#b5bac1;margin:0 0 14px;line-height:1.45}
+button{width:100%;height:56px;border:0;border-radius:14px;background:#ef6a3a;color:#fff;font:700 18px -apple-system,system-ui,sans-serif;margin-bottom:14px}button.ok{background:#2ea562}
+textarea{width:100%;box-sizing:border-box;height:55vh;background:#111214;color:#cfd3d8;border:1px solid #333;border-radius:12px;padding:12px;font:12px ui-monospace,Menlo,monospace}a{color:#8ab4ff}</style></head><body>
+<h1>Make yourself Zapp admin</h1><p>Type the email you sign in to Zapp with, tap the button, then in Supabase open <b>SQL Editor</b>, paste, and tap <b>Run</b>. This also turns on the server-side rules for mute, kick and ban.</p>
+<input id="em" type="email" placeholder="you@example.com" autocapitalize="off" style="width:100%;box-sizing:border-box;height:52px;border-radius:12px;border:1px solid #333;background:#111214;color:#fff;font-size:17px;padding:0 14px;margin-bottom:12px">
+<button id="b">Copy SQL</button>
+<p><a href="https://supabase.com/dashboard/project/rfayxerasnvsylrzmvse/sql/new">Open Supabase SQL Editor</a></p>
+<textarea id="c" readonly>-- Zapp admin + moderation rules.
+-- 1) Put YOUR Zapp sign-in email between the quotes on the next line.
+-- 2) Paste everything into Supabase &gt; SQL Editor and press Run.
+create or replace function public.zap_is_admin() returns boolean
+language sql stable security definer set search_path = public, auth as $$
+  select exists (select 1 from auth.users where id = auth.uid()
+    and lower(email) = lower(&#x27;PUT-YOUR-EMAIL-HERE&#x27;));
+$$;
+
+-- What a member can do in a server (owner, or a role with that permission or Administrator).
+create or replace function public.zap_perm(sid text, perm text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from docs s where s.path = &#x27;servers/&#x27; || sid and s.data-&gt;&gt;&#x27;owner&#x27; = auth.uid()::text)
+  or exists (
+    select 1 from docs m
+    cross join lateral jsonb_array_elements_text(coalesce(m.data-&gt;&#x27;roles&#x27;, &#x27;[]&#x27;::jsonb)) r(rid)
+    join docs ro on ro.path = &#x27;servers/&#x27; || sid || &#x27;/roles/&#x27; || r.rid
+    where m.path = &#x27;servers/&#x27; || sid || &#x27;/members/&#x27; || auth.uid()::text
+      and (ro.data-&gt;&#x27;perms&#x27;-&gt;&gt;&#x27;admin&#x27; = &#x27;true&#x27; or ro.data-&gt;&#x27;perms&#x27;-&gt;&gt;perm = &#x27;true&#x27;));
+$$;
+
+-- Members who were kicked or banned no longer count as members.
+create or replace function public.zap_member(sid text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from docs s where s.path = &#x27;servers/&#x27; || sid
+      and (s.data-&gt;&gt;&#x27;owner&#x27; = auth.uid()::text
+        or exists (select 1 from docs m where m.path = &#x27;servers/&#x27; || sid || &#x27;/members/&#x27; || auth.uid()::text
+                   and m.data-&gt;&gt;&#x27;kicked&#x27; is null)));
+$$;
+
+create or replace function public.zap_muted(sid text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((select (data-&gt;&gt;&#x27;mute&#x27;)::bigint from docs
+    where path = &#x27;servers/&#x27; || sid || &#x27;/members/&#x27; || auth.uid()::text), 0)
+    &gt; (extract(epoch from now()) * 1000)::bigint;
+$$;
+
+create or replace function public.zap_pair(p text) returns boolean
+language sql stable as $$ select auth.uid() is not null and (split_part(split_part(p, &#x27;/&#x27;, 2), &#x27;+&#x27;, 1) = auth.uid()::text
+  or split_part(split_part(p, &#x27;/&#x27;, 2), &#x27;+&#x27;, 2) = auth.uid()::text); $$;
+
+create or replace function public.zap_read(p text, d jsonb) returns boolean
+language sql stable as $$ select public.zap_is_admin() or case split_part(p, &#x27;/&#x27;, 1)
+  when &#x27;profiles&#x27; then true
+  when &#x27;emoji&#x27; then true
+  when &#x27;config&#x27; then true
+  when &#x27;staff&#x27; then true
+  when &#x27;appbans&#x27; then p = &#x27;appbans/&#x27; || auth.uid()::text
+  when &#x27;servers&#x27; then public.zap_member(split_part(p, &#x27;/&#x27;, 2))
+    or p = &#x27;servers/&#x27; || split_part(p, &#x27;/&#x27;, 2) || &#x27;/members/&#x27; || auth.uid()::text
+  when &#x27;dms&#x27; then public.zap_pair(p)
+  when &#x27;friends&#x27; then public.zap_pair(p)
+  when &#x27;invites&#x27; then public.zap_member(d-&gt;&gt;&#x27;sid&#x27;)
+  else false end; $$;
+
+create or replace function public.zap_write(p text, d jsonb) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.zap_is_admin() or (
+  not exists (select 1 from docs b where b.path = &#x27;appbans/&#x27; || auth.uid()::text)
+  and case split_part(p, &#x27;/&#x27;, 1)
+  when &#x27;profiles&#x27; then p = &#x27;profiles/&#x27; || auth.uid()::text
+  when &#x27;emoji&#x27; then true
+  when &#x27;servers&#x27; then case
+    -- someone&#x27;s member entry: mods can change it, you can only change your own without undoing a timeout or kick
+    when split_part(p, &#x27;/&#x27;, 3) = &#x27;members&#x27; and split_part(p, &#x27;/&#x27;, 4) &lt;&gt; &#x27;&#x27; then
+      public.zap_member(split_part(p, &#x27;/&#x27;, 2)) and (
+        public.zap_perm(split_part(p, &#x27;/&#x27;, 2), &#x27;roles&#x27;) or public.zap_perm(split_part(p, &#x27;/&#x27;, 2), &#x27;mute&#x27;)
+        or public.zap_perm(split_part(p, &#x27;/&#x27;, 2), &#x27;kick&#x27;) or public.zap_perm(split_part(p, &#x27;/&#x27;, 2), &#x27;ban&#x27;)
+        or (split_part(p, &#x27;/&#x27;, 4) = auth.uid()::text
+            and coalesce(d-&gt;&gt;&#x27;mute&#x27;, &#x27;&#x27;) = coalesce((select x.data-&gt;&gt;&#x27;mute&#x27; from docs x where x.path = p), &#x27;&#x27;)
+            and d-&gt;&gt;&#x27;kicked&#x27; is null))
+    when split_part(p, &#x27;/&#x27;, 3) = &#x27;bans&#x27; then public.zap_perm(split_part(p, &#x27;/&#x27;, 2), &#x27;ban&#x27;)
+    -- timed-out people can&#x27;t post messages
+    when split_part(p, &#x27;/&#x27;, 3) = &#x27;channels&#x27; and split_part(p, &#x27;/&#x27;, 5) = &#x27;msgs&#x27; then
+      public.zap_member(split_part(p, &#x27;/&#x27;, 2)) and not public.zap_muted(split_part(p, &#x27;/&#x27;, 2))
+    else public.zap_member(split_part(p, &#x27;/&#x27;, 2))
+      or (split_part(p, &#x27;/&#x27;, 3) = &#x27;&#x27; and d-&gt;&gt;&#x27;owner&#x27; = auth.uid()::text) end
+  when &#x27;dms&#x27; then public.zap_pair(p)
+  when &#x27;friends&#x27; then public.zap_pair(p)
+  when &#x27;invites&#x27; then public.zap_member(d-&gt;&gt;&#x27;sid&#x27;)
+  else false end); $$;
+
+drop policy if exists &quot;zap read&quot; on public.docs;
+drop policy if exists &quot;zap insert&quot; on public.docs;
+drop policy if exists &quot;zap update&quot; on public.docs;
+drop policy if exists &quot;zap delete&quot; on public.docs;
+create policy &quot;zap read&quot; on public.docs for select to authenticated using (public.zap_read(path, data));
+create policy &quot;zap insert&quot; on public.docs for insert to authenticated with check (public.zap_write(path, data));
+create policy &quot;zap update&quot; on public.docs for update to authenticated
+  using (public.zap_write(path, data)) with check (public.zap_write(path, data));
+create policy &quot;zap delete&quot; on public.docs for delete to authenticated using (public.zap_write(path, data));
+
+-- Joining checks bans, and lets kicked people come back.
+create or replace function public.zap_join(code text) returns text
+language plpgsql volatile security definer set search_path = public as $$
+declare sid text;
+begin
+  if auth.uid() is null then raise exception &#x27;Sign in first&#x27;; end if;
+  if exists (select 1 from docs where path = &#x27;appbans/&#x27; || auth.uid()::text) then raise exception &#x27;Your account is banned&#x27;; end if;
+  select data-&gt;&gt;&#x27;sid&#x27; into sid from docs where path = &#x27;invites/&#x27; || lower(code);
+  if sid is null or not exists (select 1 from docs where path = &#x27;servers/&#x27; || sid) then
+    raise exception &#x27;This invite is invalid or the server was deleted&#x27;; end if;
+  if exists (select 1 from docs where path = &#x27;servers/&#x27; || sid || &#x27;/bans/&#x27; || auth.uid()::text) then
+    raise exception &#x27;You are banned from this server&#x27;; end if;
+  insert into docs(path, parent, data, updated_at)
+    values (&#x27;servers/&#x27; || sid || &#x27;/members/&#x27; || auth.uid()::text, &#x27;servers/&#x27; || sid || &#x27;/members&#x27;, &#x27;{&quot;roles&quot;:[]}&#x27;::jsonb, now())
+    on conflict (path) do update set data = &#x27;{&quot;roles&quot;:[]}&#x27;::jsonb, updated_at = now() where docs.data ? &#x27;kicked&#x27;;
+  return sid;
+end $$;
+
+revoke all on function public.zap_is_admin(), public.zap_perm(text, text), public.zap_muted(text) from public, anon;
+grant execute on function public.zap_is_admin(), public.zap_perm(text, text), public.zap_muted(text), public.zap_join(text) to authenticated;
+</textarea>
+<script>const b=document.getElementById('b'),c=document.getElementById('c'),em=document.getElementById('em');const base=c.value;
+b.onclick=async()=>{const e=em.value.trim().replace(/'/g,'');if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){b.textContent='Type your email first';return}const v=base.replace('PUT-YOUR-EMAIL-HERE',e);c.value=v;try{await navigator.clipboard.writeText(v)}catch{c.focus();c.select();document.execCommand('copy')}b.textContent='Copied! Now paste it in Supabase and tap Run';b.className='ok'}</script></body></html>
