@@ -1440,7 +1440,7 @@ function importModal(){
 /* ---- social: membership, invites, friends, DMs ---- */
 const MARK='<svg viewBox="0 0 100 100" width="30" height="30" aria-hidden="true"><path d="M50 27q-1.5-6 1-11" fill="none" stroke="#5cc06e" stroke-width="3" stroke-linecap="round"/><path d="M49.5 21c-6 0-10-4-11-9 6 0 10 4 11 9z" fill="#7fd18c"/><path d="M60 1 49 15h7l-4 11 13-15h-7l5-10z" fill="#ffd23f" stroke="#e8a33a" stroke-width="1" stroke-linejoin="round"/><path d="M28 26h44c9 0 16 7 16 16v20c0 9-7 16-16 16H48l-15 12c-2 1-4 0-4-2v-10c-8-1-15-8-15-16V42c0-9 7-16 14-16z" fill="#fff"/><ellipse cx="38" cy="51" rx="6.5" ry="8" fill="#1d1e21"/><ellipse cx="62" cy="51" rx="6.5" ry="8" fill="#1d1e21"/><circle cx="40" cy="48" r="2.2" fill="#fff"/><circle cx="64" cy="48" r="2.2" fill="#fff"/><path d="M43 64q7 6 14 0" fill="none" stroke="#1d1e21" stroke-width="3.2" stroke-linecap="round"/></svg>';
 const mySids=()=>new Set([...((S.profiles[me]?.servers)||[]),...S.allServers.filter(s=>s.data.owner===me).map(s=>s.id)]);
-function syncServers(){const m=mySids();S.servers=S.allServers.filter(s=>m.has(s.id))}
+function syncServers(){const m=mySids();S.servers=S.allServers.filter(s=>m.has(s.id));try{syncPingSubs()}catch{}}
 function srvMembers(sid){const s=S.allServers.find(x=>x.id===sid);return Object.keys(S.profiles).filter(u=>(S.profiles[u].servers||[]).includes(sid)||s?.data.owner===u)}
 async function saveMe(p){S.profiles[me]=p;syncServers();await db.doc('profiles/'+me).set(p)}
 async function joinServer(sid){
@@ -1504,7 +1504,7 @@ const slug=s=>(s||'').toLowerCase().normalize('NFKD').replace(/[^a-z0-9_.]/g,'')
 function freeUsername(base){base=slug(base)||'user';const taken=new Set(Object.values(S.profiles).map(p=>(p.username||'').toLowerCase()));if(!taken.has(base)&&base.length>=2)return base;for(let i=0;i<50;i++){const c=base+Math.floor(10+Math.random()*990);if(!taken.has(c))return c}return base+Date.now()%100000}
 /* DMs */
 function dmPartner(d){return (d.members||[]).find(x=>x!==me)||me}
-async function touchDM(u,last,text){const pair=pairId(me,u);try{await db.doc('dms/'+pair).set({members:pair.split('+'),last:last||Date.now(),lastText:(text||'').slice(0,80),lastBy:me})}catch{}}
+async function touchDM(u,last,text){const pair=pairId(me,u);const ex=S.dms.find(x=>x.id===pair);const un={...(ex?.unread||{})};if(text)un[u]=Math.min(99,(+un[u]||0)+1);un[me]=0;try{await db.doc('dms/'+pair).set({members:pair.split('+'),last:last||Date.now(),lastText:(text||'').slice(0,80),lastBy:me,unread:un})}catch{}}
 function newDMModal(){
  const ppl=[...new Set([...friendsList(),...S.dms.map(dmPartner),...S.servers.flatMap(s=>srvMembers(s.id))])].filter(u=>u!==me&&S.profiles[u]).sort((a,b)=>name(a).localeCompare(name(b)));
  modal('New message',`<input id="ndq" name="q" placeholder="Search friends and server members" autocomplete="off" style="margin-top:4px"><div class="ndl">${ppl.map(u=>`<button type="button" class="prow" data-dm2="${esc(u)}" data-n="${esc(name(u).toLowerCase()+' '+(S.profiles[u].username||''))}" style="width:100%">${avHTML(u,34)}<span class="pn">${nameHTML(u)}<small>@${esc(S.profiles[u].username||'')}${friendState(u)==='friend'?' · Friend':''}</small></span></button>`).join('')||'<p class="empty">Add friends or join a server to start messaging people.</p>'}</div>`,async()=>false,f=>{const v=f.q.value.toLowerCase();f.querySelectorAll('[data-n]').forEach(b=>b.hidden=!b.dataset.n.includes(v))});
@@ -1559,8 +1559,8 @@ function applyTheme(){
 }
 function renderRail(){
  const v=S.view;
- let h=`<button class="srv home${v&&(v.k==='d'||v.k==='home')?' cur':''}" data-home data-tip="Home">${MARK}</button><button class="srv shopb${v?.k==='shop'?' cur':''}" data-shop data-tip="Shop">${ic('bag',22)}</button><div class="sep"></div>`;
- h+=S.servers.map(s=>{const d=s.data;const bg=d.icon?`background-image:url('${esc(blob(d.icon))}');`:`background-image:linear-gradient(140deg,${sc(d.color)},${sc(d.accent,sc(d.color))});`;return `<button class="srv${v?.sid===s.id?' cur':''}${lvlOf(srvBoosts(s))>=1?' bl1':''}" data-sid="${esc(s.id)}" data-tip="${esc(d.name)}" style="${bg};font-family:${fam(d.font)};font-size:${d.font==='pixel'?'11px':'16px'}">${d.icon?'':esc((d.name||'?').split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase())}</button>`}).join('');
+ let h=`<button class="srv home${v&&(v.k==='d'||v.k==='home')?' cur':''}" data-home data-tip="Home">${MARK}${badge(incoming().length)}</button>${S.dms.filter(d=>dmUnread(d)&&!viewingDM(d.id)).slice(0,6).map(d=>{const u=dmPartner(d);return S.profiles[u]?`<button class="srv dmr" data-dm="${esc(u)}" data-tip="${esc(name(u))}">${avHTML(u,48,undefined,false)}${badge(dmUnread(d))}</button>`:''}).join('')}<button class="srv shopb${v?.k==='shop'?' cur':''}" data-shop data-tip="Shop">${ic('bag',22)}</button><div class="sep"></div>`;
+ h+=S.servers.map(s=>{const d=s.data;const bg=d.icon?`background-image:url('${esc(blob(d.icon))}');`:`background-image:linear-gradient(140deg,${sc(d.color)},${sc(d.accent,sc(d.color))});`;return `<button class="srv${v?.sid===s.id?' cur':''}${lvlOf(srvBoosts(s))>=1?' bl1':''}" data-sid="${esc(s.id)}" data-tip="${esc(d.name)}" style="${bg};font-family:${fam(d.font)};font-size:${d.font==='pixel'?'11px':'16px'}">${d.icon?'':esc((d.name||'?').split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase())}${S.pings[s.id]&&!mutedSrv.has(s.id)?badge(S.pings[s.id].n):''}</button>`}).join('');
  if(canWrite&&me)h+=`<button class="srv tool" data-addsrv data-tip="Create a server">${ic('plus',24)}</button>`;
  $('#rail').innerHTML=h;
 }
@@ -1570,7 +1570,7 @@ function renderSide(){
   const s=curServer();const d=s?.data||{};$('#sidetitle').innerHTML=esc(d.name||'Server')+(lvlOf(liveBoosts())>=1?`<span class="sgem" data-tip="Level ${lvlOf(liveBoosts())} boosted">${ic('gem',14)}</span>`:'');$('#sidedesc').textContent=d.desc||'';
   $('#srvset').hidden=false;
   const mc=can('channels');
-  const chRow=c=>{const cd=c.data,cc=cd.color?sc(cd.color):null;return `<div class="ch chl"><button class="it${v.cid===c.id?' cur':''}" data-cid="${esc(c.id)}"${cc?` style="--chc:${cc}"`:''}><span class="h">${!cd.icon||cd.icon==='#'?ic('hash',18):esc(cd.icon)}</span><span${cc?' class="chn"':''}>${esc(cd.name)}</span>${cd.locked?`<span class="chb" data-tip="Announcement channel">${ic('mega',13)}</span>`:''}${cd.slow?`<span class="chb" data-tip="Slow mode: ${esc(SLOW[cd.slow]||cd.slow+'s')}">${ic('clock',13)}</span>`:''}</button>${mc?`<button class="ibtn" data-chset="${esc(c.id)}" data-tip="Edit channel">${ic('gear',15)}</button>`:''}</div>`};
+  const chRow=c=>{const cd=c.data,cc=cd.color?sc(cd.color):null;return `<div class="ch chl"><button class="it${v.cid===c.id?' cur':''}" data-cid="${esc(c.id)}"${cc?` style="--chc:${cc}"`:''}><span class="h">${!cd.icon||cd.icon==='#'?ic('hash',18):esc(cd.icon)}</span><span${cc?' class="chn"':''}>${esc(cd.name)}</span>${S.pings[v.sid]&&S.pings[v.sid].cid===c.id&&v.cid!==c.id?badge(S.pings[v.sid].n):''}${cd.locked?`<span class="chb" data-tip="Announcement channel">${ic('mega',13)}</span>`:''}${cd.slow?`<span class="chb" data-tip="Slow mode: ${esc(SLOW[cd.slow]||cd.slow+'s')}">${ic('clock',13)}</span>`:''}</button>${mc?`<button class="ibtn" data-chset="${esc(c.id)}" data-tip="Edit channel">${ic('gear',15)}</button>`:''}</div>`};
   const valid=new Set(S.cats.map(x=>x.id));const loose=S.channels.filter(c=>!valid.has(c.data.cat));
   const bn=liveBoosts();let h=`<div data-boostm>${boostBar(bn)}</div>`;
   if(!S.cats.length)h+=`<div class="lab"><span>Text channels</span>${mc?`<button class="ibtn" data-addch="" data-tip="Create channel">${ic('plus',16)}</button>`:''}</div>`;
@@ -1583,7 +1583,7 @@ function renderSide(){
   $('#sidetitle').textContent=v?.k==='shop'?'Shop':'Messages';$('#sidedesc').textContent='';$('#srvset').hidden=true;$('#smenu').classList.remove('open');
   const inc=incoming().length;
   let h=`<button class="it${v?.k==='home'?' cur':''}" data-home><span class="h">${ic('users',18)}</span><span>Friends</span>${inc?`<i class="badge">${inc}</i>`:''}</button><button class="it${v?.k==='shop'?' cur':''}" data-shop><span class="h">${ic('bag',18)}</span><span>Shop</span></button><div class="lab"><span>Direct messages</span>${me?`<button class="ibtn" data-newdm data-tip="New message">${ic('plus',16)}</button>`:''}</div>`;
-  h+=S.dms.map(d=>{const u=dmPartner(d);if(!S.profiles[u])return '';return `<button class="it dmi${v?.pair===d.id?' cur':''}${plateCls(u)}" data-dm="${esc(u)}">${avHTML(u,32)}<span><span>${u===me?'Notes to self':nameHTML(u)}</span><small class="st">${esc(d.lastText?(d.lastBy===me?'You: ':'')+d.lastText:'')}</small></span></button>`}).join('')||'<div class="empty">No messages yet. Start one with a friend or someone from one of your servers.</div>';
+  h+=S.dms.map(d=>{const u=dmPartner(d);if(!S.profiles[u])return '';if(hiddenDMs.has(d.id)&&!dmUnread(d)&&v?.pair!==d.id)return '';return `<button class="it dmi${v?.pair===d.id?' cur':''}${dmUnread(d)&&v?.pair!==d.id?' unr':''}${plateCls(u)}" data-dm="${esc(u)}">${avHTML(u,32)}<span><span>${u===me?'Notes to self':nameHTML(u)}</span><small class="st">${esc(d.lastText?(d.lastBy===me?'You: ':'')+d.lastText:'')}</small></span>${v?.pair!==d.id?badge(dmUnread(d)):''}</button>`}).join('')||'<div class="empty">No messages yet. Start one with a friend or someone from one of your servers.</div>';
   $('#list').innerHTML=h;
  }
 }
@@ -1697,8 +1697,8 @@ function openServer(sid){
  unSrv.push(db.collection(base+'/members').onSnapshot(s=>{S.members={};s.docs.forEach(d=>S.members[d.id]=d.data());if(S.view?.sid===sid)afterMembers()},()=>{}));
  presence();
 }
-function openChannel(cid,keepNav){if(unMsg)unMsg();S.q='';$('#q').value='';replyTo=null;renderReply();S.view.cid=cid;renderSide();renderHead();setComposer();subMsgs();presence();if(!keepNav)closeNav()}
-function openDM(u){if(!me)return;resetView();if(u!==me&&!S.dms.find(x=>x.id===pairId(me,u)))touchDM(u,Date.now(),'');S.view={k:'d',other:u,pair:pairId(me,u)};S.msgs=[];renderAll();subMsgs();presence();closeNav()}
+function openChannel(cid,keepNav){if(unMsg)unMsg();S.q='';$('#q').value='';replyTo=null;renderReply();S.view.cid=cid;{const pp=S.pings[S.view.sid];if(pp&&(!pp.cid||pp.cid===cid))clearPing(S.view.sid)}renderSide();renderHead();setComposer();subMsgs();presence();if(!keepNav)closeNav()}
+function openDM(u){if(!me)return;resetView();if(u!==me&&!S.dms.find(x=>x.id===pairId(me,u)))touchDM(u,Date.now(),'');S.view={k:'d',other:u,pair:pairId(me,u)};hiddenDMs.delete(S.view.pair);saveSet('zap-hid',hiddenDMs);S.msgs=[];renderAll();markDMRead(S.view.pair);subMsgs();presence();closeNav()}
 function openHome(){resetView();S.view={k:'home'};renderAll();$('#msgs').innerHTML=homeHTML();presence();closeNav()}
 function showLoading(){$('#msgs').innerHTML='<div style="padding-top:20px">'+Array.from({length:7},(_,i)=>`<div class="sk"><i></i><i style="width:${20+i*7%30}%"></i><i style="width:${40+i*13%45}%"></i>${i%3?'':'<i style="width:30%"></i>'}</div>`).join('')+'</div>'}
 function subMsgs(more){
@@ -1736,7 +1736,7 @@ async function send(){
  const files=pending.slice(),rp=replyTo;pending=[];replyTo=null;box.value='';box.style.height='';renderPending();renderReply();
  const body={uid:me,text:tt.slice(0,4000),ts:Date.now(),files};if(rp)body.reply=rp;
  if(S.q){S.q='';$('#q').value=''}
- try{await db.collection(path).add(body);if(tt&&!tt.startsWith('/'))runKeys(tt);if(S.view?.k==='d'&&S.view.other!==me)touchDM(S.view.other,body.ts,t||'Sent an attachment');if(R)R.emit('typing',{where:'none'}).catch(()=>{})}catch(e){box.value=t;pending=files;replyTo=rp;renderPending();renderReply();fail(e)}
+ try{await db.collection(path).add(body);if(tt&&!tt.startsWith('/'))runKeys(tt);if(S.view?.k==='s'&&tt)sendPings(tt);if(S.view?.k==='d'&&S.view.other!==me)touchDM(S.view.other,body.ts,t||'Sent an attachment');if(R)R.emit('typing',{where:'none'}).catch(()=>{})}catch(e){box.value=t;pending=files;replyTo=rp;renderPending();renderReply();fail(e)}
 }
 function renderPending(){$('#pend').innerHTML=pending.map((f,i)=>`<span>${ic('file',16)} ${esc(f.name)} <button class="ibtn" style="width:24px;height:24px" data-unpend="${i}" aria-label="Remove">${ic('x',14)}</button></span>`).join('')}
 function renderReply(){const b=$('#replyb');if(!replyTo){b.classList.remove('on');b.innerHTML='';return}b.classList.add('on');b.innerHTML=`${ic('reply',16)}<span>Replying to <b>${esc(name(replyTo.uid))}</b> · ${esc(replyTo.text)}</span><button class="ibtn" data-noreply aria-label="Cancel reply">${ic('x',16)}</button>`}
@@ -2302,6 +2302,144 @@ document.addEventListener('click',e=>{
  if('aifill' in ds){const d=SET.bot?.d;if(!d)return;aiBusy(t,async()=>{const f=await window.ZAP_AI({action:'bot',prompt:'Write replies for this bot',base:{name:d.name,desc:d.desc,cmds:d.cmds.map(c=>({n:c.n,d:c.d}))}});const by={};for(const c of f?.bot?.cmds||[])by[String(c.n||'').toLowerCase()]=c;d.cmds=d.cmds.map(c=>!c.r&&by[c.n]?{...c,r:String(by[c.n].r||'').slice(0,2000),ai:!!by[c.n].ai}:c);SET.dirty=true;renderSettings();toast('Replies written. Check them, then save.')});return}
  if('rmimg' in ds){const d=SET.bot?.d;if(d){d.imgUrl='';SET.dirty=true;renderSettings()}return}
 },true);
+/* ===== notifications: sounds, unread badges, pings ===== */
+Object.assign(IP,{at:'<circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/>',copy:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>'});
+const T0=document.title||'Zap';
+S.pings={};let pingSubs=new Map(),lastDing=0,prevUnread=null,prevPing={};
+const hiddenDMs=new Set((()=>{try{return JSON.parse(localStorage.getItem('zap-hid')||'[]')}catch{return []}})());
+const mutedSrv=new Set((()=>{try{return JSON.parse(localStorage.getItem('zap-mute-srv')||'[]')}catch{return []}})());
+const saveSet=(k,s)=>{try{localStorage.setItem(k,JSON.stringify([...s]))}catch{}};
+let AC=null;
+function audio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch{}}return AC}
+['pointerdown','keydown','touchend'].forEach(ev=>addEventListener(ev,()=>{const a=audio();if(a&&a.state!=='running')a.resume().catch(()=>{})},{passive:true}));
+function ding(kind){
+ const a=audio();if(!a||a.state!=='running')return;const now=Date.now();if(now-lastDing<900)return;lastDing=now;
+ const t=a.currentTime,notes=kind==='dm'?[[987.8,0,.16],[1318.5,.1,.14]]:[[1174.7,0,.14],[1568,.08,.14],[2349.3,.16,.1]];
+ for(const[f,d,v]of notes){const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(v,t+d+.012);g.gain.exponentialRampToValueAtTime(.0008,t+d+.42);o.connect(g);g.connect(a.destination);o.start(t+d);o.stop(t+d+.45)}
+}
+const dmUnread=d=>Math.max(0,+(d.unread||{})[me]||0);
+const viewingDM=pair=>S.view?.k==='d'&&S.view.pair===pair&&!document.hidden;
+function totalUnread(){return S.dms.reduce((a,d)=>a+dmUnread(d),0)+Object.entries(S.pings).reduce((a,[sid,p])=>a+(mutedSrv.has(sid)?0:+p?.n||0),0)}
+function updateBadge(){const n=totalUnread()+incoming().length;document.title=(n?`(${n}) `:'')+T0;try{if(navigator.setAppBadge){n?navigator.setAppBadge(n):navigator.clearAppBadge()}}catch{}}
+async function markDMRead(pair){const d=S.dms.find(x=>x.id===pair);if(!d||!dmUnread(d))return;d.unread={...(d.unread||{}),[me]:0};renderRail();renderSide();updateBadge();try{await db.doc('dms/'+pair).update({unread:d.unread})}catch{}}
+function onDMs(){
+ const cur={};for(const d of S.dms){cur[d.id]=dmUnread(d);if(cur[d.id]&&viewingDM(d.id))markDMRead(d.id)}
+ if(prevUnread){for(const d of S.dms){const n=cur[d.id],p=prevUnread[d.id]||0;if(n>p&&!viewingDM(d.id)&&d.lastBy!==me){hiddenDMs.delete(d.id);saveSet('zap-hid',hiddenDMs);ding('dm')}}}
+ prevUnread=cur;renderRail();updateBadge();
+}
+function syncPingSubs(){
+ if(!me)return;const want=new Set(S.servers.map(s=>s.id));
+ for(const[sid,un]of pingSubs)if(!want.has(sid)){un();pingSubs.delete(sid);delete S.pings[sid]}
+ for(const sid of want)if(!pingSubs.has(sid))pingSubs.set(sid,db.doc(`servers/${sid}/members/${me}`).onSnapshot(s=>{
+  const p=s.exists?s.data()?.ping:null;const n=+p?.n||0,was=prevPing[sid];prevPing[sid]=n;S.pings[sid]=n?p:null;
+  if(n&&S.view?.k==='s'&&S.view.sid===sid&&(!p.cid||p.cid===S.view.cid)&&!document.hidden){clearPing(sid);return}
+  if(was!==undefined&&n>was&&!mutedSrv.has(sid))ding('ping');
+  renderRail();if(S.view?.sid===sid)renderSide();updateBadge();
+ },()=>{}));
+}
+async function clearPing(sid){if(!S.pings[sid])return;S.pings[sid]=null;prevPing[sid]=0;renderRail();if(S.view?.sid===sid)renderSide();updateBadge();try{const r=db.doc(`servers/${sid}/members/${me}`);const x=await r.get();if(x.exists&&x.data()?.ping)await r.set({...x.data(),ping:null})}catch{}}
+function mentionTargets(t){
+ const s=curServer();if(!s||!t||!t.includes('@'))return [];const low=t.toLowerCase();
+ return srvMembers(s.id).filter(u=>u!==me&&S.profiles[u]).filter(u=>{const p=S.profiles[u],nm=name(u).toLowerCase(),un=(p.username||'').toLowerCase();return (nm&&nm!=='someone'&&(low.includes('@'+nm)||low.includes('@'+nm.split(/\s+/)[0])))||(un&&low.includes('@'+un))});
+}
+async function sendPings(t){
+ const s=curServer(),cid=S.view?.cid;if(!s||!cid)return;
+ for(const u of mentionTargets(t).slice(0,20)){try{const r=db.doc(`servers/${s.id}/members/${u}`);const x=await r.get();if(!x.exists&&u!==s.data.owner)continue;const cur=x.exists?x.data():{roles:[]};await r.set({...cur,ping:{n:Math.min(99,(+cur.ping?.n||0)+1),ts:Date.now(),cid,by:me}})}catch{}}
+}
+const badge=n=>n>0?`<i class="pbadge">${n>99?'99+':n}</i>`:'';
+
+/* ===== context menus (right-click / long-press) ===== */
+const CTX=document.createElement('div');CTX.id='ctx';CTX.setAttribute('role','menu');document.body.append(CTX);
+const CTXB=document.createElement('div');CTXB.id='ctxbg';document.body.append(CTXB);
+let ctxActs=[],ctxSuppress=0;
+function ctxClose(){CTX.classList.remove('open','sheet');CTXB.classList.remove('open')}
+function ctxOpen(items,x,y,sheet,head){
+ ctxActs=[];let h=head?`<div class="cxh">${head}</div>`:'';
+ for(const it of items){if(!it)continue;if(it.sep){h+='<div class="cxs"></div>';continue}
+  if(it.row){h+=`<div class="cxr">${it.row.map(e=>{ctxActs.push(e.f);return `<button data-cx="${ctxActs.length-1}" aria-label="${esc(e.label||'')}">${e.html}</button>`}).join('')}</div>`;continue}
+  ctxActs.push(it.f);h+=`<button class="cxi${it.danger?' dang':''}${it.on?' on':''}" data-cx="${ctxActs.length-1}"><span>${esc(it.l)}</span>${it.i?ic(it.i,17):''}</button>`}
+ try{tip.classList.remove('show')}catch{} CTX.innerHTML=h;CTX.classList.toggle('sheet',!!sheet);CTX.classList.add('open');CTXB.classList.toggle('open',!!sheet);
+ if(!sheet){const r=CTX.getBoundingClientRect(),W=innerWidth,H=innerHeight;let l=x,t=y;if(l+r.width>W-8)l=Math.max(8,x-r.width);if(t+r.height>H-8)t=Math.max(8,H-r.height-8);CTX.style.left=l+'px';CTX.style.top=t+'px'}else{CTX.style.left='';CTX.style.top=''}
+}
+CTX.addEventListener('click',e=>{const b=e.target.closest('[data-cx]');if(!b)return;e.stopPropagation();const f=ctxActs[+b.dataset.cx];ctxClose();try{f&&f()}catch(err){fail(err)}});
+CTXB.addEventListener('click',()=>{if(Date.now()-ctxSuppress>700)ctxClose()});
+addEventListener('keydown',e=>{if(e.key==='Escape')ctxClose()});
+addEventListener('resize',ctxClose);
+document.addEventListener('scroll',e=>{if(!CTX.contains(e.target)&&!CTX.classList.contains('sheet'))ctxClose()},true);
+document.addEventListener('click',e=>{if(!CTX.contains(e.target)&&Date.now()-ctxSuppress>700)ctxClose()},true);
+const copy=(t,msg)=>{navigator.clipboard?.writeText(t).then(()=>toast(msg||'Copied'),()=>toast('Couldn\'t copy'))};
+function fakeClick(data){const b=document.createElement('button');Object.assign(b.dataset,data);b.style.display='none';document.body.append(b);b.click();b.remove()}
+function insertMention(u){const b=$('#box');if(!b||$('#comp').hidden)return;b.value+=(b.value&&!b.value.endsWith(' ')?' ':'')+'@'+name(u)+' ';b.focus()}
+function withServer(sid,fn){if(S.view?.sid!==sid){openServer(sid);setTimeout(fn,450)}else fn()}
+function userItems(u,el){
+ const p=S.profiles[u]||{},fs=me?friendState(u):null,srv=S.view?.k==='s'?curServer():null;const it=[];
+ it.push({l:'Profile',i:'users',f:()=>openPop(u,el)});
+ if(u!==me)it.push({l:'Message',i:'bubble',f:()=>openDM(u)});
+ if(msgPath()&&!$('#comp').hidden&&u!==me)it.push({l:'Mention',i:'at',f:()=>insertMention(u)});
+ if(u!==me&&me){it.push({sep:1});
+  if(fs==='friend')it.push({l:'Remove friend',i:'x',danger:1,f:()=>fakeClick({frem:u})});
+  else if(fs==='incoming')it.push({l:'Accept friend request',i:'check',f:()=>acceptFriend(u)});
+  else if(fs==='outgoing')it.push({l:'Cancel friend request',i:'x',f:()=>dropFriend(u,'Request cancelled')});
+  else it.push({l:'Add friend',i:'plus',f:()=>sendFriend(u)});}
+ if(srv&&can('roles')&&S.roles.length&&srvMembers(srv.id).includes(u)){it.push({sep:1});const mine=rolesOf(u).map(r=>r.id);for(const r of S.roles.slice(0,12))it.push({l:r.data.name||'role',i:mine.includes(r.id)?'check':null,on:mine.includes(r.id),f:()=>toggleRole(u,r.id)})}
+ it.push({sep:1});if(p.username)it.push({l:'Copy username',i:'copy',f:()=>copy('@'+p.username,'Username copied')});
+ return it;
+}
+function msgItems(mid,el){
+ const d=S.msgs.find(x=>x.id===mid);if(!d)return null;const m=d.data,mine=m.uid===me,isBot=!!m.bot||!!m.sys,srv=curServer(),mod=mine||(srv&&can('messages'));const it=[];
+ if(canWrite&&me){it.push({row:['👍','❤️','😂','🔥','😮'].map(e=>({html:`<span>${e}</span>`,label:e,f:()=>toggleReact(mid,e)})).concat([{html:ic('smile',18),label:'More reactions',f:()=>openPicker(el.querySelector('.acts [data-addreact]')||el,{mid})}])});
+  it.push({l:'Reply',i:'reply',f:()=>{replyTo={id:d.id,uid:m.uid,text:(m.text||'Attachment').slice(0,100)};renderReply();$('#box').focus()}});}
+ if(mine&&!isBot&&m.text)it.push({l:'Edit message',i:'edit',f:()=>editModal(mid)});
+ if(m.text)it.push({l:'Copy text',i:'copy',f:()=>copy(m.text,'Message copied')});
+ if(!isBot&&m.uid!==me&&msgPath())it.push({l:'Mention',i:'at',f:()=>insertMention(m.uid)});
+ if(m.uid&&!isBot)it.push({l:'Profile',i:'users',f:()=>openPop(m.uid,el.querySelector('.av')||el)});
+ if(mod&&canWrite&&me){it.push({sep:1});it.push({l:'Delete message',i:'trash',danger:1,f:()=>fakeClick({del:mid})})}
+ return it;
+}
+function chanItems(cid){
+ const c=S.channels.find(x=>x.id===cid);if(!c)return null;const sid=S.view?.sid,p=S.pings[sid];const it=[];
+ if(p&&(!p.cid||p.cid===cid))it.push({l:'Mark as read',i:'check',f:()=>clearPing(sid)});
+ if(can('channels')){it.push({l:'Edit channel',i:'gear',f:()=>channelModal(c)});it.push({l:'Create channel',i:'plus',f:()=>channelModal(null,c.data.cat||null)})}
+ it.push({l:'Copy channel name',i:'copy',f:()=>copy('#'+c.data.name,'Channel name copied')});
+ return it;
+}
+function srvItems(sid){
+ const sv=S.allServers.find(x=>x.id===sid);if(!sv)return null;const it=[];const own=sv.data.owner===me;
+ if(S.pings[sid])it.push({l:'Mark as read',i:'check',f:()=>clearPing(sid)});
+ it.push({l:'Invite people',i:'plus',f:()=>withServer(sid,inviteModal)});
+ it.push({l:'Server Boost',i:'gem',f:()=>withServer(sid,boostModal)});
+ it.push({l:mutedSrv.has(sid)?'Unmute server':'Mute server',i:'bell',f:()=>{mutedSrv.has(sid)?mutedSrv.delete(sid):mutedSrv.add(sid);saveSet('zap-mute-srv',mutedSrv);toast(mutedSrv.has(sid)?'Server muted. No sounds or badges from it.':'Server unmuted');renderRail();updateBadge()}});
+ it.push({sep:1});
+ it.push({l:'Server settings',i:'gear',f:()=>withServer(sid,()=>openSettings())});
+ it.push({l:'Edit my profile',i:'palette',f:()=>me&&profileModal()});
+ if(!own){it.push({sep:1});it.push({l:'Leave server',i:'x',danger:1,f:()=>fakeClick({leave:sid})})}
+ return it;
+}
+function dmItems(u,el){
+ const pair=pairId(me,u),d=S.dms.find(x=>x.id===pair);const it=userItems(u,el);
+ const extra=[];if(d&&dmUnread(d))extra.push({l:'Mark as read',i:'check',f:()=>markDMRead(pair)});
+ extra.push({l:'Close DM',i:'x',f:()=>{hiddenDMs.add(pair);saveSet('zap-hid',hiddenDMs);if(S.view?.pair===pair)openHome();else renderSide();toast('DM closed. It comes back when they message you.')}});
+ return extra.concat([{sep:1}],it);
+}
+function ctxFor(target){
+ if(target.closest('#ctx,#modal,#pick,input,textarea,a,video'))return null;
+ let el,items=null,head='';
+ if((el=target.closest('#rail .srv[data-sid]'))){items=srvItems(el.dataset.sid);const sv=S.allServers.find(x=>x.id===el.dataset.sid);head=esc(sv?.data.name||'')}
+ else if((el=target.closest('#rail [data-dm],#list [data-dm]'))){items=dmItems(el.dataset.dm,el);head=esc(name(el.dataset.dm))}
+ else if((el=target.closest('#list [data-cid]'))){items=chanItems(el.dataset.cid);head='#'+esc(S.channels.find(x=>x.id===el.dataset.cid)?.data.name||'')}
+ else if((el=target.closest('#msgs .m[id^="m-"]'))&&!target.closest('.who [data-prof],.m>.av[data-u]')){items=msgItems(el.id.slice(2),el)}
+ else if((el=target.closest('[data-prof],[data-u]'))){const u=el.dataset.prof||el.dataset.u;if(S.profiles[u]){items=userItems(u,el);head=esc(name(u))}}
+ return items?{items,head,el}:null;
+}
+document.addEventListener('contextmenu',e=>{const c=ctxFor(e.target);if(!c)return;e.preventDefault();ctxOpen(c.items,e.clientX,e.clientY,false,c.head)});
+{let lp=null,sx=0,sy=0;
+ document.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;const tg=e.target;sx=e.clientX;sy=e.clientY;clearTimeout(lp);lp=setTimeout(()=>{const c=ctxFor(tg);if(!c)return;ctxSuppress=Date.now();try{navigator.vibrate?.(12)}catch{}c.el.classList.add('cxhold');setTimeout(()=>c.el.classList.remove('cxhold'),300);ctxOpen(c.items,sx,sy,true,c.head)},480)},{passive:true});
+ const cancel=()=>clearTimeout(lp);
+ document.addEventListener('pointerup',cancel,{passive:true});document.addEventListener('pointercancel',cancel,{passive:true});
+ document.addEventListener('pointermove',e=>{if(Math.abs(e.clientX-sx)+Math.abs(e.clientY-sy)>10)cancel()},{passive:true});
+ document.addEventListener('click',e=>{if(Date.now()-ctxSuppress<700&&!CTX.contains(e.target)&&!CTXB.contains(e.target)){e.stopPropagation();e.preventDefault()}},true);
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(S.view?.k==='d')markDMRead(S.view.pair);const sid=S.view?.sid,p=S.pings[sid];if(sid&&p&&(!p.cid||p.cid===S.view.cid))clearPing(sid)}});
 
 const box=$('#box');
 box.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}else if(e.key==='Escape'&&replyTo){replyTo=null;renderReply()}});
@@ -2335,14 +2473,14 @@ let made=false,unMade=false;
  },fail);
  let first=true;
  subServers=(after)=>{unServers?.();unServers=db.collection('servers').orderBy('created').onSnapshot(s=>{
-  S.allServers=s.docs.map(d=>({id:d.id,data:d.data()}));syncServers();after?.();
+  S.allServers=s.docs.map(d=>({id:d.id,data:d.data()}));syncServers();after?.();syncPingSubs();
   if(S.view?.k==='s'&&!S.servers.find(x=>x.id===S.view.sid)&&!s.metadata.fromCache)openHome();
   if(first&&!s.metadata.fromCache){first=false;if(!S.view)openHome();const hm=location.hash.match(/^#invite-([a-z0-9-]{3,24})$/i);if(hm){try{history.replaceState(null,'',location.pathname+location.search)}catch{}setTimeout(()=>joinModal(hm[1].toLowerCase()),400)}}
   renderRail();if(S.view?.k==='s'){renderSide();renderHead();if(msgPath())renderMsgs()}
   if(S.view?.k==='home')renderMembers();
  },fail)};subServers();
  db.collection('friends').onSnapshot(s=>{S.friends={};s.docs.forEach(d=>{const x=d.data();if(Array.isArray(x.users)&&x.users.includes(me))S.friends[d.id]=x});if(S.view?.k!=='s')renderSide();renderMembers();if(lastPop&&$('#pop').classList.contains('open'))openPop(lastPop.u,lastPop.el,true)},()=>{});
- db.collection('dms').onSnapshot(s=>{S.dms=s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>Array.isArray(x.members)&&x.members.includes(me)).sort((a,b)=>(b.last||0)-(a.last||0));if(S.view?.k!=='s')renderSide()},()=>{});
+ db.collection('dms').onSnapshot(s=>{S.dms=s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>Array.isArray(x.members)&&x.members.includes(me)).sort((a,b)=>(b.last||0)-(a.last||0));if(S.view?.k!=='s')renderSide();onDMs()},()=>{});
  db.collection('emoji').onSnapshot(s=>{S.emoji={};s.docs.forEach(d=>{const x=d.data();if(typeof x.asset==='string')S.emoji[d.id]=x});if(msgPath())renderMsgs()},()=>{});
  setTimeout(()=>{if(!S.view)openHome()},10000);
  renderRail();renderMe();setupRoom();
@@ -2575,5 +2713,44 @@ input.tgl:checked::after{transform:translateX(18px);background:#fff}
 .tplcmds{display:flex;flex-wrap:wrap;gap:5px}
 .tplcmds i{font-style:normal;font:600 11.5px ui-monospace,SFMono-Regular,Menlo,monospace;color:color-mix(in srgb,var(--tc) 70%,var(--ink));background:color-mix(in srgb,var(--tc) 13%,var(--bg1));padding:3px 7px;border-radius:6px}
 .tplb{border-style:dashed!important;background:transparent!important}
+
+/* unread badges */
+.srv{position:relative}
+.pbadge{position:absolute;right:-3px;bottom:-3px;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:99px;background:#f23f43;color:#fff;font:800 12px/18px Figtree,Inter,sans-serif;box-shadow:0 0 0 3px var(--bg1);border:0!important;font-style:normal;text-align:center;border:3px solid var(--bg1);z-index:3;animation:bpop .4s var(--ease2,cubic-bezier(.2,.9,.25,1.15))}
+@keyframes bpop{from{transform:scale(0)}}
+.it .pbadge,.chl .pbadge,.ftabs .pbadge{position:static;border:0;margin-left:auto;flex:none;padding:0 6px;box-shadow:none}
+.srv.dmr{background:none!important;box-shadow:none;overflow:visible;animation:dmin .35s var(--ease2,ease) both}
+@keyframes dmin{from{transform:scale(.6);opacity:0}}
+.srv.dmr .av{width:48px!important;height:48px!important;font-size:18px;transition:border-radius .35s var(--ease2,ease)}
+.srv.dmr:hover .av{border-radius:16px}
+.srv.dmr::before{height:8px;background:var(--ink)}
+.dmi.unr>span>span,.dmi.unr .nm{font-weight:800}
+.dmi.unr{color:var(--ink)}
+.chl .it:has(.pbadge) span:not(.h){color:var(--ink);font-weight:700}
+/* context menu */
+#ctx{position:fixed;z-index:120;min-width:200px;max-width:260px;background:#111214;border:1px solid #ffffff10;border-radius:10px;padding:6px;box-shadow:0 12px 36px #000a;display:none;transform-origin:top left}
+#ctx.open{display:block;animation:cxin .16s cubic-bezier(.2,.9,.25,1.1)}
+@keyframes cxin{from{opacity:0;transform:scale(.94)}}
+.cxh{padding:6px 10px 8px;font:700 12px Figtree,Inter,sans-serif;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cxi{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:34px;padding:0 10px;border-radius:6px;color:#dbdee1;font-size:14px;font-weight:500;text-align:start;transition:background .08s}
+.cxi .ic{opacity:.85;flex:none}
+.cxi:hover,.cxi:focus-visible{background:var(--acc);color:#fff}
+.cxi.dang{color:#f23f43}.cxi.dang:hover{background:#da373c;color:#fff}
+.cxi.on .ic{color:#2ea562;opacity:1}.cxi.on:hover .ic{color:#fff}
+.cxs{height:1px;background:#ffffff14;margin:5px 6px}
+.cxr{display:flex;gap:4px;padding:2px 2px 6px;margin-bottom:4px;border-bottom:1px solid #ffffff14}
+.cxr button{flex:1;height:38px;border-radius:8px;background:#ffffff0a;display:grid;place-items:center;font-size:19px;color:var(--mute);transition:background .12s,transform .15s}
+.cxr button:hover{background:#ffffff1a;transform:scale(1.08)}
+#ctxbg{position:fixed;inset:0;background:#0009;z-index:119;display:none;backdrop-filter:blur(2px)}
+#ctxbg.open{display:block;animation:fade .2s}
+#ctx.sheet{left:0!important;right:0;top:auto!important;bottom:0;max-width:none;border-radius:18px 18px 0 0;padding:8px 10px calc(14px + env(safe-area-inset-bottom));animation:sheetup .28s cubic-bezier(.2,.9,.25,1)}
+#ctx.sheet::before{content:"";display:block;width:40px;height:4px;border-radius:9px;background:#ffffff30;margin:0 auto 8px}
+#ctx.sheet .cxi{min-height:46px;font-size:16px;background:#ffffff08;margin-bottom:2px;border-radius:10px}
+#ctx.sheet .cxi:hover{background:#ffffff14;color:#dbdee1}#ctx.sheet .cxi.dang:hover{color:#f23f43}
+#ctx.sheet .cxr button{height:48px;font-size:24px}
+#ctx.sheet .cxh{font-size:14px;text-align:center}
+@keyframes sheetup{from{transform:translateY(100%)}}
+.cxhold{transform:scale(.97);transition:transform .2s}
+@media (hover:none){.m,.it,.srv,#mem .it{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}}
 </style>
 </body></html>
