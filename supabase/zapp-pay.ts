@@ -1,10 +1,18 @@
-// Zapp payments: Stripe Checkout for shop items + webhook that records purchases.
-// Secrets needed: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET (SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are built in).
+// Zapp payments: Stripe Checkout for shop items, bundles and boosts + webhook that records purchases.
+// Secrets: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET (SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are built in).
 import Stripe from "npm:stripe@17.4.0";
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
-const PRODUCTS: Record<string, { product: string; amount: number; label: string }> = {
-  hat: { product: "prod_VpMLfdVakDskVd", amount: 299, label: "Avatar decoration" },
+const DECO_PRODUCT = "prod_VpMLfdVakDskVd";
+const DEFAULT_PRICES: Record<string, number> = { hat: 299, plate: 299, pfx: 299, bundle: 599, boost: 249 };
+const LABEL: Record<string, string> = { hat: "Avatar decoration", plate: "Nameplate", pfx: "Profile effect", bundle: "Profile bundle", boost: "Server Boost" };
+const BUNDLES: Record<string, string[]> = {
+  sakura: ["hat:sakura", "plate:sakura", "pfx:sakura"],
+  lofi: ["hat:moonlit", "plate:starry", "pfx:fireflies"],
+  winter: ["hat:frostcrown", "plate:aurora", "pfx:snow"],
+  angel: ["hat:angel", "plate:gold", "pfx:stars"],
+  haunt: ["hat:souls", "plate:noir", "pfx:embers"],
+  noir: ["hat:noir", "plate:noir", "pfx:noir"],
 };
 const SITE = "https://zapp-social.com/";
 const cors = {
@@ -41,11 +49,15 @@ Deno.serve(async (req) => {
       if (!uid || !item) return json({ ok: true, skipped: true });
       const path = "purchases/" + uid;
       const { data: row } = await admin.from("docs").select("data").eq("path", path).maybeSingle();
-      const cur = (row?.data ?? {}) as { items?: string[]; log?: unknown[] };
+      const cur = (row?.data ?? {}) as { items?: string[]; log?: any[]; boosts?: number };
       if ((cur.log ?? []).some((l: any) => l?.s === s.id)) return json({ ok: true, dup: true });
-      const items = Array.from(new Set([...(cur.items ?? []), item]));
+      let items = cur.items ?? [], boosts = +(cur.boosts ?? 0);
+      const [kind, id] = item.split(":");
+      if (kind === "boost") boosts += Math.max(1, Math.min(10, parseInt(id) || 1));
+      else if (kind === "bundle") items = [...items, ...(BUNDLES[id] ?? [])];
+      else items = [...items, item];
       const log = [...(cur.log ?? []), { s: s.id, item, amt: s.amount_total, ts: Date.now() }].slice(-200);
-      const { error } = await admin.from("docs").upsert({ path, parent: "purchases", data: { items, log }, updated_at: new Date().toISOString() });
+      const { error } = await admin.from("docs").upsert({ path, parent: "purchases", data: { ...cur, items: Array.from(new Set(items)), boosts, log }, updated_at: new Date().toISOString() });
       if (error) return json({ error: error.message }, 500);
     }
     return json({ ok: true });
@@ -55,21 +67,31 @@ Deno.serve(async (req) => {
   const auth = req.headers.get("Authorization")?.replace("Bearer ", "");
   const { data: u } = await admin.auth.getUser(auth ?? "");
   if (!u?.user) return json({ error: "Sign in first." }, 401);
-  let body: { item?: string } = {};
+  let body: { item?: string; name?: string } = {};
   try { body = await req.json(); } catch { /* empty */ }
   const item = String(body.item ?? "");
-  const m = item.match(/^(hat):([a-z0-9_-]{1,40})$/);
+  const m = item.match(/^(hat|plate|pfx|bundle|boost):([a-z0-9_-]{1,40})$/);
   if (!m) return json({ error: "That item can't be bought." }, 400);
+  const [, kind, id] = m;
+  if (kind === "bundle" && !BUNDLES[id]) return json({ error: "That bundle doesn't exist." }, 400);
   const { data: shop } = await admin.from("docs").select("data").eq("path", "config/shop").maybeSingle();
-  const free: string[] = (shop?.data as any)?.free ?? ["beta"];
-  if (free.includes(m[2])) return json({ error: "That one is free." }, 400);
+  const cfg = (shop?.data ?? {}) as { freeIds?: string[]; prices?: Record<string, number> };
+  const prices = { ...DEFAULT_PRICES, ...(cfg.prices ?? {}) };
+  const free = cfg.freeIds ?? ["hat:beta"];
+  if (kind !== "boost" && kind !== "bundle" && free.includes(item)) return json({ error: "That one is free." }, 400);
   const { data: mine } = await admin.from("docs").select("data").eq("path", "purchases/" + u.user.id).maybeSingle();
-  if (((mine?.data as any)?.items ?? []).includes(item)) return json({ error: "You already own this." }, 400);
-  const p = PRODUCTS[m[1]];
-  const name = String((body as any).name ?? p.label).slice(0, 60);
+  const owned: string[] = (mine?.data as any)?.items ?? [];
+  if (kind === "bundle" ? BUNDLES[id].every((x) => owned.includes(x)) : kind !== "boost" && owned.includes(item)) return json({ error: "You already own this." }, 400);
+  const amount = Math.round(+prices[kind]);
+  if (!(amount >= 50)) return json({ error: "That item isn't for sale right now." }, 400);
+  const qty = kind === "boost" ? Math.max(1, Math.min(10, parseInt(id) || 1)) : 1;
+  const name = String(body.name ?? LABEL[kind]).slice(0, 60);
+  const price_data: Stripe.Checkout.SessionCreateParams.LineItem.PriceData = kind === "hat"
+    ? { currency: "usd", unit_amount: amount, product: DECO_PRODUCT }
+    : { currency: "usd", unit_amount: amount, product_data: { name: `${LABEL[kind]}: ${name}` } };
   const session = await stripe.checkout.sessions.create({
     mode: "payment",
-    line_items: [{ quantity: 1, price_data: { currency: "usd", unit_amount: p.amount, product: p.product } }],
+    line_items: [{ quantity: qty, price_data }],
     metadata: { uid: u.user.id, item },
     payment_intent_data: { metadata: { uid: u.user.id, item, name } },
     client_reference_id: u.user.id,

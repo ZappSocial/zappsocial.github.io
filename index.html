@@ -1848,8 +1848,8 @@ function profileModal(){
  <label>Effect</label>${tiles('avfx',AVFX,p.avfx||'solid','avfx',{...np,avatar:null})}
  <label>Ring</label>${tiles('deco',DECO,p.deco||'none','deco',np)}
  <label>Decoration</label>${tiles('hat',withNone(Object.fromEntries(Object.entries(HATS).filter(([k])=>canWear('hat:'+k)||p.hat===k))),p.hat||'none','hat',np,'tall')}
- <h4>Nameplate</h4>${tiles('plate',withNone(PLATES),p.plate||'none','plate',np,'wide')}
- <h4>Profile effect</h4>${tiles('pfx',withNone(PFX),p.pfx||'none','pfx',np,'wide')}
+ <h4>Nameplate</h4>${tiles('plate',withNone(Object.fromEntries(Object.entries(PLATES).filter(([k])=>canWear('plate:'+k)||p.plate===k))),p.plate||'none','plate',np,'wide')}
+ <h4>Profile effect</h4>${tiles('pfx',withNone(Object.fromEntries(Object.entries(PFX).filter(([k])=>canWear('pfx:'+k)||p.pfx===k))),p.pfx||'none','pfx',np,'wide')}
  <h4>Banner</h4><div class="cpair"><div><label for="pbn">From</label><div class="crow"><input id="pbn" type="color" name="bn" value="${sc(p.banner,'#5b3fd6')}">${swatches('bn')}</div></div><div><label for="pbn2">To</label><div class="crow"><input id="pbn2" type="color" name="bn2" value="${sc(p.banner2,'#ff4f6d')}">${swatches('bn2')}</div></div></div>
  ${A?`<label for="pbi">Banner image (optional, GIFs work)</label><input id="pbi" type="file" accept="image/*">`:''}${p.bannerImg?'<label><input type="checkbox" name="rmb"> Remove banner image</label>':''}
  ${window.ZAP_SIGNOUT?`<h4>Account</h4><button type="button" class="btn alt sm" data-signout>Sign out</button>`:''}
@@ -1953,10 +1953,10 @@ const NOIR=['hat:noir','plate:noir','pfx:noir'];
 function renderShop(anim){
  if(S.view?.k!=='shop')return;
  const u=me||'guest',p=S.profiles[u]||{},tab=S.view.tab,[,items]=SHOPCATS[tab],owned=new Set(p.owned||[]);
- const hasSet=NOIR.every(x=>owned.has(x)),wearing=NOIR.every(x=>{const[c,k]=x.split(':');return p[c]===k});
+ const hasSet=NOIR.every(x=>ownsIt(x,owned)),wearing=NOIR.every(x=>{const[c,k]=x.split(':');return p[c]===k});
  const np={...p,hat:'noir',plate:'noir',pfx:'noir',banner:'#111111',banner2:'#555555',bannerImg:null};
- let h=`<section class="shop"><div class="shead"><div class="mesh" style="opacity:.35"></div><h1>Shop</h1><p>No subscription, no coins. Nameplates and profile effects are free. Avatar decorations are ${priceTag()} each and yours to keep.</p></div>
- <div class="feat"><div><span class="tag t-Legendary">Legendary set</span><h2>The Noir collection</h2><p>Fedora and film-grain avatar, a rain-soaked nameplate and a spotlight downpour across your profile.</p>${me&&canWrite?(wearing?`<button class="btn alt" disabled>${ic('check',18)} Wearing it</button>`:`<button class="btn" data-getset style="background:#fff;color:#111;box-shadow:none">${ic(hasSet?'check':'bag',18)} ${hasSet?'Wear the set':'Get the full set'}</button>`):''}</div><div class="card">${previewCard(u,np)}</div></div>
+ let h=`<section class="shop"><div class="shead"><div class="mesh" style="opacity:.35"></div><h1>Shop</h1><p>No subscription, no coins. Buy what you like once and it's yours forever. Decorations ${priceTag('hat:x')}, nameplates ${priceTag('plate:x')}, profile effects ${priceTag('pfx:x')}, bundles ${priceTag('bundle:x')}.</p></div>
+ <div class="feat"><div><span class="tag t-Legendary">Legendary set</span><h2>The Noir collection</h2><p>Fedora and film-grain avatar, a rain-soaked nameplate and a spotlight downpour across your profile.</p>${me&&canWrite?(wearing?`<button class="btn alt" disabled>${ic('check',18)} Wearing it</button>`:`<button class="btn" data-getset style="background:#fff;color:#111;box-shadow:none">${ic(hasSet?'check':'bag',18)} ${hasSet?'Wear the set':'Buy the set · '+priceTag('bundle:noir')}</button>`):''}</div><div class="card">${previewCard(u,np)}</div></div>
  <div class="tabs">${Object.entries(SHOPCATS).map(([k,[t]])=>`<button class="${k===tab?'cur':''}" data-tab="${k}">${t}</button>`).join('')}</div>`;
  const secs=shopSections(tab,items);const SA={featured:'#ffd23f',anime:'#ff7fb0',lofi:'#8f7bff',food:'#ff9d3a',fantasy:'#45b8ff',space:'#5b3fd6',nature:'#3ad29f',spooky:'#9b8cff',fun:'#ff4f6d',party:'#ff4f6d',cyber:'#00e5ff',exclusive:'#e6c35c',retro:'#3ad29f',elements:'#ff6a2e',more:'#8a8f98'};
  h+=`<div class="schips"><label class="shq">${ic('search',15)}<input id="shq" placeholder="Search ${esc(SHOPCATS[tab][0].toLowerCase())}" autocomplete="off"></label>${tab==='hat'?`<button data-jump="bundles">${sIco('bundles').replace('width="22" height="22"','width="15" height="15"')}Bundles</button>`:''}${secs.map(([id,e,t])=>`<button data-jump="${id}">${sIco(id).replace('width="22" height="22"','width="15" height="15"')}${esc(t)}</button>`).join('')}</div>`;
@@ -1965,7 +1965,7 @@ function renderShop(anim){
  for(const k of ks){const [n,desc]=items[k];
   const id=tab+':'+k,has=ownsIt(id,owned),on=p[tab]===k,tp={...p,[tab]:k},r=rar(id),paid=isPaid(id);
   const prev=tab==='hat'?`<div class="sp">${avHTML(u,92,tp,false)}</div>`:tab==='plate'?`<div class="sp"><span class="tag t-${r}">${r}</span><div class="it plate pl-${k}">${avHTML(u,32,p,false)}<span>${nameHTML(u,p)}</span></div></div>`:`<div class="sp mini"><span class="tag t-${r}">${r}</span><div class="card">${previewCard(u,tp)}</div></div>`;
-  h+=`<div class="si${on?' on':''}${anim===id?' got':''}" data-item="${id}" data-n="${esc((n+' '+desc).toLowerCase())}">${prev}<b>${esc(n)}${tab==='hat'?` <span class="tag t-${r} itag">${r}</span>`:''}</b><small>${esc(desc)}</small><div class="sb"><span class="price${paid&&!has?' paid':''}">${has?`${ic('check',16)} Owned`:paid?priceTag():'Free'}</span>${!me||!canWrite?'':on?`<button class="btn alt sm" data-unequip="${tab}">Unequip</button>`:has?`<button class="btn alt sm" data-equip="${id}">Equip</button>`:paid?`<button class="btn sm buyb" data-buy="${id}">Buy</button>`:`<button class="btn sm" data-get="${id}">Get it</button>`}</div></div>`;
+  h+=`<div class="si${on?' on':''}${anim===id?' got':''}" data-item="${id}" data-n="${esc((n+' '+desc).toLowerCase())}">${prev}<b>${esc(n)}${tab==='hat'?` <span class="tag t-${r} itag">${r}</span>`:''}</b><small>${esc(desc)}</small><div class="sb"><span class="price${paid&&!has?' paid':''}">${has?`${ic('check',16)} Owned`:paid?priceTag(id):'Free'}</span>${!me||!canWrite?'':on?`<button class="btn alt sm" data-unequip="${tab}">Unequip</button>`:has?`<button class="btn alt sm" data-equip="${id}">Equip</button>`:paid?`<button class="btn sm buyb" data-buy="${id}">Buy</button>`:`<button class="btn sm" data-get="${id}">Get it</button>`}</div></div>`;
  }h+='</div></div>'}
  h+='<div class="sempty" hidden>Nothing matches that search.</div>';
  const el=$('#msgs'),y=el.scrollTop;el.innerHTML=h+'</section>';el.scrollTop=y;
@@ -1979,7 +1979,7 @@ function shopAct(op,id){
  if(op==='get'){owned.add(id);p[cat]=k}else if(op==='equip')p[cat]=k;else p[cat]=null;
  p.owned=[...owned];saveShop(p,op==='unequip'?'':(op==='get'?'Added ':'Equipped ')+SHOPCATS[cat][1][k][0],op==='unequip'?null:id);
 }
-function getSet(){if(!me)return;if(!canWear('hat:noir')){buyItem('hat:noir');return}const p={...(S.profiles[me]||{})};p.owned=[...new Set([...(p.owned||[]),...NOIR])];p.hat='noir';p.plate='noir';p.pfx='noir';saveShop(p,'Noir collection equipped')}
+function getSet(){if(!me)return;if(NOIR.some(x=>!canWear(x))){buyItem('bundle:noir');return}const p={...(S.profiles[me]||{})};p.owned=[...new Set([...(p.owned||[]),...NOIR])];p.hat='noir';p.plate='noir';p.pfx='noir';saveShop(p,'Noir collection equipped')}
 
 function openPicker(anchor,mode){
  pickMode=mode;const p=$('#pick');
@@ -2125,17 +2125,17 @@ function boostBar(n,big){const l=lvlOf(n),next=LV[Math.min(l+1,3)],prev=LV[l],pc
  return `<div class="bgoal${big?' big':''}"><div class="bgtt">${ic('gem',big?18:14)}<b>${l?'Level '+l:'No level yet'}</b><span>${n} Boost${n===1?'':'s'}${l<3?` · ${next-n} to Level ${l+1}`:' · Max level'}</span></div><div class="bprog"><i style="width:${Math.max(pct,n?6:0)}%"></i>${big?[1,2,3].map(k=>`<em class="${l>=k?'on':''}" style="left:${k===3?100:k===2?50:0}%">${k}</em>`).join(''):''}</div></div>`}
 function boostModal(){
  const s=curServer();if(!s||!me)return;
- const n=liveBoosts(),l=lvlOf(n),mine=+(S.profiles[me]?.boosts||{})[s.id]||0,left=BOOSTS_EACH-myBoostsUsed();
+ const n=liveBoosts(),l=lvlOf(n),mine=+(S.profiles[me]?.boosts||{})[s.id]||0,left=boostSlots()-myBoostsUsed();
  modal('Boost '+s.data.name,`<div class="bhero">${srvIcon(s.data,64)}<div class="bgems">${Array.from({length:Math.min(n,14)},(_,i)=>`<i style="--i:${i}">${ic('gem',14)}</i>`).join('')}</div></div>${boostBar(n,true)}
- <p class="note" style="margin-top:14px">Boosts are free on Zapp. Everyone gets ${BOOSTS_EACH}. Put them on the servers you love to unlock perks for everyone there.</p>
+ <p class="note" style="margin-top:14px">Boosts are ${priceTag('boost:1')} each and yours to keep. Put them on the servers you love to unlock perks for everyone there, and move them any time.</p>
  <div class="perks">${PERKS.map(([k,t,dd])=>`<div class="perk${l>=k?' on':''}"><span class="pl">L${k}</span><div><b>${esc(t)}</b><small>${esc(dd)}</small></div>${l>=k?ic('check',16):ic('lock',15)}</div>`).join('')}</div>
- <div class="bme"><span>You've put <b>${mine}</b> boost${mine===1?'':'s'} here · <b>${Math.max(left,0)}</b> left</span><span style="flex:1"></span>${mine?`<button type="button" class="btn alt sm" data-unboost>Remove one</button>`:''}<button type="button" class="btn boostb sm" data-doboost ${left>0?'':'disabled'}>${ic('gem',16)} Boost</button></div>`,async()=>true);
+ <div class="bme"><span>You've put <b>${mine}</b> boost${mine===1?'':'s'} here · <b>${Math.max(left,0)}</b> left</span><span style="flex:1"></span>${mine?`<button type="button" class="btn alt sm" data-unboost>Remove one</button>`:''}${left>0?`<button type="button" class="btn boostb sm" data-doboost>${ic('gem',16)} Boost</button>`:`<button type="button" class="btn buyb sm" data-buy="boost:1">${ic('gem',16)} Buy a boost · ${priceTag('boost:1')}</button>`}</div>`,async()=>true);
  $('#mbox').classList.add('boostm');
 }
 async function setBoost(delta){
  const s=curServer();if(!s||!me)return;
  const p={...(S.profiles[me]||{})};const b={...(p.boosts||{})};const cur=+b[s.id]||0;
- if(delta>0&&BOOSTS_EACH-myBoostsUsed()<=0){toast('You\'ve used all your boosts. Remove one from another server first.');return}
+ if(delta>0&&boostSlots()-myBoostsUsed()<=0){buyItem('boost:1');return}
  const nv=Math.max(0,cur+delta);if(nv)b[s.id]=nv;else delete b[s.id];p.boosts=b;
  const before=lvlOf(liveBoosts());
  try{
@@ -2253,7 +2253,7 @@ function useMention(u){const b=$('#box'),at=caretAt();const nm=u.startsWith('bot
 /* ---- settings: boost, automod, bots ---- */
 function boostSec(c,s){
  const n=liveBoosts(),l=lvlOf(n),bl=Object.entries(S.boosts).filter(([u,b])=>+b.n>0&&S.profiles[u]);
- c.innerHTML=`<h2 class="sh">Server Boost</h2><p class="note">Free for everyone. Each person gets ${BOOSTS_EACH} boosts to give.</p>${boostBar(n,true)}<div class="perks" style="margin-top:16px">${PERKS.map(([k,t,dd])=>`<div class="perk${l>=k?' on':''}"><span class="pl">L${k}</span><div><b>${esc(t)}</b><small>${esc(dd)}</small></div>${l>=k?ic('check',16):ic('lock',15)}</div>`).join('')}</div>
+ c.innerHTML=`<h2 class="sh">Server Boost</h2><p class="note">Members can buy boosts for ${priceTag('boost:1')} each and put them on this server.</p>${boostBar(n,true)}<div class="perks" style="margin-top:16px">${PERKS.map(([k,t,dd])=>`<div class="perk${l>=k?' on':''}"><span class="pl">L${k}</span><div><b>${esc(t)}</b><small>${esc(dd)}</small></div>${l>=k?ic('check',16):ic('lock',15)}</div>`).join('')}</div>
  <h4>Boosters — ${bl.length}</h4>${bl.map(([u,b])=>`<div class="brow">${avHTML(u,32)}<span>${nameHTML(u)}</span><span style="flex:1"></span><span class="bpill">${ic('gem',13)} ${b.n}</span></div>`).join('')||'<p class="empty">No boosters yet. Be the first!</p>'}
  <form id="sf"><h4>Vanity invite link</h4>${l>=3&&can('server')?`<p class="note">Your server's own invite. Lowercase letters, numbers and dashes.</p><div class="invbox"><span class="pre">#invite-</span><input name="van" maxlength="24" value="${esc(s.data.vanity||'')}" placeholder="fishclub" autocapitalize="off"></div>${sbar('Save link')}`:`<p class="note">${ic('lock',14)} Unlocks at Level 3${can('server')?'':' for people who can manage the server'}.</p>`}</form>
  <div style="margin-top:16px"><button class="btn boostb" data-boostm>${ic('gem',16)} Boost this server</button></div>`;
@@ -3193,9 +3193,9 @@ const BUNDLES=[
 function bundleHTML(u,p,owned){
  return `<div class="ssec" id="ss-bundles" style="--sa:#ff73fa"><div class="ssh"><span class="se">${sIco('bundles')}</span><div><h2>Bundles</h2><p>Matching sets. One tap gets all of it.</p></div><span class="cnt">${BUNDLES.length} sets</span></div><div class="sdiv"></div><div class="bgrid">${BUNDLES.map(([id,n,items,col])=>{
   const ok=items.filter(x=>SHOPCATS[x.split(':')[0]]?.[1][x.split(':')[1]]);const tp={...p};ok.forEach(x=>{const[c,k]=x.split(':');tp[c]=k});const has=ok.every(x=>ownsIt(x,owned));const need=ok.find(x=>!canWear(x));
-  return `<div class="bun" style="--bc:${col}" data-bundle="${id}"><div class="bunp"><div class="buna">${avHTML(u,84,tp,false)}</div><div class="bunc"><div class="card">${previewCard(u,tp)}</div></div></div><div class="bunb"><b>${ok.length}pc ${esc(n)}</b><small>${ok.map(x=>esc(SHOPCATS[x.split(':')[0]][1][x.split(':')[1]][0])).join(' · ')}</small><div class="sb"><span class="price">${has?`${ic('check',16)} Owned`:'Free'}</span>${me&&canWrite?`<button class="btn sm${has?' alt':''}" data-getbundle="${id}">${has?'Wear set':'Get bundle'}</button>`:''}</div></div></div>`}).join('')}</div></div>`;
+  return `<div class="bun" style="--bc:${col}" data-bundle="${id}"><div class="bunp"><div class="buna">${avHTML(u,84,tp,false)}</div><div class="bunc"><div class="card">${previewCard(u,tp)}</div></div></div><div class="bunb"><b>${ok.length}pc ${esc(n)}</b><small>${ok.map(x=>esc(SHOPCATS[x.split(':')[0]][1][x.split(':')[1]][0])).join(' · ')}</small><div class="sb"><span class="price${need?' paid':''}">${has||!need?`${ic('check',16)} ${has?'Owned':'Free'}`:`${priceTag('bundle:'+id)} <s style="color:var(--mute);font-weight:500">$${(ok.filter(x=>isPaid(x)).reduce((a,x)=>a+priceOf(x),0)/100).toFixed(2)}</s>`}</span>${me&&canWrite?(need?`<button class="btn sm buyb" data-buy="bundle:${id}">Buy bundle</button>`:`<button class="btn sm${has?' alt':''}" data-getbundle="${id}">${has?'Wear set':'Get bundle'}</button>`):''}</div></div></div>`}).join('')}</div></div>`;
 }
-function getBundle(id){const b=BUNDLES.find(x=>x[0]===id);if(!b||!me)return;{const need=b[2].find(x=>!canWear(x));if(need){toast('This set needs its decoration first');buyItem(need);return}}const p={...(S.profiles[me]||{})};p.owned=[...new Set([...(p.owned||[]),...b[2]])];b[2].forEach(x=>{const[c,k]=x.split(':');if(SHOPCATS[c]?.[1][k])p[c]=k});saveShop(p,b[1]+' equipped')}
+function getBundle(id){const b=BUNDLES.find(x=>x[0]===id);if(!b||!me)return;{const need=b[2].find(x=>!canWear(x));if(need){buyItem('bundle:'+id);return}}const p={...(S.profiles[me]||{})};p.owned=[...new Set([...(p.owned||[]),...b[2]])];b[2].forEach(x=>{const[c,k]=x.split(':');if(SHOPCATS[c]?.[1][k])p[c]=k});saveShop(p,b[1]+' equipped')}
 
 /* ===== item popup with color variants and live previews ===== */
 const HVAR=[['#ff4f6d','#7a6bff'],['#ffd23f','#ff8a2a'],['#3ad29f','#45b8ff'],['#f4f4f8','#b9b5c6'],['#1b1b22','#5a5a66'],['#ff73fa','#8f7bff']];
@@ -3212,7 +3212,7 @@ function openItem(id,vi){
  <div class="smav">${cat==='hat'?avHTML(u,150,tp,false):cat==='plate'?`<div class="it plate pl-${k}" style="width:100%">${avHTML(u,36,p,false)}<span>${nameHTML(u,p)}</span></div>`:`<div class="card">${previewCard(u,tp)}</div>`}</div>
  <h2>${esc(it[0])}</h2><p>${esc(it[1])}</p><span class="tag t-${r}">${r}</span>
  ${tv?`<div class="smv"><small>Colors: <b>${cur<0?'Your colors':['Rose','Gold','Mint','Pearl','Onyx','Candy'][cur]}</b></small><div><button class="smsw${cur<0?' on':''}" data-smvar="-1" style="background:linear-gradient(135deg,${sc(p.color,'#ff4f6d')},${sc(p.color2,'#7a6bff')})" aria-label="Your colors"></button>${HVAR.map((v,i)=>`<button class="smsw${cur===i?' on':''}" data-smvar="${i}" style="background:linear-gradient(135deg,${v[0]},${v[1]})" aria-label="Color ${i+1}"></button>`).join('')}</div></div>`:''}
- <div class="smbuy"><span class="price${paidI&&!has?' paid':''}">${has?`${ic('check',16)} Owned`:paidI?priceTag():'Free'}</span>${!me||!canWrite?'':on?`<button class="btn alt" data-unequip="${cat}" data-smclose>Unequip</button>`:paidI&&!has?`<button class="btn buyb" data-buy="${id}">Buy for ${priceTag()}</button>`:`<button class="btn" data-smget="${id}">${has?'Equip':'Get it'}</button>`}</div>${paidI&&!has?'<p class="paynote">Secure checkout by Stripe. Yours forever after you buy it.</p>':''}
+ <div class="smbuy"><span class="price${paidI&&!has?' paid':''}">${has?`${ic('check',16)} Owned`:paidI?priceTag(id):'Free'}</span>${!me||!canWrite?'':on?`<button class="btn alt" data-unequip="${cat}" data-smclose>Unequip</button>`:paidI&&!has?`<button class="btn buyb" data-buy="${id}">Buy for ${priceTag(id)}</button>`:`<button class="btn" data-smget="${id}">${has?'Equip':'Get it'}</button>`}</div>${paidI&&!has?'<p class="paynote">Secure checkout by Stripe. Yours forever after you buy it.</p>':''}
  </div><div class="smr" style="--sa:${sec?({anime:'#ff7fb0',lofi:'#8f7bff',food:'#ff9d3a',fantasy:'#45b8ff',space:'#5b3fd6',nature:'#3ad29f',spooky:'#9b8cff',noirs:'#3a3a46',winter:'#5fb6ff',cyber:'#00e5ff'}[sec[0]]||'#7a6bff'):'#7a6bff'}">
  <div class="smtop">${sec?`<span class="smsec">${esc(sec[2])}</span>`:''}<button class="smx" data-smclose aria-label="Close">${ic('x',18)}</button></div>
  <div class="smcard"><div class="card">${previewCard(u,tp)}</div></div>
@@ -3447,10 +3447,18 @@ function admBody(){
   $('#annf').onsubmit=e=>{e.preventDefault();const f=e.target;const t=f.t.value.trim();if(!t)return;db.doc('config/announce').set({text:t,color:f.c.value,on:true,ts:Date.now()}).then(()=>toast('Announcement posted'),fail)};
   c.querySelector('[data-annoff]').onclick=()=>db.doc('config/announce').set({...(S.announce||{}),on:false}).then(()=>toast('Announcement removed'),fail);
   c.querySelectorAll('[data-annq]').forEach(b=>b.onclick=()=>{const f=$('#annf');f.t.value=b.dataset.annq;f.c.value=b.dataset.annc});return}
- if(tab==='shop'){const free=new Set(S.shopcfg.free||[]);c.innerHTML=`<p class="note">Avatar decorations cost ${priceTag()}. Tap a decoration to make it free for everyone (green = free). Nameplates and profile effects are always free.</p><div class="admact"><button class="btn alt sm" data-freeall>Make all free</button><button class="btn alt sm" data-freenone>Make all paid (except Beta)</button></div><div class="bdgpick">${Object.entries(HATS).map(([k,[n]])=>`<button class="bdgt${free.has(k)?' on':''}" data-freek="${k}" style="--bc:#3ad29f"><span>${esc(n)}</span><small style="margin-left:auto;color:var(--mute)">${free.has(k)?'Free':priceTag()}</small></button>`).join('')}</div>`;
-  const save=async list=>{try{await db.doc('config/shop').set({...S.shopcfg,free:[...new Set(list)]});S.shopcfg={...S.shopcfg,free:[...new Set(list)]};toast('Shop updated');admBody()}catch(e){fail(e)}};
-  c.querySelector('[data-freeall]').onclick=()=>save(Object.keys(HATS));c.querySelector('[data-freenone]').onclick=()=>save(['beta']);
-  c.querySelectorAll('[data-freek]').forEach(b=>b.onclick=()=>{const k=b.dataset.freek;save(free.has(k)?[...free].filter(x=>x!==k):[...free,k])});return}
+ if(tab==='shop'){const free=new Set(S.shopcfg.freeIds||[]);const pr={...PRICE_DEF,...(S.shopcfg.prices||{})};const cat=ADM.scat||'hat';const list=cat==='hat'?HATS:cat==='plate'?PLATES:PFX;
+  c.innerHTML=`<h4>Prices</h4><form id="prf" class="prgrid">${[['hat','Avatar decoration'],['plate','Nameplate'],['pfx','Profile effect'],['bundle','Bundle (3 items)'],['boost','Server Boost']].map(([k,l])=>`<label>${l}<div class="unrow"><span>$</span><input name="${k}" inputmode="decimal" value="${(pr[k]/100).toFixed(2)}"></div></label>`).join('')}<button class="btn sm">Save prices</button></form>
+  <h4>Free items</h4><p class="note">Green items are free for everyone. Tap to switch.</p><div class="admtabs" style="margin-top:6px">${[['hat','Decorations'],['plate','Nameplates'],['pfx','Profile effects']].map(([k,l])=>`<button class="${cat===k?'cur':''}" data-scat="${k}">${l}</button>`).join('')}</div>
+  <div class="admact"><button class="btn alt sm" data-freeall>Make all free</button><button class="btn alt sm" data-freenone>Make all paid</button></div>
+  <div class="bdgpick">${Object.entries(list).map(([k,[n]])=>{const id=cat+':'+k;return `<button class="bdgt${free.has(id)?' on':''}" data-freek="${id}" style="--bc:#3ad29f"><span>${esc(n)}</span><small style="margin-left:auto;color:var(--mute)">${free.has(id)?'Free':priceTag(id)}</small></button>`}).join('')}</div>`;
+  const save=async patch=>{try{const nd={...S.shopcfg,...patch};await db.doc('config/shop').set(nd);S.shopcfg=nd;toast('Shop updated');admBody()}catch(e){fail(e)}};
+  $('#prf').onsubmit=e=>{e.preventDefault();const f=e.target;const np={};for(const k of Object.keys(PRICE_DEF)){const v=Math.round(parseFloat(String(f[k].value).replace(/[^0-9.]/g,''))*100);if(!(v>=50)){toast('Prices need to be at least $0.50');return}np[k]=v}save({prices:np})};
+  c.querySelectorAll('[data-scat]').forEach(b=>b.onclick=()=>{ADM.scat=b.dataset.scat;admBody()});
+  const ids=Object.keys(list).map(k=>cat+':'+k);
+  c.querySelector('[data-freeall]').onclick=()=>save({freeIds:[...new Set([...free,...ids])]});
+  c.querySelector('[data-freenone]').onclick=()=>save({freeIds:[...free].filter(x=>!ids.includes(x)||x==='hat:beta')});
+  c.querySelectorAll('[data-freek]').forEach(b=>b.onclick=()=>{const k=b.dataset.freek;save({freeIds:free.has(k)?[...free].filter(x=>x!==k):[...free,k]})});return}
  if(tab==='bans'){c.innerHTML='<p class="empty">Loading…</p>';db.collection('appbans').get().then(bs=>{c.innerHTML=bs.docs.length?bs.docs.map(d=>`<div class="emi2">${S.profiles[d.id]?avHTML(d.id,32,undefined,false):''}<span>${esc(S.profiles[d.id]?name(d.id):'Unknown user')}</span><small>${esc(d.data().reason||'No reason given')}</small><button class="btn alt sm" data-admunban="${esc(d.id)}">Unban</button></div>`).join(''):'<p class="empty">Nobody is banned from Zapp.</p>';c.querySelectorAll('[data-admunban]').forEach(b=>b.onclick=()=>db.doc('appbans/'+b.dataset.admunban).delete().then(()=>{toast('Unbanned');admBody()},fail))},fail);return}
  if(tab==='servers'){c.innerHTML=`<label for="admsq">Find a server</label><input id="admsq" placeholder="Server name" autocomplete="off"><div id="admsl"><p class="empty">Loading…</p></div>`;
   db.collection('servers').get().then(ss=>{const all=ss.docs.map(d=>({id:d.id,data:d.data()}));const draw=()=>{const q=$('#admsq').value.trim().toLowerCase();const m=all.filter(s=>!q||(s.data.name||'').toLowerCase().includes(q)).slice(0,30);$('#admsl').innerHTML=m.map(s=>`<div class="emi2">${srvIcon(s.data,32)}<span>${esc(s.data.name||'Server')}</span><small>Owner: ${esc(S.profiles[s.data.owner]?'@'+S.profiles[s.data.owner].username:'unknown')} · ${Object.keys(S.profiles).filter(u=>(S.profiles[u].servers||[]).includes(s.id)).length} members</small><button class="btn alt sm" data-admcopy="${esc(s.id)}">Copy ID</button><button class="btn dang sm" data-admdel="${esc(s.id)}" data-n="${esc(s.data.name||'Server')}">Delete</button></div>`).join('')||'<p class="empty">No servers match.</p>'};
@@ -3548,28 +3556,31 @@ const _tr0=toggleReact;
 toggleReact=function(mid,key){const c=S.view?.k==='s'?S.channels.find(x=>x.id===S.view.cid)?.data:null;if(c?.noReact&&!can('messages')){toast('Reactions are turned off in this channel');return}return _tr0(mid,key)};
 
 /* ===== paid avatar decorations (Stripe) ===== */
-S.purch=new Set();S.shopcfg={free:['beta'],price:299};
-const isPaid=id=>String(id).startsWith('hat:')&&!(S.shopcfg.free||[]).includes(String(id).slice(4));
+S.purch=new Set();S.purchBoosts=0;S.shopcfg={freeIds:['hat:beta'],prices:{hat:299,plate:299,pfx:299,bundle:599,boost:249}};
+const PRICE_DEF={hat:299,plate:299,pfx:299,bundle:599,boost:249};
+const isPaid=id=>/^(hat|plate|pfx):/.test(String(id))&&!(S.shopcfg.freeIds||['hat:beta']).includes(String(id));
 const ownsIt=(id,owned)=>isPaid(id)?(S.purch.has(id)||!!S.admin):!!owned?.has(id);
 const canWear=id=>!isPaid(id)||S.purch.has(id)||!!S.admin;
-const priceTag=()=>'$'+((S.shopcfg.price||299)/100).toFixed(2);
+const priceOf=id=>{const k=String(id||'hat').split(':')[0];return +(S.shopcfg.prices||{})[k]||PRICE_DEF[k]||299};
+const priceTag=id=>'$'+(priceOf(id)/100).toFixed(2);
+const boostSlots=()=>S.admin?99:(S.purchBoosts||0);
 let buying=false;
 async function buyItem(id){
  if(!me)return;if(buying)return;
  if(!window.ZAP_PAY){toast('Buying works on zapp-social.com');return}
- const [cat,k]=id.split(':');const n=SHOPCATS[cat]?.[1][k]?.[0]||'Decoration';
+ const [cat,k]=id.split(':');const n=cat==='bundle'?(BUNDLES.find(x=>x[0]===k)?.[1]||(k==='noir'?'Noir collection':'Bundle')):cat==='boost'?'Server Boost':(SHOPCATS[cat]?.[1][k]?.[0]||'Item');
  buying=true;toast('Opening secure checkout…');
  try{const r=await window.ZAP_PAY(id,n);if(r?.url){location.href=r.url;return}toast(r?.error||'Checkout could not start')}catch(e){fail(e)}finally{setTimeout(()=>buying=false,1500)}
 }
 function payInit(){
  if(!me||!db)return;
- db.doc('purchases/'+me).onSnapshot(d=>{S.purch=new Set(d.exists?(d.data().items||[]):[]);if(S.view?.k==='shop')renderShop()},()=>{});
- db.doc('config/shop').onSnapshot(d=>{if(d.exists)S.shopcfg={free:['beta'],price:299,...d.data()};if(S.view?.k==='shop')renderShop()},()=>{});
+ db.doc('purchases/'+me).onSnapshot(d=>{S.purch=new Set(d.exists?(d.data().items||[]):[]);S.purchBoosts=d.exists?(+d.data().boosts||0):0;if(S.view?.k==='shop')renderShop();if($('#mbox')?.classList.contains('boostm')&&curServer())boostModal()},()=>{});
+ db.doc('config/shop').onSnapshot(d=>{if(d.exists)S.shopcfg={freeIds:['hat:beta'],...d.data(),prices:{...PRICE_DEF,...(d.data().prices||{})}};if(S.view?.k==='shop')renderShop()},()=>{});
  const m=location.hash.match(/^#paid-(.+)$/);if(m){const id=decodeURIComponent(m[1]);try{history.replaceState(null,'',location.pathname+location.search)}catch{}
-  setTimeout(()=>{openShop('hat');toast('Payment received. Your decoration will unlock in a few seconds.');let n=0;const t=setInterval(()=>{if(S.purch.has(id)){clearInterval(t);const [c,k]=id.split(':');const p={...(S.profiles[me]||{})};p.owned=[...new Set([...(p.owned||[]),id])];p[c]=k;saveShop(p,'Unlocked and equipped '+(SHOPCATS[c]?.[1][k]?.[0]||''),id)}else if(++n>40)clearInterval(t)},1500)},800)}
+  setTimeout(()=>{openShop('hat');toast('Payment received. Your decoration will unlock in a few seconds.');if(/^(bundle|boost):/.test(id)){toast(id.startsWith('boost')?'Thanks for boosting! Your new boost is ready to place.':'Thanks! Your bundle is unlocked.');return}let n=0;const t=setInterval(()=>{if(S.purch.has(id)){clearInterval(t);const [c,k]=id.split(':');const p={...(S.profiles[me]||{})};p.owned=[...new Set([...(p.owned||[]),id])];p[c]=k;saveShop(p,'Unlocked and equipped '+(SHOPCATS[c]?.[1][k]?.[0]||''),id)}else if(++n>40)clearInterval(t)},1500)},800)}
  if(location.hash==='#shop'){try{history.replaceState(null,'',location.pathname+location.search)}catch{}setTimeout(()=>openShop('hat'),800)}
 }
-async function grantPurch(u,ids){const hats=ids.filter(x=>x.startsWith('hat:'));if(!hats.length)return;const ref=db.doc('purchases/'+u);const x=await ref.get().catch(()=>null);const cur=x?.exists?x.data():{items:[],log:[]};await ref.set({...cur,items:[...new Set([...(cur.items||[]),...hats])],log:[...(cur.log||[]),{gift:me,items:hats,ts:Date.now()}].slice(-200)})}
+async function grantPurch(u,ids){const hats=ids.filter(x=>/^(hat|plate|pfx):/.test(x));if(!hats.length)return;const ref=db.doc('purchases/'+u);const x=await ref.get().catch(()=>null);const cur=x?.exists?x.data():{items:[],log:[]};await ref.set({...cur,items:[...new Set([...(cur.items||[]),...hats])],log:[...(cur.log||[]),{gift:me,items:hats,ts:Date.now()}].slice(-200)})}
 const _adminInitP=adminInit;adminInit=function(){_adminInitP();payInit()};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-buy]');if(!b)return;e.stopPropagation();buyItem(b.dataset.buy)},true);
 
@@ -4142,5 +4153,5 @@ input.tgl:checked::after{transform:translateX(18px);background:#fff}
 .chl .it.priv .h{position:relative}.chl .it.priv .h::after{content:"";position:absolute;right:-3px;bottom:-1px;width:7px;height:7px;border-radius:2px;background:var(--mute);box-shadow:0 0 0 2px var(--bg1)}
 .chl .it.hid{opacity:.55}
 .chl .it.mut{opacity:.45}
-.price.paid{color:#3ad29f;font-weight:800}.buyb{background:#248046!important;color:#fff!important}.buyb:hover{background:#1a6334!important}.paynote{margin:8px 0 0;color:var(--mute);font-size:12.5px}</style>
+.price.paid{color:#3ad29f;font-weight:800}.buyb{background:#248046!important;color:#fff!important}.buyb:hover{background:#1a6334!important}.paynote{margin:8px 0 0;color:var(--mute);font-size:12.5px}.prgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;align-items:end}.prgrid label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--mute);margin:0}.prgrid .btn{height:40px}</style>
 </body></html>
