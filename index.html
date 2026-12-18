@@ -3220,6 +3220,120 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&SHOPM)closeItem()});
 
+/* ===== mega drop: 14 decorations, 14 nameplates, 16 profile effects ===== */
+const HATS6={
+ tiara:['Tiara','Sparkling gems fit for royalty'],
+ cowboy:['Cowboy hat','Yeehaw, with a little tip'],
+ chef:['Chef hat','Something good is cooking'],
+ gradcap:['Graduation cap','Tassel swinging, you made it'],
+ viking:['Viking helmet','Horns, rivets and glory'],
+ propeller:['Propeller beanie','Spins when it feels like it'],
+ bee:['Busy bee','Antennae and a buzzing friend'],
+ jellyfish:['Jellyfish','A glowing jelly drifting by'],
+ balloons:['Balloons','A bunch of party balloons'],
+ catpaws:['Cat paws','Two paws hugging you from below'],
+ dino:['Dino hood','Spikes down the back. Rawr.'],
+ stormcloud:['Storm cloud','Thunder and lightning overhead'],
+ fireorbit:['Fire orbit','Three fireballs circling you'],
+ crystals:['Crystal orbit','Floating gems that catch the light']
+};
+const HAT6={
+ tiara(c){const d=lg('tia',[[0,'#ffffff'],[.5,'#e6e9f5'],[1,'#a9b0c8']])+rg('tig',[[0,'#ffffff'],[.4,'#ff9cc4'],[1,'#d6286f']])+rg('tib',[[0,'#ffffff'],[.4,'#9fd8ff'],[1,'#2d7fd6']]);
+  return [d,`<path d="M26 22C30 10 40 6 50-4C60 6 70 10 74 22C66 18 58 16 50 16C42 16 34 18 26 22Z" fill="url(#tia)" stroke="#7d84a0" stroke-width=".9"/><path d="M34 16L38 8L42 15M58 15L62 8L66 16M46 10L50 2L54 10" fill="none" stroke="#7d84a0" stroke-width=".8"/>
+  <circle cx="50" cy="8" r="4" fill="url(#tig)" stroke="#fff" stroke-width=".8"/><circle cx="38" cy="12" r="2.6" fill="url(#tib)" stroke="#fff" stroke-width=".6"/><circle cx="62" cy="12" r="2.6" fill="url(#tib)" stroke="#fff" stroke-width=".6"/><circle cx="31" cy="18" r="1.4" fill="#fff"/><circle cx="69" cy="18" r="1.4" fill="#fff"/>`+spk(50,-4,3,'#fff','tw')+spk(36,2,2,'#fff','tw')+spk(66,4,2,'#fff','tw')];},
+ cowboy(c){const id='cb'+c.slice(1);const d=lg(id,[[0,'#c98a4b'],[1,'#7a4a1f']]);
+  return [d,`<g>${AN('rotate','0 50 18;0 50 18;-8 50 18;0 50 18',3.2,'keyTimes="0;.7;.8;1"')}<path d="M10 22C18 26 34 26 50 26C66 26 82 26 90 22C94 20 92 16 86 18C80 20 70 20 66 20L64 6C62 -2 56 -2 50 2C44 -2 38 -2 36 6L34 20C30 20 20 20 14 18C8 16 6 20 10 22Z" fill="url(#${id})" stroke="#4d2c0f" stroke-width="1.1"/><path d="M35 16H65L66 20H34Z" fill="${c}"/><path d="M40 4C42 2 46 2 48 4" stroke="#fff" stroke-opacity=".35" stroke-width="1.4" fill="none"/><path d="M48 2Q50 8 52 2" fill="none" stroke="#4d2c0f" stroke-width=".8"/></g>`];},
+ chef(){const d=rg('chf',[[0,'#ffffff'],[.8,'#eef0f6'],[1,'#c9cddb']]);
+  return [d,`<g>${sway(2,50,24,3)}<rect x="32" y="12" width="36" height="14" rx="2" fill="url(#chf)" stroke="#9aa0b4" stroke-width=".9"/><path d="M36 12V24M44 12V24M52 12V24M60 12V24" stroke="#d7dae6" stroke-width=".8"/><circle cx="36" cy="6" r="9" fill="url(#chf)" stroke="#9aa0b4" stroke-width=".9"/><circle cx="64" cy="6" r="9" fill="url(#chf)" stroke="#9aa0b4" stroke-width=".9"/><circle cx="50" cy="0" r="11" fill="url(#chf)" stroke="#9aa0b4" stroke-width=".9"/><path d="M28 12H72" stroke="#c9cddb" stroke-width="1"/></g>`+steam(80,14,2.6,0)+steam(86,18,2.6,-1.2)];},
+ gradcap(c){const d=lg('gcp',[[0,'#3a3a48'],[1,'#121218']]);
+  return [d,`<path d="M34 12V22C40 26 60 26 66 22V12Z" fill="url(#gcp)" stroke="#000" stroke-width=".8"/><path d="M50 -2L88 8L50 18L12 8Z" fill="url(#gcp)" stroke="#000" stroke-width=".9"/><path d="M50 0L82 8" stroke="#fff" stroke-opacity=".2" stroke-width="1"/><circle cx="50" cy="8" r="1.8" fill="${c}"/><g>${AN('rotate','0 50 8;10 50 8;-4 50 8;0 50 8',2.4)}<path d="M50 8L80 14V30" fill="none" stroke="${c}" stroke-width="1.4"/><path d="M78 30h4l1 8h-6Z" fill="${c}"/></g>`];},
+ viking(){const d=lg('vkh',[[0,'#d9dde6'],[1,'#7f8698']])+lg('vkn',[[0,'#fff6e0'],[1,'#c9b68a']]);
+  const horn=`<path d="M24 18C14 16 6 8 4-6C10 2 18 6 28 8Z" fill="url(#vkn)" stroke="#8a7650" stroke-width=".9"/><path d="M8-1C10 3 14 6 18 8" stroke="#8a7650" stroke-width=".6" fill="none"/>`;
+  return [d,horn+mir(horn)+`<path d="M22 26C22 8 34 0 50 0C66 0 78 8 78 26Z" fill="url(#vkh)" stroke="#4d5465" stroke-width="1.1"/><path d="M47 0H53V26H47Z" fill="#b9a066" stroke="#7a6436" stroke-width=".6"/><path d="M20 24H80V29H20Z" fill="#b9a066" stroke="#7a6436" stroke-width=".7"/>${[28,38,62,72].map(x=>`<circle cx="${x}" cy="26.5" r="1.2" fill="#fff6c8"/>`).join('')}<path d="M30 10C34 5 40 3 45 3" stroke="#fff" stroke-opacity=".5" stroke-width="1.6" fill="none"/>`];},
+ propeller(c,c2){const d=lg('ppb',[[0,shade(c,.2)],[1,shade(c,-.3)]]);
+  return [d,`<path d="M24 24C24 8 36 0 50 0C64 0 76 8 76 24Z" fill="url(#ppb)" stroke="${shade(c,-.6)}" stroke-width="1"/><path d="M50 0V24M36 4L30 24M64 4L70 24" stroke="${c2}" stroke-width="3" opacity=".9"/><rect x="22" y="21" width="56" height="5" rx="2.5" fill="${shade(c,-.3)}"/><path d="M50 0V-6" stroke="#888" stroke-width="2"/>
+  <g transform="translate(50 -7)"><g>${AN('scale','1 1;.1 1;1 1',.18)}<path d="M0 0C-6-3-14-2-16 0C-14 2-6 3 0 0Z" fill="#ffd23f" stroke="#c98a00" stroke-width=".5"/><path d="M0 0C6-3 14-2 16 0C14 2 6 3 0 0Z" fill="#ff4f6d" stroke="#a3283e" stroke-width=".5"/></g><circle r="2" fill="#555"/></g>`];},
+ bee(){const d=lg('beb',[[0,'#ffe14d'],[1,'#ffb000']]);
+  const ant=`<path d="M38 14C34 6 30 0 26-2" fill="none" stroke="#222" stroke-width="1.4" stroke-linecap="round"/><circle cx="26" cy="-2" r="3" fill="#222"/>`;
+  const bee=`<ellipse rx="7" ry="5" fill="url(#beb)" stroke="#222" stroke-width=".7"/><path d="M-2-4.6V4.6M2.4-4.2V4.2" stroke="#222" stroke-width="2"/><circle cx="6" cy="-1" r=".9" fill="#222"/><ellipse cx="-1" cy="-6" rx="4" ry="3" fill="#dff4ff" opacity=".85"><animate attributeName="ry" values="3;.6;3" dur=".12s" repeatCount="indefinite"/></ellipse><path d="M-7 0L-10 0" stroke="#222" stroke-width="1.2"/>`;
+  return [d,`<g>${sway(5,34,14,1.8)}${ant}</g><g>${sway(5,66,14,1.8,-.4)}${mir(ant)}</g><g><animateMotion dur="5s" repeatCount="indefinite" rotate="auto" path="M92 30C106 50 92 80 70 74C50 68 70 44 92 30"/><g transform="scale(1.2)">${bee}</g></g>`];},
+ jellyfish(){const d=rg('jlf',[[0,'#ffe0fb'],[.6,'#ff9ce8cc'],[1,'#c06bffaa']]);
+  const t=(x,dl)=>`<path d="M${x} 10Q${x-3} 18 ${x} 26T${x} 40" fill="none" stroke="#ffb3f0" stroke-width="1.2" opacity=".85"><animate attributeName="d" values="M${x} 10Q${x-3} 18 ${x} 26T${x} 40;M${x} 10Q${x+3} 18 ${x} 26T${x} 40;M${x} 10Q${x-3} 18 ${x} 26T${x} 40" dur="1.6s" begin="${dl}s" repeatCount="indefinite"/></path>`;
+  return [d,`<g transform="translate(82 6) scale(.8)"><g>${AN('translate','0 6;0 -6;0 6',4,'calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1"')}<path d="M-14 10C-14-4-6-10 0-10C6-10 14-4 14 10C10 8 6 12 2 10C-2 12-6 8-10 12Z" fill="url(#jlf)" stroke="#ff9ce8" stroke-width=".8"><animate attributeName="opacity" values=".9;.6;.9" dur="2s" repeatCount="indefinite"/></path><path d="M-8-2C-6-6-2-7 2-7" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round"/>${t(-8,0)}${t(-3,-.4)}${t(3,-.8)}${t(8,-1.2)}</g></g>`];},
+ balloons(){const bl=(x,y,col,dl)=>`<g><g>${AN('translate',`0 0;${dl%2?2:-2} -3;0 0`,3,`begin="${dl}s"`)}<path d="M${x} ${y+12}Q${x-2} ${y+24} 86 44" fill="none" stroke="#ddd" stroke-width=".6"/><ellipse cx="${x}" cy="${y}" rx="7" ry="8.4" fill="${col}"/><path d="M${x-.8} ${y+8}L${x+.8} ${y+8}L${x} ${y+10}Z" fill="${col}"/><ellipse cx="${x-2.4}" cy="${y-3}" rx="1.8" ry="2.6" fill="#fff" opacity=".55"/></g></g>`;
+  return ['',bl(80,6,'#ff4f6d',0)+bl(92,14,'#45b8ff',-1)+bl(86,-6,'#ffd23f',-2)+bl(74,18,'#3ad29f',-1.5)];},
+ catpaws(c){const id='cp'+c.slice(1);const d=lg(id,[[0,shade(c,.3)],[1,shade(c,-.15)]]);
+  const paw=`<g><path d="M-10 12C-12 0-8-8 0-8C8-8 12 0 10 12Z" fill="url(#${id})" stroke="${shade(c,-.5)}" stroke-width="1"/><ellipse cx="0" cy="-1" rx="4" ry="3.2" fill="#ffb3cb"/><circle cx="-5" cy="-5" r="1.8" fill="#ffb3cb"/><circle cx="0" cy="-7" r="1.8" fill="#ffb3cb"/><circle cx="5" cy="-5" r="1.8" fill="#ffb3cb"/></g>`;
+  return [d,`<g transform="translate(26 92) rotate(-20)"><g>${AN('translate','0 0;0 -3;0 0',1.2)}${paw}</g></g><g transform="translate(74 92) rotate(20)"><g>${AN('translate','0 0;0 -3;0 0',1.2,'begin="-.6s"')}${paw}</g></g>`];},
+ dino(c){const id='dn'+c.slice(1);const d=lg(id,[[0,'#8be08f'],[1,'#3d9a4a']]);
+  let sp='';[[24,22,7],[32,10,8],[42,2,9],[54,0,9],[65,5,8],[74,15,7]].forEach(([x,y,s],i)=>sp+=`<path d="M${x-s/2} ${y+s*.6}L${x} ${y-s*.6}L${x+s/2} ${y+s*.6}Z" fill="${i%2?'#ffd23f':'#ff9d3a'}" stroke="#a35a10" stroke-width=".7"/>`);
+  return [d,`<g>${AN('rotate','0 50 30;-3 50 30;3 50 30;0 50 30',2.4)}${sp}<path d="M16 30C14 12 30 2 50 2C70 2 86 12 84 30C74 24 26 24 16 30Z" fill="url(#${id})" stroke="#246b30" stroke-width="1.1"/><circle cx="36" cy="16" r="3" fill="#fff"/><circle cx="64" cy="16" r="3" fill="#fff"/><circle cx="36.6" cy="16.4" r="1.6" fill="#111"/><circle cx="64.6" cy="16.4" r="1.6" fill="#111"/><path d="M30 26L34 22L38 26L42 22L46 26L50 22L54 26L58 22L62 26L66 22L70 26" fill="#fff" stroke="#246b30" stroke-width=".5"/></g>`];},
+ stormcloud(){const d=rg('stc',[[0,'#8f97ad'],[1,'#454b5e']]);
+  return [d,`<g>${bob(1.6,3)}<path d="M22 14C14 14 12 4 20 2C20-6 30-10 36-4C40-12 56-12 58-2C66-6 78-2 76 6C84 6 86 14 78 14Z" fill="url(#stc)" stroke="#2f3442" stroke-width="1"/><path d="M28 2C30-2 34-3 38-2" stroke="#c9cfe0" stroke-width="1.4" fill="none" stroke-linecap="round"/></g><path d="M52 14L46 26H52L48 36L60 22H53L57 14Z" fill="#ffe14d" stroke="#fff" stroke-width=".6" opacity="0"><animate attributeName="opacity" values="0;0;1;0;1;0;0" keyTimes="0;.6;.62;.66;.7;.74;1" dur="3s" repeatCount="indefinite"/></path>${[30,40,66,72].map((x,i)=>`<path d="M${x} 16v4" stroke="#8fd0ff" stroke-width="1.4" stroke-linecap="round" opacity="0"><animateTransform attributeName="transform" type="translate" values="0 0;-2 22" dur=".9s" begin="${-i*.22}s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0" dur=".9s" begin="${-i*.22}s" repeatCount="indefinite"/></path>`).join('')}`];},
+ fireorbit(){const d=rg('fob',[[0,'#fff6c8'],[.4,'#ffb020'],[1,'#ff3d00']]);
+  const ball=`<circle r="5" fill="url(#fob)"/><path d="M-4-2C-8-6-6-12-2-14C-2-10 2-8 4-4Z" fill="#ff7a2e" opacity=".9"><animate attributeName="opacity" values=".9;.4;.9" dur=".4s" repeatCount="indefinite"/></path>`;
+  const orb=(dl)=>`<g><animateMotion dur="4.5s" begin="${dl}s" repeatCount="indefinite" rotate="auto" path="M50 0A50 50 0 1 1 49.9 0"/><g transform="rotate(90) scale(1.7)">${ball}</g></g>`;
+  return [d,orb(0)+orb(-1.5)+orb(-3)];},
+ crystals(){const d=lg('cr1',[[0,'#e6fbff'],[1,'#45b8ff']])+lg('cr2',[[0,'#ffe6fb'],[1,'#ff73fa']])+lg('cr3',[[0,'#efffe6'],[1,'#3ad29f']]);
+  const gem=(f)=>`<path d="M0-8L5-2L0 8L-5-2Z" fill="url(#${f})" stroke="#fff" stroke-width=".7"/><path d="M-5-2H5M0-8V8" stroke="#fff" stroke-width=".4" opacity=".7"/>`;
+  const orb=(f,dl,r)=>`<g><animateMotion dur="7s" begin="${dl}s" repeatCount="indefinite" path="M50 ${50-r}A${r} ${r*.45} 0 1 1 49.9 ${50-r}"/><g>${gem(f)}${AN('rotate','0;360',3)}</g></g>`;
+  return [d,orb('cr1',0,56)+orb('cr2',-2.3,56)+orb('cr3',-4.6,56)+spk(12,10,2,'#fff','tw')+spk(90,88,1.8,'#fff','tw')];}
+};
+Object.assign(HATS,HATS6);Object.assign(HAT2,HAT6);
+Object.assign(RAR,{'hat:tiara':'Epic','hat:cowboy':'Rare','hat:chef':'Rare','hat:gradcap':'Rare','hat:viking':'Epic','hat:propeller':'Rare','hat:bee':'Epic','hat:jellyfish':'Legendary','hat:balloons':'Rare','hat:catpaws':'Rare','hat:dino':'Epic','hat:stormcloud':'Epic','hat:fireorbit':'Legendary','hat:crystals':'Legendary'});
+SHOPSEC.splice(SHOPSEC.findIndex(x=>x[0]==='anime')+1,0,['dressup','🎩','Dress up','Hats for every occasion',['tiara','cowboy','chef','gradcap','viking','propeller']],['critters','🐝','Critters','Little friends that hang around',['bee','jellyfish','catpaws','dino','yulecat']]);
+SHOPSEC.find(x=>x[0]==='elements')[4].push('fireorbit','stormcloud');
+SHOPSEC.find(x=>x[0]==='fantasy')[4].push('crystals');
+SHOPSEC.find(x=>x[0]==='fun')[4].push('balloons');
+SHOPSEC[0][4].unshift('jellyfish','crystals','fireorbit');
+
+/* nameplates */
+Object.assign(PLATES,{
+ vapor:['Vaporwave','Pink sun, teal grid'],fire:['Inferno','Flames licking the edges'],deepsea:['Deep sea','Bubbles in the blue'],toxic:['Toxic','Radioactive green pulse'],
+ holo:['Holographic','Shifts color as it moves'],candy:['Candy cane','Sweet moving stripes'],midnight:['Midnight','Deep blue with a crescent'],forest:['Enchanted forest','Mossy greens and fireflies'],
+ bloodmoon:['Blood moon','A red moon rising'],glitchp:['Glitch','RGB split and static'],lofiroom:['Lofi room','Purple dusk, warm glow'],frost:['Frostbite','Icy crystals creeping in'],
+ rainbow:['Rainbow','Every color, always moving'],circuit:['Circuit','Glowing traces running past']
+});
+Object.assign(RAR,{'plate:vapor':'Epic','plate:fire':'Legendary','plate:deepsea':'Epic','plate:toxic':'Rare','plate:holo':'Legendary','plate:candy':'Rare','plate:midnight':'Epic','plate:forest':'Epic','plate:bloodmoon':'Legendary','plate:glitchp':'Epic','plate:lofiroom':'Epic','plate:frost':'Rare','plate:rainbow':'Rare','plate:circuit':'Epic'});
+PSEC.plate.unshift(['new','✨','New drops',['holo','fire','bloodmoon','vapor','lofiroom']]);
+PSEC.plate.find(x=>x[0]==='lofi')[3].push('lofiroom','midnight','vapor');
+PSEC.plate.find(x=>x[0]==='nature')[3].push('deepsea','forest','frost');
+PSEC.plate.find(x=>x[0]==='retro')[3].push('glitchp','circuit','holo','rainbow');
+PSEC.plate.push(['elements','🔥','Elements',['fire','toxic','bloodmoon']],['sweet','🍬','Sweet',['candy']]);
+
+/* profile effects */
+Object.assign(PFX,{
+ leaves:['Autumn leaves','Red and gold leaves tumble down'],music:['Music notes','Your vibe, rising'],flutter:['Butterfly garden','Butterflies drift up'],rainbowfx:['Rainbow sparkle','A rainbow shimmer and glitter'],
+ code:['Hacker','Green code raining down'],golddust:['Gold dust','Glittering gold in the air'],meteor:['Meteor shower','Shooting stars streak by'],ghostsfx:['Haunted','Little ghosts float up'],
+ coins:['Jackpot','Gold coins falling'],pixelsfx:['8-bit','Pixels rising like a game'],rainfx:['Lofi rain','Blue rain on a quiet night'],fog:['Mist','Slow drifting fog'],
+ zzz:['Sleepy','Z\'s floating away'],flamesfx:['Wildfire','Flames rising from below'],nebula:['Nebula','Colorful space dust and stars'],snowflakes:['Snowflakes','Big crystal flakes falling']
+});
+Object.assign(RAR,{'pfx:leaves':'Rare','pfx:music':'Rare','pfx:flutter':'Epic','pfx:rainbowfx':'Epic','pfx:code':'Epic','pfx:golddust':'Legendary','pfx:meteor':'Legendary','pfx:ghostsfx':'Epic','pfx:coins':'Epic','pfx:pixelsfx':'Rare','pfx:rainfx':'Rare','pfx:fog':'Rare','pfx:zzz':'Rare','pfx:flamesfx':'Legendary','pfx:nebula':'Legendary','pfx:snowflakes':'Epic'});
+PSEC.pfx.unshift(['new','✨','New drops',['nebula','meteor','flamesfx','golddust','flutter']]);
+PSEC.pfx.find(x=>x[0]==='lofi')[3].push('rainfx','music','zzz','fog');
+PSEC.pfx.find(x=>x[0]==='party')[3].push('coins','rainbowfx','golddust','pixelsfx');
+PSEC.pfx.find(x=>x[0]==='elements')[3].push('flamesfx','meteor','nebula');
+PSEC.pfx.push(['nature','🍂','Nature',['leaves','flutter','snowflakes']],['spooky','👻','Spooky',['ghostsfx','code']]);
+const PFXI={
+ leaves:(i)=>`<svg viewBox="0 0 20 20"><path d="M10 1C15 5 18 10 10 19C2 10 5 5 10 1Z" fill="${['#ff7a2e','#e2281e','#ffb020','#c2410c'][i%4]}"/><path d="M10 3V18M10 9L13 6M10 12L7 9" stroke="#0004" stroke-width=".8" fill="none"/></svg>`,
+ music:(i)=>`<svg viewBox="0 0 20 20"><path d="M7 15V4L17 2V13" fill="none" stroke="${['#fff','#ffd6f5','#c9f0ff'][i%3]}" stroke-width="1.6"/><ellipse cx="5" cy="15" rx="3" ry="2.4" fill="${['#fff','#ffd6f5','#c9f0ff'][i%3]}"/><ellipse cx="15" cy="13" rx="3" ry="2.4" fill="${['#fff','#ffd6f5','#c9f0ff'][i%3]}"/></svg>`,
+ flutter:(i)=>{const c=['#ff9ce8','#9fd8ff','#ffe27a','#a6f0b5'][i%4];return `<svg viewBox="-12 -10 24 20"><g class="wg"><path d="M0 0C-4-8-12-9-12-3C-12 2-5 2 0 0ZM0 0C-3 4-9 7-10 3C-10 0-4 0 0 0Z" fill="${c}"/><path d="M0 0C4-8 12-9 12-3C12 2 5 2 0 0ZM0 0C3 4 9 7 10 3C10 0 4 0 0 0Z" fill="${c}"/></g><path d="M0-4V5" stroke="#333" stroke-width="1.4"/></svg>`},
+ ghostsfx:()=>`<svg viewBox="-10 -11 20 24"><path d="M-9 4C-9-6-5-11 0-11C5-11 9-6 9 4L9 11C7 13 6 9 4.5 11C3 13 1.5 9 0 11C-1.5 13-3 9-4.5 11C-6 13-7 9-9 11Z" fill="#fff" opacity=".9"/><ellipse cx="-3" cy="-2" rx="1.4" ry="2" fill="#2a2440"/><ellipse cx="3" cy="-2" rx="1.4" ry="2" fill="#2a2440"/></svg>`,
+ coins:()=>`<svg viewBox="-10 -10 20 20"><circle r="9" fill="#ffd23f" stroke="#c98a00" stroke-width="1.4"/><circle r="6" fill="none" stroke="#e8a33a" stroke-width="1"/><path d="M-1-4h2v8h-2z" fill="#c98a00"/><path d="M-5-5Q-2-8 2-7" stroke="#fff" stroke-width="1.2" fill="none" opacity=".7"/></svg>`,
+ zzz:(i)=>`<svg viewBox="0 0 20 20"><text x="3" y="16" font-family="Arial Black,Arial" font-weight="900" font-size="${14+i%3*2}" fill="#d6dcff">z</text></svg>`,
+ flamesfx:(i)=>`<svg viewBox="-10 -14 20 24"><path d="M0-13C6-6 9 0 8 4C7 9 3 10 0 10C-3 10-7 9-8 4C-9 0-5-4-3-8C-2-4 0-3 1-5C2-7 1-10 0-13Z" fill="${['#ff6a00','#ff3d00','#ffb020'][i%3]}"/><path d="M0-4C3 0 4 3 3 6C2 8 0 8-1 8C-3 7-3 4-1 1Z" fill="#fff3a0"/></svg>`,
+ snowflakes:()=>`<svg viewBox="-10 -10 20 20"><g stroke="#fff" stroke-width="1.3" stroke-linecap="round"><path d="M0-9V9M-7.8-4.5L7.8 4.5M-7.8 4.5L7.8-4.5"/><path d="M0-6L-2-8M0-6L2-8M0 6L-2 8M0 6L2 8"/></g></svg>`,
+ code:(i)=>`<svg viewBox="0 0 10 40"><text writing-mode="tb" x="5" y="0" font-family="monospace" font-size="9" fill="#39ff7a">${['01ア1','カ0キ','1ク01','ゼ10'][i%4]}</text></svg>`
+};
+const PFXN={leaves:18,music:16,flutter:12,rainbowfx:22,code:22,golddust:40,meteor:6,ghostsfx:10,coins:18,pixelsfx:26,rainfx:40,fog:7,zzz:10,flamesfx:22,nebula:22,snowflakes:20};
+const _pfx0=pfxHTML;
+pfxHTML=function(k){
+ if(!PFXN[k])return _pfx0(k);
+ const r=i=>{const v=Math.sin(i*91.7+k.length*13.3)*10000;return v-Math.floor(v)};let h='';
+ for(let i=0;i<PFXN[k];i++)h+=`<i style="left:${(r(i)*100).toFixed(1)}%;top:${(r(i+3)*85).toFixed(1)}%;--d:${(2.6+r(i+50)*4).toFixed(2)}s;--dl:${(-r(i+99)*7).toFixed(2)}s;--s:${(.55+r(i+7)*.9).toFixed(2)};--h:${Math.round(r(i+11)*360)};--x:${Math.round((r(i+21)-.5)*60)}px">${PFXI[k]?PFXI[k](i):''}</i>`;
+ return `<div class="pfx pfx-${k}" aria-hidden="true">${h}</div>`;
+};
+
 const box=$('#box');
 box.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}else if(e.key==='Escape'&&replyTo){replyTo=null;renderReply()}});
 box.addEventListener('input',()=>{box.style.height='auto';box.style.height=Math.min(box.scrollHeight,200)+'px';if(R&&Date.now()-lastType>3000){lastType=Date.now();R.emit('typing',{where:viewKey()}).catch(()=>{})}});
@@ -3687,5 +3801,64 @@ input.tgl:checked::after{transform:translateX(18px);background:#fff}
 .smchat .who{font-weight:700}.smchat .ts{color:var(--mute);font-size:11.5px;font-weight:500;margin-left:4px}
 @media (max-width:700px){.smw{flex-direction:column;overflow:auto}.sml{width:auto}.smr{min-height:380px}}
 @media (prefers-reduced-motion:reduce){.smr::before{animation:none}}
-.smcard .card,.bunc .card{position:relative;top:auto;left:auto;right:auto;margin:0;width:300px;animation:none}</style>
+.smcard .card,.bunc .card{position:relative;top:auto;left:auto;right:auto;margin:0;width:300px;animation:none}
+/* mega drop nameplates */
+.pl-vapor{background-image:repeating-linear-gradient(0deg,#ff71ce33 0 1px,transparent 1px 8px),radial-gradient(circle at 80% 110%,#ffb86b 0 18%,#ff71ce 19% 30%,transparent 31%),linear-gradient(120deg,#01cdfe,#7a4cff 55%,#ff71ce)!important;background-size:100% 8px,100% 100%,200% 200%!important;animation:pvap 6s linear infinite}
+@keyframes pvap{to{background-position:0 8px,0 0,100% 0}}
+.pl-fire{background-image:radial-gradient(ellipse 18px 26px at 10% 120%,#ffd23f,transparent),radial-gradient(ellipse 16px 30px at 35% 125%,#ff7a00,transparent),radial-gradient(ellipse 20px 28px at 60% 120%,#ffd23f,transparent),radial-gradient(ellipse 16px 30px at 85% 125%,#ff7a00,transparent),linear-gradient(0deg,#ff3d00,#5a0800)!important;background-size:60px 100%,70px 100%,50px 100%,80px 100%,100% 100%!important;animation:pfire 1.4s linear infinite}
+@keyframes pfire{to{background-position:0 -12px,10px -16px,-8px -10px,6px -14px,0 0}}
+.pl-deepsea{background-image:radial-gradient(circle at 20% 70%,#ffffff55 0 2px,transparent 3px),radial-gradient(circle at 60% 40%,#ffffff44 0 1.5px,transparent 2.5px),radial-gradient(circle at 85% 80%,#ffffff55 0 2.5px,transparent 3.5px),linear-gradient(180deg,#0a6fb5,#021a3d)!important;background-size:50px 40px,70px 50px,60px 45px,100% 100%!important;animation:pdeep 4s linear infinite}
+@keyframes pdeep{to{background-position:0 -40px,0 -50px,0 -45px,0 0}}
+.pl-toxic{background-image:radial-gradient(circle at 30% 50%,#b6ff3a,transparent 60%),linear-gradient(90deg,#0d2b07,#2f6b0c,#0d2b07)!important;background-size:200% 100%,100% 100%!important;animation:ptox 2.4s ease-in-out infinite alternate}
+@keyframes ptox{to{background-position:100% 0,0 0;filter:brightness(1.25)}}
+.pl-holo{background-image:linear-gradient(115deg,#ff9cf0,#9fd8ff,#b6ffd9,#fff3a0,#ffb3d9,#c9a6ff,#ff9cf0)!important;background-size:300% 100%!important;animation:slide 4s linear infinite;color:#2b2240!important;text-shadow:0 1px 0 #fff8!important}
+.pl-candy{background-image:repeating-linear-gradient(-45deg,#ff2d4a 0 10px,#fff 10px 20px)!important;background-size:28.28px 28.28px!important;animation:pcandy 1s linear infinite;color:#fff;text-shadow:0 1px 3px #000,0 0 4px #b3001b!important}
+@keyframes pcandy{to{background-position:28.28px 0}}
+.pl-midnight{background-image:radial-gradient(circle at 88% 30%,transparent 7px,#fff6c8 8px 11px,transparent 12px),radial-gradient(1px 1px at 20% 40%,#fff,transparent),radial-gradient(1px 1px at 50% 70%,#fff,transparent),radial-gradient(1px 1px at 70% 20%,#fff,transparent),linear-gradient(90deg,#020617,#0b1e4d)!important;background-size:100% 100%,80px 40px,60px 40px,90px 40px,100% 100%!important;animation:pstar2 10s linear infinite}
+@keyframes pstar2{to{background-position:0 0,80px 0,60px 0,90px 0,0 0}}
+.pl-forest{background-image:radial-gradient(circle,#e7ff8a 0 1.5px,transparent 3px),radial-gradient(circle,#e7ff8a 0 1px,transparent 2.5px),linear-gradient(90deg,#0f3d1d,#2f7a3a,#164d24)!important;background-size:70px 36px,50px 30px,100% 100%!important;background-position:10px 8px,30px 20px,0 0!important;animation:pfor 5s ease-in-out infinite alternate}
+@keyframes pfor{to{background-position:30px 2px,10px 26px,0 0}}
+.pl-bloodmoon{background-image:radial-gradient(circle at 82% 50%,#ffb199 0 3px,#ff3b30 6px 15px,#ff3b3066 17px,transparent 34px),linear-gradient(90deg,#1a0000,#4d0000 60%,#7a0a0a)!important;animation:pblood 3s ease-in-out infinite alternate}
+@keyframes pblood{to{filter:brightness(1.3) saturate(1.2)}}
+.pl-glitchp{background-image:repeating-linear-gradient(0deg,#fff1 0 1px,transparent 1px 3px),linear-gradient(90deg,#111,#2b2b2b)!important;animation:pgl 2.2s steps(1) infinite;text-shadow:-2px 0 #ff00c8,2px 0 #00f0ff!important}
+@keyframes pgl{0%,100%{background-position:0 0}20%{background-position:0 2px;filter:hue-rotate(40deg)}22%{background-position:0 0;filter:none}60%{transform:translateX(1px)}62%{transform:none}}
+.pl-lofiroom{background-image:radial-gradient(circle at 15% 60%,#ffcf8a88,transparent 35%),linear-gradient(120deg,#2b1b4d,#5b3a8a 50%,#c86b98)!important;background-size:100% 100%,200% 200%!important;animation:pmove 7s ease-in-out infinite alternate}
+.pl-frost{background-image:repeating-linear-gradient(60deg,#ffffff30 0 1px,transparent 1px 12px),repeating-linear-gradient(-60deg,#ffffff30 0 1px,transparent 1px 12px),linear-gradient(90deg,#9fdcff,#3b82c4,#bfe9ff)!important;background-size:100% 100%,100% 100%,200% 100%!important;animation:slide 6s linear infinite;color:#fff}
+.pl-rainbow{background-image:linear-gradient(90deg,#ff4f6d,#ffb020,#ffe14d,#3ad29f,#45b8ff,#7a6bff,#ff4f6d)!important;background-size:200% 100%!important;animation:slide 3s linear infinite}
+.pl-circuit{background-image:linear-gradient(90deg,transparent 0 40%,#00e5ff 45% 55%,transparent 60%),repeating-linear-gradient(90deg,#00e5ff22 0 1px,transparent 1px 14px),repeating-linear-gradient(0deg,#00e5ff22 0 1px,transparent 1px 10px),linear-gradient(90deg,#001a1f,#003640)!important;background-size:200% 2px,100% 100%,100% 100%,100% 100%!important;background-repeat:no-repeat,repeat,repeat,no-repeat!important;background-position:0 70%,0 0,0 0,0 0!important;animation:pcirc 2s linear infinite}
+@keyframes pcirc{from{background-position:200% 70%,0 0,0 0,0 0}to{background-position:-100% 70%,0 0,0 0,0 0}}
+/* mega drop profile effects */
+.pfx-leaves i{top:-8%!important;--a:petal;width:calc(14px * var(--s));height:calc(14px * var(--s))}
+.pfx-music i{top:auto!important;bottom:-8%;--a:heart;width:calc(16px * var(--s));height:calc(16px * var(--s));filter:drop-shadow(0 0 4px #b98cff)}
+.pfx-flutter i{top:auto!important;bottom:-8%;--a:heart;width:calc(20px * var(--s));height:calc(16px * var(--s))}
+.pfx-flutter .wg{transform-origin:center;animation:wflap .25s ease-in-out infinite alternate}
+@keyframes wflap{to{transform:scaleX(.3)}}
+.pfx-rainbowfx{background:linear-gradient(180deg,#ff4f6d22,#ffe14d18,#3ad29f18,#45b8ff22,transparent);animation:rbshift 6s linear infinite}
+@keyframes rbshift{to{filter:hue-rotate(360deg)}}
+.pfx-rainbowfx i{--a:twinkle;width:calc(6px * var(--s));height:calc(6px * var(--s));border-radius:50%;background:hsl(var(--h) 95% 70%);box-shadow:0 0 8px hsl(var(--h) 95% 65%)}
+.pfx-code{background:linear-gradient(#001a0acc,#00000040)}
+.pfx-code i{top:-30%!important;--a:rain;width:calc(10px * var(--s));height:calc(40px * var(--s));opacity:.85;filter:drop-shadow(0 0 3px #39ff7a)}
+.pfx-golddust i{--a:twinkle;width:calc(4px * var(--s));height:calc(4px * var(--s));border-radius:50%;background:#fff3a0;box-shadow:0 0 6px 1px #ffc83a}
+.pfx-meteor{background:linear-gradient(#0b1030aa,transparent)}
+.pfx-meteor i{--a:meteor;width:calc(60px * var(--s));height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,#fff);top:calc(var(--h) * .1%)!important;left:calc(var(--h) * .2%)!important;animation-duration:calc(var(--d) * .9)!important;filter:drop-shadow(0 0 4px #bfe0ff)}
+@keyframes meteor{0%{transform:translate(-80px,-40px) rotate(25deg);opacity:0}5%{opacity:1}22%{transform:translate(220px,60px) rotate(25deg);opacity:0}100%{opacity:0;transform:translate(220px,60px) rotate(25deg)}}
+.pfx-ghostsfx{background:linear-gradient(0deg,#4b2a8a40,transparent 70%)}
+.pfx-ghostsfx i{top:auto!important;bottom:-12%;--a:bub;width:calc(16px * var(--s));height:calc(19px * var(--s));filter:drop-shadow(0 0 6px #c9b8ff)}
+.pfx-coins i{top:-8%!important;--a:conf;width:calc(14px * var(--s));height:calc(14px * var(--s));filter:drop-shadow(0 1px 2px #0006)}
+.pfx-pixelsfx i{top:auto!important;bottom:-6%;--a:ember;width:calc(6px * var(--s));height:calc(6px * var(--s));background:hsl(var(--h) 90% 60%);box-shadow:none;image-rendering:pixelated}
+.pfx-rainfx{background:linear-gradient(#1b2a5acc,#1b2a5a33)}
+.pfx-rainfx i{top:-10%!important;--a:rain;width:1.5px;height:calc(14px * var(--s));background:linear-gradient(#8fd0ff00,#8fd0ff);animation-duration:calc(.6s + var(--s) * .3s)!important}
+.pfx-fog i{top:calc(var(--h) * .15%)!important;--a:fogd;width:calc(140px * var(--s));height:calc(60px * var(--s));border-radius:50%;background:radial-gradient(#ffffff40,transparent 70%);filter:blur(6px);animation-duration:calc(var(--d) * 3)!important}
+@keyframes fogd{0%,100%{transform:translateX(-40px);opacity:.4}50%{transform:translateX(40px);opacity:.9}}
+.pfx-zzz{background:linear-gradient(#1a1b4b88,transparent)}
+.pfx-zzz i{top:auto!important;bottom:-8%;--a:bub;width:calc(16px * var(--s));height:calc(16px * var(--s));animation-duration:calc(var(--d) * 1.4)!important}
+.pfx-flamesfx{background:linear-gradient(0deg,#ff3d0055,transparent 70%)}
+.pfx-flamesfx i{top:auto!important;bottom:-10%;--a:ember;width:calc(16px * var(--s));height:calc(20px * var(--s));filter:drop-shadow(0 0 6px #ff6a00)}
+.pfx-nebula{background:radial-gradient(ellipse at 25% 30%,#ff4fd855,transparent 50%),radial-gradient(ellipse at 75% 20%,#4f8bff55,transparent 50%),radial-gradient(ellipse at 50% 60%,#7a3bff44,transparent 60%),#05061a88;animation:neb 10s ease-in-out infinite alternate}
+@keyframes neb{to{background-position:20px 10px,-20px 10px,0 -10px,0 0;filter:hue-rotate(40deg)}}
+.pfx-nebula i{--a:twinkle;width:calc(3px * var(--s));height:calc(3px * var(--s));border-radius:50%;background:#fff;box-shadow:0 0 4px 1px #fff}
+.pfx-snowflakes i{top:-8%!important;--a:snow;width:calc(14px * var(--s));height:calc(14px * var(--s));filter:drop-shadow(0 0 3px #bfe9ff);animation-duration:calc(var(--d) * 1.5)!important}
+.pfx i>svg{animation:none}
+@media (prefers-reduced-motion:reduce){.pfx i,.plate{animation:none!important}}
+</style>
 </body></html>
