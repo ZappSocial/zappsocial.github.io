@@ -1386,7 +1386,7 @@ function chPrev(d){
  const s=curServer()?.data||{};const cc=d.color?sc(d.color):null;
  return `<div class="it cur" style="pointer-events:none;margin:0${cc?`;--chc:${cc}`:''}"><span class="h">${!d.icon||d.icon==='#'?ic('hash',18):esc(d.icon)}</span><span${cc?' class="chn"':''}>${esc(d.name||'new-channel')}</span>${d.locked?`<span class="chb">${ic('mega',13)}</span>`:''}${d.slow?`<span class="chb">${ic('clock',13)}</span>`:''}</div><div class="bgs" style="background:${bgCss(d.bg&&d.bg!=='inherit'?d.bg:s.bg,cc||s.accent,s.banner2)};height:auto;min-height:86px"><b style="font:800 16px Figtree,sans-serif">Welcome to #${esc(d.name||'new-channel')}</b><small style="color:var(--mute)">${esc(d.desc||d.topic||'This is the start of the channel.')}</small></div>`;
 }
-function readCh(f,base){const n=f.n.value.toLowerCase().trim().replace(/\s+/g,'-').replace(/[^\p{L}\p{N}_-]/gu,'').slice(0,40);return {...base,name:n,topic:f.t.value.trim().slice(0,120),desc:f.ds.value.trim().slice(0,300),icon:f.ic.value,color:f.usec.checked?f.col.value:null,bg:f.cbg.value,...readBg(f),slow:+f.slow.value||0,locked:f.lock.checked,cat:f.cat?(f.cat.value||null):(base.cat||null)}}
+function readCh(f,base){const n=f.n.value.toLowerCase().trim().replace(/\s+/g,'-').replace(/[^\p{L}\p{N}_-]/gu,'').slice(0,40);return {...base,name:n,topic:f.t.value.trim().slice(0,120),desc:f.ds.value.trim().slice(0,300),icon:f.ic.value,color:f.usec.checked?f.col.value:null,bg:f.cbg.value,...readBg(f),slow:+f.slow.value||0,locked:f.lock.checked,cat:f.cat?(f.cat.value||null):(base.cat||null),...readChExtra(f)}}
 
 
 /* ---- import from a Discord server template ---- */
@@ -1593,7 +1593,7 @@ function renderSide(){try{updateBadge()}catch{}
   const s=curServer();const d=s?.data||{};$('#sidetitle').innerHTML=esc(d.name||'Server')+(lvlOf(liveBoosts())>=1?`<span class="sgem" data-tip="Level ${lvlOf(liveBoosts())} boosted">${ic('gem',14)}</span>`:'');$('#sidedesc').textContent=d.desc||'';
   $('#srvset').hidden=false;
   const mc=can('channels');
-  const chRow=c=>{const cd=c.data,cc=cd.color?sc(cd.color):null;return `<div class="ch chl"><button class="it${v.cid===c.id?' cur':''}${chUnread(v.sid,c.id)?' unr':''}" data-cid="${esc(c.id)}"${cc?` style="--chc:${cc}"`:''}><span class="h">${!cd.icon||cd.icon==='#'?ic('hash',18):esc(cd.icon)}</span><span${cc?' class="chn"':''}>${esc(cd.name)}</span>${S.pings[v.sid]&&S.pings[v.sid].cid===c.id&&v.cid!==c.id?badge(S.pings[v.sid].n):''}${cd.locked?`<span class="chb" data-tip="Announcement channel">${ic('mega',13)}</span>`:''}${cd.slow?`<span class="chb" data-tip="Slow mode: ${esc(SLOW[cd.slow]||cd.slow+'s')}">${ic('clock',13)}</span>`:''}</button>${mc?`<button class="ibtn" data-chset="${esc(c.id)}" data-tip="Edit channel">${ic('gear',15)}</button>`:''}</div>`};
+  const chRow=c=>{const cd=c.data,cc=cd.color?sc(cd.color):null;if(!chanVisible(c)||(cd.hidden&&!can('channels')&&v.cid!==c.id))return '';return `<div class="ch chl"><button class="it${v.cid===c.id?' cur':''}${cd.priv?' priv':''}${cd.hidden?' hid':''}${CHMUTE.has(c.id)?' mut':''}${chUnread(v.sid,c.id)?' unr':''}" data-cid="${esc(c.id)}"${cc?` style="--chc:${cc}"`:''}><span class="h">${!cd.icon||cd.icon==='#'?ic('hash',18):esc(cd.icon)}</span><span${cc?' class="chn"':''}>${esc(cd.name)}</span>${S.pings[v.sid]&&S.pings[v.sid].cid===c.id&&v.cid!==c.id?badge(S.pings[v.sid].n):''}${cd.locked?`<span class="chb" data-tip="Announcement channel">${ic('mega',13)}</span>`:''}${cd.slow?`<span class="chb" data-tip="Slow mode: ${esc(SLOW[cd.slow]||cd.slow+'s')}">${ic('clock',13)}</span>`:''}</button>${mc?`<button class="ibtn" data-chset="${esc(c.id)}" data-tip="Edit channel">${ic('gear',15)}</button>`:''}</div>`};
   const valid=new Set(S.cats.map(x=>x.id));const loose=S.channels.filter(c=>!valid.has(c.data.cat));
   const bn=liveBoosts();let h=`<div data-boostm>${boostBar(bn)}</div>`;
   if(!S.cats.length)h+=`<div class="lab"><span>Text channels</span>${mc?`<button class="ibtn" data-addch="" data-tip="Create channel">${ic('plus',16)}</button>`:''}</div>`;
@@ -1645,13 +1645,14 @@ function renderHead(){
  else{ico=ic('users',20);t='Friends';tp=''}
  $('#cicon').innerHTML=ico;$('#cicon').style.color=v?.k==='s'?sc(S.channels.find(c=>c.id===v.cid)?.data.color,''):'';$('#ctitle').textContent=t;$('#ctopic').textContent=tp;
  $('#srch').hidden=!msgPath();
+ try{updNotice();ttlSweep();$('#msgs')?.classList.toggle('noreact',!!(v?.k==='s'&&S.channels.find(c=>c.id===v.cid)?.data.noReact&&!can('messages')))}catch{}
 }
 function setComposer(){
  const ok=!!msgPath();$('#comp').hidden=!ok;
  const ch=S.view?.k==='s'?S.channels.find(c=>c.id===S.view.cid)?.data:null;
- const locked=!!(ch?.locked&&!can('messages'))||isMuted();
+ const noSend=!canSendIn(ch);const locked=!!(ch?.locked&&!can('messages'))||isMuted()||noSend;
  $('#bar').style.display=canWrite&&me&&!locked?'flex':'none';
- let ro=$('#ro');if(ok&&(!canWrite||!me||locked)){if(!ro){ro=document.createElement('div');ro.id='ro';$('#comp').append(ro)}ro.innerHTML=locked?`${ic('mega',16)} This is an announcement channel. Only people with Manage messages can post here.`:'You can read this channel but not post in it.'}else if(ro)ro.remove();
+ let ro=$('#ro');if(ok&&(!canWrite||!me||locked)){if(!ro){ro=document.createElement('div');ro.id='ro';$('#comp').append(ro)}ro.innerHTML=locked?(isMuted()?`${ic('clock',16)} You're timed out right now.`:noSend?`${ic('shield',16)} You don't have permission to send messages in this channel.`:`${ic('mega',16)} This is an announcement channel. Only people with Manage messages can post here.`):'You can read this channel but not post in it.'}else if(ro)ro.remove();
  $('#attach').hidden=!A;
  const v=S.view;$('#box').placeholder=v?.k==='s'?'Message #'+(ch?.name||'')+(ch?.slow&&!can('messages')?` · slow mode ${SLOW[ch.slow]||ch.slow+'s'}`:''):v?.k==='d'?'Message '+(v.other===me?'yourself':'@'+name(v.other)):'Message';
 }
@@ -1753,6 +1754,8 @@ async function send(){
  if(!path||(!t&&!pending.length)||!me)return;
  const ch=S.view?.k==='s'?S.channels.find(c=>c.id===S.view.cid)?.data:null;
  if(ch?.locked&&!can('messages'))return;
+ if(!canSendIn(ch)){toast('You can\'t send messages in this channel');return}
+ {const why=chanRule(ch,t,pending);if(why){toast(why);return}}
  if(isMuted()){const left=Math.ceil((S.members[me].mute-Date.now())/60000);toast(`You're timed out for ${left} more minute${left===1?'':'s'}`);return}
  if(ch?.slow&&!can('messages')){const last=Math.max(0,...S.msgs.filter(d=>d.data.uid===me).map(d=>d.data.ts||0));const wait=ch.slow*1000-(Date.now()-last);if(wait>0){toast(`Slow mode is on. You can send again in ${Math.ceil(wait/1000)}s.`);return}}
  let tt=t;
@@ -1920,13 +1923,15 @@ function channelModal(c,cat,back){
  <label>Background</label>${tiles('cbg',{inherit:'Server default',...BG},d.bg||'inherit','cbg',sd,'wide')}${bgPickers(d)}
  <h4>Settings</h4><label for="cslow">Slow mode</label><select id="cslow" name="slow">${Object.entries(SLOW).map(([v,l])=>`<option value="${v}"${(+d.slow||0)===+v?' selected':''}>${l}</option>`).join('')}</select>
  <label class="tg"><input type="checkbox" name="lock"${d.locked?' checked':''}><span class="trk"></span><span><b>Announcement channel</b><small>Only people with Manage messages can post here</small></span></label>
- ${btns(c?'Save':'Create',c?'<button type="button" class="btn bad" id="delch">Delete channel</button>':'')}`,async f=>{
+ ${chExtraHTML(d)}
+ ${btns(c?'Save':'Create',c?'<button type="button" class="btn bad" id="delch">Delete channel</button><button type="button" class="btn alt" id="dupch">Duplicate</button>':'')}`,async f=>{
   const nd=readCh(f,d);if(!nd.name)return false;const sid=S.view.sid;
   if(c)await db.doc(`servers/${sid}/channels/${c.id}`).set(nd);
   else{const now=Date.now();const ref=await db.collection(`servers/${sid}/channels`).add({...nd,created:now,pos:now});if(!back&&S.view?.sid===sid)openChannel(ref.id)}
   toast(c?'Channel saved':'Channel created');
   if(back){openSettings(back);return false}
  },f=>{$('#chp').innerHTML=chPrev(readCh(f,d))});
+ $('#dupch')?.addEventListener('click',()=>{closeModal();dupChannel(c).catch(fail)});
  $('#delch')?.addEventListener('click',()=>{modal(`Delete #${d.name}?`,`<p class="note">Its messages will be gone. This can't be undone.</p>${btns('Delete')}`,async()=>{await db.doc(`servers/${S.view.sid}/channels/${c.id}`).delete();toast('Channel deleted');if(back){openSettings(back);return false}})});
 }
 function emojiModal(){
@@ -2482,6 +2487,10 @@ function chanItems(cid){
  const c=S.channels.find(x=>x.id===cid);if(!c)return null;const sid=S.view?.sid,p=S.pings[sid];const it=[];
  if(p&&(!p.cid||p.cid===cid))it.push({l:'Mark as read',i:'check',f:()=>clearPing(sid)});
  if(can('channels')){it.push({l:'Edit channel',i:'gear',f:()=>channelModal(c)});it.push({l:'Create channel',i:'plus',f:()=>channelModal(null,c.data.cat||null)})}
+ if(chUnread(sid,cid)||READ[cid]===undefined)it.push({l:'Mark as read',i:'check',f:()=>{markRead(cid);renderSide();renderRail()}});
+ it.push(CHMUTE.has(cid)?{l:'Unmute channel',i:'bell',f:()=>{CHMUTE.delete(cid);saveChMute();renderSide();renderRail();toast('Channel unmuted')}}:{l:'Mute channel',i:'bell',f:()=>{CHMUTE.add(cid);saveChMute();renderSide();renderRail();toast('Channel muted. No unread line or sounds.')}});
+ if(can('channels'))it.push({l:'Duplicate channel',i:'copy',f:()=>dupChannel(c).catch(fail)});
+ it.push({l:'Copy channel link',i:'copy',f:()=>copy(chanLink(cid),'Channel link copied')});
  it.push({l:'Copy channel name',i:'copy',f:()=>copy('#'+c.data.name,'Channel name copied')});if(devOn())it.push({l:'Copy channel ID',i:'copy',f:()=>copy(cid,'Channel ID copied')});
  return it;
 }
@@ -3338,7 +3347,7 @@ pfxHTML=function(k){
 const ACT={};let READ={};try{READ=JSON.parse(localStorage.getItem('zap-read')||'{}')}catch{}
 const actSubs=new Map();
 const saveRead=()=>{try{localStorage.setItem('zap-read',JSON.stringify(READ))}catch{}};
-function chUnread(sid,cid){const a=ACT[sid]?.[cid];if(!a||a.by===me)return false;if(S.view?.k==='s'&&S.view.sid===sid&&S.view.cid===cid&&!document.hidden)return false;return a.ts>(READ[cid]||0)}
+function chUnread(sid,cid){if(typeof CHMUTE!=='undefined'&&CHMUTE.has(cid))return false;const a=ACT[sid]?.[cid];if(!a||a.by===me)return false;if(S.view?.k==='s'&&S.view.sid===sid&&S.view.cid===cid&&!document.hidden)return false;return a.ts>(READ[cid]||0)}
 function srvUnread(sid){if(mutedSrv?.has?.(sid))return false;return Object.keys(ACT[sid]||{}).some(cid=>chUnread(sid,cid))}
 function markRead(cid){if(!cid)return;const was=READ[cid]||0;READ[cid]=Date.now();saveRead();if(was<(Object.values(ACT).find(x=>x[cid])?.[cid]?.ts||0)){renderRail();renderSide()}}
 function syncActSubs(){
@@ -3475,6 +3484,61 @@ const SI={featured:'<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1
 const sIco=id=>`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${SI[id]||SI.more}</svg>`;
 
 document.addEventListener('click',e=>{if(e.target.closest('[data-riconm]')){$('#smenu')?.classList.remove('open');riconModal()}});
+
+/* ===== channel settings: permissions, message rules, notices, personal options ===== */
+const CHLIMIT={0:'No limit (4000)',2000:'2000 characters',500:'500 characters',200:'200 characters',100:'100 characters'};
+const CHTTL={0:'Never',3600:'After 1 hour',86400:'After 24 hours',604800:'After 7 days',2592000:'After 30 days'};
+let CHMUTE=new Set();try{CHMUTE=new Set(JSON.parse(localStorage.getItem('zap-mute-ch')||'[]'))}catch{}
+const saveChMute=()=>{try{localStorage.setItem('zap-mute-ch',JSON.stringify([...CHMUTE]))}catch{}};
+function hasAnyRole(list){const mine=rolesOf(me).map(r=>r.id);return (list||[]).some(id=>mine.includes(id))}
+function chanVisible(c){const d=c?.data||c;if(!d?.priv)return true;if(can('channels'))return true;return hasAnyRole(d.vroles)}
+function canSendIn(d){if(!d)return true;if(can('channels'))return true;if(d.sroles?.length&&!hasAnyRole(d.sroles))return false;return true}
+function chanRule(d,t,files){
+ if(!d||can('messages'))return null;
+ if(d.noLinks&&/(https?:\/\/|www\.)\S+/i.test(t))return 'Links aren\'t allowed in this channel';
+ if(d.noFiles&&files.length)return 'Files and images aren\'t allowed in this channel';
+ if(d.media&&!files.length)return 'This is a media channel. Attach an image or file.';
+ if(d.noCmds&&/^[\/!.?]\w/.test(t))return 'Bot commands are turned off in this channel';
+ if(+d.limit&&t.length>+d.limit)return `Messages here can be up to ${d.limit} characters (yours is ${t.length})`;
+ return null;
+}
+function roleChecks(name,sel){return S.roles.length?`<div class="rchk">${S.roles.map(r=>`<label class="rcb"><input type="checkbox" name="${name}" value="${esc(r.id)}"${(sel||[]).includes(r.id)?' checked':''}><span style="${rcs(r.data)}">${roleIcon(r.data,13)}${esc(r.data.name)}</span></label>`).join('')}</div>`:'<p class="note">Make a role in Server settings first.</p>'}
+function chExtraHTML(d){return `
+ <h4>Who can see and talk</h4>
+ <label class="tg"><input type="checkbox" name="priv"${d.priv?' checked':''}><span class="trk"></span><span><b>Private channel</b><small>Only the roles you pick (and people who can manage channels) can see it</small></span></label>
+ <div class="chsub" data-when="priv"${d.priv?'':' hidden'}>${roleChecks('vroles',d.vroles)}</div>
+ <label class="tg"><input type="checkbox" name="srole"${d.sroles?.length?' checked':''}><span class="trk"></span><span><b>Only some roles can send messages</b><small>Everyone else can read but not post</small></span></label>
+ <div class="chsub" data-when="srole"${d.sroles?.length?'':' hidden'}>${roleChecks('sroles',d.sroles)}</div>
+ <h4>Message rules</h4>
+ <label class="tg"><input type="checkbox" name="nolinks"${d.noLinks?' checked':''}><span class="trk"></span><span><b>Block links</b><small>Messages with links won't send</small></span></label>
+ <label class="tg"><input type="checkbox" name="nofiles"${d.noFiles?' checked':''}><span class="trk"></span><span><b>Block files and images</b><small>Text only</small></span></label>
+ <label class="tg"><input type="checkbox" name="media"${d.media?' checked':''}><span class="trk"></span><span><b>Media channel</b><small>Every message needs an image or file, great for art and clips</small></span></label>
+ <label class="tg"><input type="checkbox" name="nocmds"${d.noCmds?' checked':''}><span class="trk"></span><span><b>Turn off bot commands</b><small>Keeps / commands out of this channel</small></span></label>
+ <label class="tg"><input type="checkbox" name="noreact"${d.noReact?' checked':''}><span class="trk"></span><span><b>Turn off reactions</b><small>Nobody can add emoji reactions here</small></span></label>
+ <label class="tg"><input type="checkbox" name="blur"${d.blur?' checked':''}><span class="trk"></span><span><b>Blur images until tapped</b><small>For spoilers or surprises</small></span></label>
+ <label for="climit">Max message length</label><select id="climit" name="limit">${Object.entries(CHLIMIT).map(([v,l])=>`<option value="${v}"${(+d.limit||0)===+v?' selected':''}>${l}</option>`).join('')}</select>
+ <label for="cttl">Delete old messages</label><select id="cttl" name="ttl">${Object.entries(CHTTL).map(([v,l])=>`<option value="${v}"${(+d.ttl||0)===+v?' selected':''}>${l}</option>`).join('')}</select>
+ <h4>Extras</h4>
+ <label for="cnote">Pinned notice <span class="opt">a bar at the top of the channel</span></label><input id="cnote" name="note" maxlength="160" value="${esc(d.note||'')}" placeholder="Read the rules before posting!">
+ <label class="tg"><input type="checkbox" name="hidech"${d.hidden?' checked':''}><span class="trk"></span><span><b>Hide from the channel list</b><small>Still reachable by link, mentions and search</small></span></label>`}
+function readChExtra(f){const vals=n=>[...f.querySelectorAll(`input[name="${n}"]:checked`)].map(x=>x.value);return {priv:!!f.priv?.checked,vroles:f.priv?.checked?vals('vroles'):[],sroles:f.srole?.checked?vals('sroles'):[],noLinks:!!f.nolinks?.checked,noFiles:!!f.nofiles?.checked,media:!!f.media?.checked,noCmds:!!f.nocmds?.checked,noReact:!!f.noreact?.checked,blur:!!f.blur?.checked,limit:+f.limit?.value||0,ttl:+f.ttl?.value||0,note:(f.note?.value||'').trim().slice(0,160),hidden:!!f.hidech?.checked}}
+document.addEventListener('change',e=>{const t=e.target;if(t.name!=='priv'&&t.name!=='srole')return;const s=t.form?.querySelector(`.chsub[data-when="${t.name}"]`);if(s)s.hidden=!t.checked});
+async function dupChannel(c){const sid=S.view?.sid;if(!sid)return;const now=Date.now();const ref=await db.collection(`servers/${sid}/channels`).add({...c.data,name:(c.data.name+'-copy').slice(0,40),created:now,pos:(c.data.pos||now)+1});toast('Channel duplicated');openChannel(ref.id)}
+function chanLink(cid){return (window.ZAP_BOOT?location.origin+location.pathname:'')+`#ch-${S.view.sid}-${cid}`}
+window.addEventListener('hashchange',()=>{const m=location.hash.match(/^#ch-([\w-]+)-([\w-]+)$/);if(!m)return;try{history.replaceState(null,'',location.pathname+location.search)}catch{}if(mySids().has(m[1])){openServer(m[1]);setTimeout(()=>{if(S.channels.find(c=>c.id===m[2]))openChannel(m[2])},900)}});
+/* pinned notice bar */
+function updNotice(){let el=$('#chnote');if(!el){el=document.createElement('div');el.id='chnote';$('#top')?.after(el)}const v=S.view;const c=v?.k==='s'?S.channels.find(x=>x.id===v.cid)?.data:null;
+ const parts=[];if(c?.note)parts.push(`<span>${ic('mega',15)}${fmt(c.note)}</span>`);if(c&&!canSendIn(c))parts.push(`<span class="ro">${ic('shield',14)}You can read this channel but can't send messages.</span>`);if(c?.media)parts.push(`<span class="ro">${ic('clip',14)}Media channel: attach an image or file to post.</span>`);
+ el.innerHTML=parts.join('');el.hidden=!parts.length;$('#msgs')?.classList.toggle('blurimg',!!c?.blur)}
+document.addEventListener('click',e=>{const im=e.target.closest('#msgs.blurimg .att img,#msgs.blurimg .att video');if(im&&!im.classList.contains('shown')){e.preventDefault();e.stopPropagation();im.classList.add('shown')}},true);
+/* auto-delete old messages */
+let ttlBusy=false;
+function ttlSweep(){const v=S.view;const c=v?.k==='s'?S.channels.find(x=>x.id===v.cid)?.data:null;if(!c?.ttl||ttlBusy||!can('messages'))return;const cut=Date.now()-c.ttl*1000;const old=S.msgs.filter(d=>(d.data.ts||0)<cut).slice(0,20);if(!old.length)return;ttlBusy=true;Promise.all(old.map(d=>db.doc(msgPath()+'/'+d.id).delete().catch(()=>{}))).finally(()=>ttlBusy=false)}
+
+const _rm0=renderMsgs;
+renderMsgs=function(){const v=S.view;const c=v?.k==='s'?S.channels.find(x=>x.id===v.cid)?.data:null;if(!c?.ttl)return _rm0();const keep=S.msgs,cut=Date.now()-c.ttl*1000;S.msgs=keep.filter(d=>(d.data.ts||0)>=cut);try{return _rm0()}finally{S.msgs=keep}};
+const _tr0=toggleReact;
+toggleReact=function(mid,key){const c=S.view?.k==='s'?S.channels.find(x=>x.id===S.view.cid)?.data:null;if(c?.noReact&&!can('messages')){toast('Reactions are turned off in this channel');return}return _tr0(mid,key)};
 
 const box=$('#box');
 box.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}else if(e.key==='Escape'&&replyTo){replyTo=null;renderReply()}});
@@ -4029,5 +4093,21 @@ input.tgl:checked::after{transform:translateX(18px);background:#fff}
 .si{background:var(--bg3);box-shadow:none}.si:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--ink) 18%,var(--line))}
 .shop .sp{background:radial-gradient(circle at 50% 42%,#ffffff0d,transparent 60%),var(--bg0)!important}
 .ssh h2{font-size:20px;letter-spacing:-.3px}.sdiv{height:1px;background:linear-gradient(90deg,color-mix(in srgb,var(--sa) 70%,transparent),var(--line) 30%,transparent)}
-#mbox .rio{display:flex!important;flex-direction:row;align-items:center;margin:0!important;font-weight:400}#mbox .rio input{width:auto!important;height:auto;margin:0;flex:none}#mbox .rio>span:last-child{display:block;flex:1;min-width:0;text-transform:none;letter-spacing:0;font-size:14px;color:var(--ink)}#mbox .rio .rip{flex:none}</style>
+#mbox .rio{display:flex!important;flex-direction:row;align-items:center;margin:0!important;font-weight:400}#mbox .rio input{width:auto!important;height:auto;margin:0;flex:none}#mbox .rio>span:last-child{display:block;flex:1;min-width:0;text-transform:none;letter-spacing:0;font-size:14px;color:var(--ink)}#mbox .rio .rip{flex:none}
+#chnote{display:flex;flex-direction:column;gap:2px;padding:8px 16px;background:color-mix(in srgb,var(--acc) 10%,var(--bg2));border-bottom:1px solid var(--line);font-size:14px}
+#chnote[hidden]{display:none}#chnote span{display:flex;align-items:center;gap:8px}#chnote svg{flex:none;color:var(--acc)}#chnote .ro{color:var(--mute);font-size:13px}#chnote .ro svg{color:var(--mute)}
+#msgs.blurimg .att img:not(.shown),#msgs.blurimg .att video:not(.shown){filter:blur(22px) brightness(.7);cursor:pointer;transition:filter .3s}
+#msgs.noreact [data-addreact],#msgs.noreact .rx button:not(.on){pointer-events:none;opacity:.5}
+.chsub{margin:-4px 0 10px 4px}
+.rchk{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+#mbox .rcb{display:inline-flex!important;margin:0!important;cursor:pointer}
+#mbox .rcb input{position:absolute;opacity:0;width:1px;height:1px}
+.rcb>span{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 11px;border-radius:999px;background:var(--bg3);border:1px solid var(--line);font-weight:600;font-size:13px;color:var(--ink);text-transform:none;letter-spacing:0;transition:border-color .15s,background .15s}
+.rcb>span::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--rc)}
+.rcb input:checked+span{border-color:var(--rc);background:color-mix(in srgb,var(--rc) 18%,var(--bg3))}
+.rcb input:focus-visible+span{outline:2px solid var(--acc)}
+.chl .it.priv .h{position:relative}.chl .it.priv .h::after{content:"";position:absolute;right:-3px;bottom:-1px;width:7px;height:7px;border-radius:2px;background:var(--mute);box-shadow:0 0 0 2px var(--bg1)}
+.chl .it.hid{opacity:.55}
+.chl .it.mut{opacity:.45}
+</style>
 </body></html>
