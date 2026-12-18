@@ -1025,7 +1025,7 @@ const rg=(id,st)=>`<radialGradient id="${id}" cx=".35" cy=".32" r=".75">${st.map
 const mir=g=>`<g transform="translate(100 0) scale(-1 1)">${g}</g>`;
 const spk=(x,y,r,f,cl='')=>`<path${cl?` class="${cl}"`:''} d="M${x} ${y-r}Q${x} ${y} ${x+r} ${y}Q${x} ${y} ${x} ${y+r}Q${x} ${y} ${x-r} ${y}Q${x} ${y} ${x} ${y-r}Z" fill="${f}"/>`;
 function hatSVG(k,p){
- const c=sc(p.color,'#ff4f6d'),c2=sc(p.color2,'#7a6bff');let d='',g='';
+ const c=sc(p.hatc||p.color,'#ff4f6d'),c2=sc(p.hatc2||p.color2,'#7a6bff');let d='',g='';
  switch(k){
  case 'cat':case 'catnoir':{
   const noir=k==='catnoir',base=noir?'#151518':c,id='ce'+base.slice(1);
@@ -1953,12 +1953,13 @@ function renderShop(anim){
  <div class="feat"><div><span class="tag t-Legendary">Legendary set</span><h2>The Noir collection</h2><p>Fedora and film-grain avatar, a rain-soaked nameplate and a spotlight downpour across your profile.</p>${me&&canWrite?(wearing?`<button class="btn alt" disabled>${ic('check',18)} Wearing it</button>`:`<button class="btn" data-getset style="background:#fff;color:#111;box-shadow:none">${ic(hasSet?'check':'bag',18)} ${hasSet?'Wear the set':'Get the full set'}</button>`):''}</div><div class="card">${previewCard(u,np)}</div></div>
  <div class="tabs">${Object.entries(SHOPCATS).map(([k,[t]])=>`<button class="${k===tab?'cur':''}" data-tab="${k}">${t}</button>`).join('')}</div>`;
  const secs=shopSections(tab,items);const SA={featured:'#ffd23f',anime:'#ff7fb0',lofi:'#8f7bff',food:'#ff9d3a',fantasy:'#45b8ff',space:'#5b3fd6',nature:'#3ad29f',spooky:'#9b8cff',fun:'#ff4f6d',party:'#ff4f6d',cyber:'#00e5ff',exclusive:'#e6c35c',retro:'#3ad29f',elements:'#ff6a2e',more:'#8a8f98'};
- h+=`<div class="schips"><label class="shq">${ic('search',15)}<input id="shq" placeholder="Search ${esc(SHOPCATS[tab][0].toLowerCase())}" autocomplete="off"></label>${secs.map(([id,e,t])=>`<button data-jump="${id}">${e} ${esc(t)}</button>`).join('')}</div>`;
+ h+=`<div class="schips"><label class="shq">${ic('search',15)}<input id="shq" placeholder="Search ${esc(SHOPCATS[tab][0].toLowerCase())}" autocomplete="off"></label>${tab==='hat'?'<button data-jump="bundles">🎁 Bundles</button>':''}${secs.map(([id,e,t])=>`<button data-jump="${id}">${e} ${esc(t)}</button>`).join('')}</div>`;
+ if(tab==='hat')h+=bundleHTML(u,p,owned);
  for(const [sid,se,st,sd,ks] of secs){h+=`<div class="ssec" id="ss-${sid}" style="--sa:${SA[sid]||'#8a8f98'}"><div class="ssh"><span class="se">${se}</span><div><h2>${esc(st)}</h2>${sd?`<p>${esc(sd)}</p>`:''}</div><span class="cnt">${ks.length} item${ks.length===1?'':'s'}</span></div><div class="sdiv"></div><div class="sgrid">`;
  for(const k of ks){const [n,desc]=items[k];
   const id=tab+':'+k,has=owned.has(id),on=p[tab]===k,tp={...p,[tab]:k},r=rar(id);
   const prev=tab==='hat'?`<div class="sp">${avHTML(u,92,tp,false)}</div>`:tab==='plate'?`<div class="sp"><span class="tag t-${r}">${r}</span><div class="it plate pl-${k}">${avHTML(u,32,p,false)}<span>${nameHTML(u,p)}</span></div></div>`:`<div class="sp mini"><span class="tag t-${r}">${r}</span><div class="card">${previewCard(u,tp)}</div></div>`;
-  h+=`<div class="si${on?' on':''}${anim===id?' got':''}" data-n="${esc((n+' '+desc).toLowerCase())}">${prev}<b>${esc(n)}${tab==='hat'?` <span class="tag t-${r} itag">${r}</span>`:''}</b><small>${esc(desc)}</small><div class="sb"><span class="price">${has?`${ic('check',16)} Owned`:'Free'}</span>${!me||!canWrite?'':on?`<button class="btn alt sm" data-unequip="${tab}">Unequip</button>`:has?`<button class="btn alt sm" data-equip="${id}">Equip</button>`:`<button class="btn sm" data-get="${id}">Get it</button>`}</div></div>`;
+  h+=`<div class="si${on?' on':''}${anim===id?' got':''}" data-item="${id}" data-n="${esc((n+' '+desc).toLowerCase())}">${prev}<b>${esc(n)}${tab==='hat'?` <span class="tag t-${r} itag">${r}</span>`:''}</b><small>${esc(desc)}</small><div class="sb"><span class="price">${has?`${ic('check',16)} Owned`:'Free'}</span>${!me||!canWrite?'':on?`<button class="btn alt sm" data-unequip="${tab}">Unequip</button>`:has?`<button class="btn alt sm" data-equip="${id}">Equip</button>`:`<button class="btn sm" data-get="${id}">Get it</button>`}</div></div>`;
  }h+='</div></div>'}
  h+='<div class="sempty" hidden>Nothing matches that search.</div>';
  const el=$('#msgs'),y=el.scrollTop;el.innerHTML=h+'</section>';el.scrollTop=y;
@@ -3094,7 +3095,7 @@ function shopSections(tab,items){
 }
 
 document.addEventListener('click',e=>{const j=e.target.closest('[data-jump]');if(!j)return;$('#ss-'+j.dataset.jump)?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})});
-document.addEventListener('input',e=>{if(e.target.id!=='shq')return;const q=e.target.value.trim().toLowerCase();let any=0;document.querySelectorAll('.ssec').forEach(sec=>{let n=0;sec.querySelectorAll('.si').forEach(x=>{const ok=!q||x.dataset.n.includes(q);x.hidden=!ok;if(ok)n++});sec.hidden=!n;any+=n});const em=document.querySelector('.sempty');if(em)em.hidden=!!any});
+document.addEventListener('input',e=>{if(e.target.id!=='shq')return;const q=e.target.value.trim().toLowerCase();let any=0;document.querySelectorAll('.ssec').forEach(sec=>{if(sec.id==='ss-bundles'){sec.hidden=!!q;return}let n=0;sec.querySelectorAll('.si').forEach(x=>{const ok=!q||x.dataset.n.includes(q);x.hidden=!ok;if(ok)n++});sec.hidden=!n;any+=n});const em=document.querySelector('.sempty');if(em)em.hidden=!!any});
 /* ===== Discord-style invite cards ===== */
 const INVC={};
 function invLookup(code){
@@ -3122,6 +3123,102 @@ function invSlots(t){const codes=[...new Set([...String(t||'').matchAll(/#invite
 function fillInvCards(){document.querySelectorAll('[data-invcard]:not([data-done])').forEach(el=>{el.dataset.done=1;const c=el.dataset.invcard;invLookup(c).then(r=>{el.innerHTML=invCardHTML(r,c)})})}
 new MutationObserver(()=>{clearTimeout(window.__ivT);window.__ivT=setTimeout(fillInvCards,60)}).observe(document.body,{childList:true,subtree:true});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-invcode]');if(b)S.joinCode=b.dataset.invcode},true);
+
+/* ===== moody collection (inspired by classic shop drops) ===== */
+const feather=(f,s)=>`<path d="M0 0C-3-4-3-11 0-16C3-11 3-4 0 0Z" fill="${f}" stroke="${s}" stroke-width=".5"/><path d="M0-1V-14" stroke="${s}" stroke-width=".5"/>`;
+const HATS5={
+ angel:['Angel','A glowing halo and fluttering wings'],
+ raven:['Nevermore','A raven perched on you, feathers falling'],
+ souls:['Trapped souls','Ghostly hands reaching up from below'],
+ shattered:['Shattered wings','Wings of broken glass'],
+ yulecat:['Yule cat','A black cat in a santa hat peeks over'],
+ snowpals:['Snow pals','Two tiny snowmen keeping you company'],
+ frostcrown:['Frost crown','A crown of ice crystals and drifting snow']
+};
+const HAT5={
+ angel(){const d=lg('agh',[[0,'#fff6c8'],[1,'#ffd23f']])+lg('agw',[[0,'#ffffff'],[1,'#dcdff0']]);
+  const wing=`<g><path d="M14 52C2 46 -6 34 -4 22C2 28 8 30 12 30C6 34 6 40 10 44C6 46 8 50 14 52Z" fill="url(#agw)" stroke="#b9bdd6" stroke-width=".8"/><path d="M-1 26C3 30 7 32 11 32M1 34C4 38 7 40 10 42M6 46C8 47 10 48 13 49" fill="none" stroke="#c9cce0" stroke-width=".8"/>${AN('rotate','0 14 46;-12 14 46;0 14 46',1.4)}</g>`;
+  return [d,`<g>${bob(1.6,2.6)}<ellipse cx="50" cy="-4" rx="20" ry="5" fill="none" stroke="#fff3a6" stroke-width="7" opacity=".25"/><ellipse cx="50" cy="-4" rx="20" ry="5" fill="none" stroke="url(#agh)" stroke-width="3.4"/><ellipse cx="50" cy="-5" rx="17" ry="3.6" fill="none" stroke="#fff" stroke-width=".8" opacity=".8"/></g>`+wing+mir(wing)+spk(78,-6,2.4,'#fff6c8','tw')+spk(18,-2,1.8,'#fff6c8','tw')];},
+ raven(){const d=lg('rvb',[[0,'#3a3a46'],[1,'#0c0c10']]);
+  const bird=`<g><path d="M-10 4C-10-4-4-9 3-8C8-8 10-4 11-1L16 0L11 2C9 6 4 9-2 9C-5 9-8 8-10 4Z" fill="url(#rvb)" stroke="#000" stroke-width=".6"/><path d="M-10 4L-18 10L-9 8Z" fill="#141418"/><path d="M-5 0C-2 4 3 5 6 3" fill="none" stroke="#4b4b5c" stroke-width="1"/><circle cx="6" cy="-4" r="1.5" fill="#ff2d2d"><animate attributeName="opacity" values="1;1;.1;1" keyTimes="0;.9;.95;1" dur="3s" repeatCount="indefinite"/></circle><path d="M-2 9L-3 13M2 9L2 13" stroke="#5a5a66" stroke-width="1"/></g>`;
+  const f=(x,dur,beg)=>fall(x,0,x-8,100,dur,beg,`<g transform="scale(.6)">${feather('#1b1b22','#000')}</g>`,'-30;40');
+  return [d,`<g transform="translate(78 2) scale(1.45)"><g>${sway(4,0,12,3)}${bird}</g></g>`+f(20,6,0)+f(60,7,-3)+f(88,5.5,-1.5)];},
+ souls(){const d=lg('slh',[[0,'#e9e6ff'],[1,'#e9e6ff00']]);
+  const hand=`<path d="M0 22V4C0 1 -1-2-2-6C-3-9 0-10 1-7L3-1L3-12C3-15 7-15 7-12L7-2L8-14C8-17 12-17 12-14L11-2L13-11C13-14 17-14 16-11L14 2C16 0 19 1 18 4L13 12L12 22Z" fill="url(#slh)" stroke="#b8b0ff" stroke-width=".6" opacity=".85"/>`;
+  const h=(x,r,s,beg)=>`<g transform="translate(${x} 96) rotate(${r}) scale(${s})"><g>${AN('translate','0 8;0 -4;0 8',3.6,`begin="${beg}s" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1"`)}${hand}</g></g>`;
+  return [d,h(10,-30,1,0)+h(30,-10,.85,-1.2)+h(66,8,.85,-2)+h(86,30,1,-.6)+`<ellipse cx="50" cy="100" rx="46" ry="6" fill="#7a6bff" opacity=".25"><animate attributeName="opacity" values=".15;.35;.15" dur="3s" repeatCount="indefinite"/></ellipse>`];},
+ shattered(){const d=lg('swg',[[0,'#ffffffee'],[.5,'#cfe9ff99'],[1,'#9bc7ff55']]);
+  const shard=(pts,dl)=>`<path d="M${pts}Z" fill="url(#swg)" stroke="#e8f4ff" stroke-width=".7"><animate attributeName="opacity" values=".95;.55;.95" dur="2.4s" begin="${dl}s" repeatCount="indefinite"/></path>`;
+  const wing=`<g>${AN('rotate','0 14 44;-6 14 44;0 14 44',2.6)}${shard('14 44 -2 26 4 24',0)}${shard('4 24 -8 8 6 14',-.4)}${shard('6 14 2 2 14 12',-.8)}${shard('-2 26 -12 22 -8 8',-1.2)}${shard('14 44 4 24 14 30',-1.6)}<path d="M-12 22L-14 21M-9 8L-12 6" stroke="#fff" stroke-width=".8"/></g>`;
+  return [d,wing+mir(wing)+fall(8,30,2,80,3.4,0,`<path d="M0-2L2 1L-1 2Z" fill="#dff1ff"/>`)+fall(92,24,96,84,3.8,-1.6,`<path d="M0-2L2 1L-1 2Z" fill="#dff1ff"/>`)+spk(20,4,1.8,'#fff','tw')];},
+ yulecat(){const d=lg('ycf',[[0,'#2c2c36'],[1,'#0f0f14']])+lg('ych',[[0,'#ff5a5a'],[1,'#b3141f']]);
+  return [d,`<g transform="translate(76 8)"><g>${AN('translate','0 6;0 0;0 0;0 6',4,'keyTimes="0;.2;.8;1"')}
+  <path d="M-12 14C-12 2-6-4 0-4C6-4 12 2 12 14Z" fill="url(#ycf)"/><path d="M-11 2L-12-9L-4-4ZM11 2L12-9L4-4Z" fill="url(#ycf)"/><path d="M-10-1L-10.6-6L-6-3.6Z" fill="#ff9cb6"/>
+  <ellipse cx="-4.4" cy="4" rx="2.4" ry="2.8" fill="#ffe14d"/><ellipse cx="4.4" cy="4" rx="2.4" ry="2.8" fill="#ffe14d"/><ellipse cx="-4.4" cy="4" rx=".9" ry="2.4" fill="#111"><animate attributeName="rx" values=".9;.9;.2;.9" keyTimes="0;.85;.9;1" dur="4s" repeatCount="indefinite"/></ellipse><ellipse cx="4.4" cy="4" rx=".9" ry="2.4" fill="#111"><animate attributeName="rx" values=".9;.9;.2;.9" keyTimes="0;.85;.9;1" dur="4s" repeatCount="indefinite"/></ellipse>
+  <path d="M-1 8.6L0 9.6L1 8.6Z" fill="#ff9cb6"/><path d="M-9 9H-16M-9 11L-15 13M9 9H16M9 11L15 13" stroke="#ccc" stroke-width=".5"/>
+  <path d="M-9-3C-8-12 2-16 10-10C12-8 14-6 16-2L8-6C4-5-2-5-9-3Z" fill="url(#ych)"/><path d="M-10-3C-4-6 4-6 10-4" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="16" cy="-2" r="2.6" fill="#fff"/></g></g>`+spk(60,2,1.6,'#fff','tw')];},
+ snowpals(){const d=rg('snb',[[0,'#ffffff'],[1,'#cfd8e6']]);
+  const pal=(x,s,col,beg)=>`<g transform="translate(${x} 88) scale(${s})"><g>${AN('rotate','-4 0 8;4 0 8;-4 0 8',2.4,`begin="${beg}s"`)}<circle cy="2" r="8" fill="url(#snb)" stroke="#9fb0c8" stroke-width=".6"/><circle cy="-9" r="5.6" fill="url(#snb)" stroke="#9fb0c8" stroke-width=".6"/><circle cx="-2" cy="-10" r=".8" fill="#222"/><circle cx="2" cy="-10" r=".8" fill="#222"/><path d="M0-8.4L4-7.6L0-7.2Z" fill="#ff8a2a"/><path d="M-6-4.6Q0-3 6-4.6L6-2.6Q0-1 -6-2.6Z" fill="${col}"/><path d="M4-3.4L5 1" stroke="${col}" stroke-width="2"/><circle cy="0" r=".8" fill="#333"/><circle cy="3" r=".8" fill="#333"/><path d="M-5-14H5L3-15V-20H-3V-15Z" fill="#26262e"/></g></g>`;
+  return [d,pal(12,1.15,'#ff4f6d',0)+pal(88,1,'#45b8ff',-1.2)+fall(30,-4,26,96,6,0,`<circle r="1.2" fill="#fff"/>`)+fall(70,-4,74,96,7,-3,`<circle r="1" fill="#fff"/>`)+fall(50,-8,46,96,6.4,-1.6,`<circle r="1.1" fill="#fff"/>`)];},
+ frostcrown(){const d=lg('frc',[[0,'#ffffff'],[.5,'#bfe9ff'],[1,'#5fb6ff']]);
+  const sp=(x,h,w)=>`<path d="M${x-w} 14L${x} ${14-h}L${x+w} 14Z" fill="url(#frc)" stroke="#e6f6ff" stroke-width=".7"/><path d="M${x} ${14-h}V12" stroke="#fff" stroke-width=".6" opacity=".7"/>`;
+  return [d,`<g>${bob(1.2,3)}${sp(28,12,4)}${sp(38,20,5)}${sp(50,28,6)}${sp(62,20,5)}${sp(72,12,4)}<path d="M22 14Q50 22 78 14L78 18Q50 26 22 18Z" fill="url(#frc)" stroke="#e6f6ff" stroke-width=".7"/><circle cx="50" cy="19" r="2.6" fill="#7fe0ff" stroke="#fff" stroke-width=".7"><animate attributeName="fill" values="#7fe0ff;#ffffff;#7fe0ff" dur="2s" repeatCount="indefinite"/></circle></g>`+spk(50,-18,2.6,'#fff','tw')+spk(30,-2,1.6,'#fff','tw')+spk(72,-4,1.8,'#fff','tw')+fall(16,10,10,90,5,0,`<path d="M0-2V2M-2 0H2" stroke="#fff" stroke-width=".7"/>`)+fall(84,6,92,92,5.6,-2.6,`<path d="M0-2V2M-2 0H2" stroke="#fff" stroke-width=".7"/>`)];}
+};
+Object.assign(HATS,HATS5);Object.assign(HAT2,HAT5);
+Object.assign(RAR,{'hat:angel':'Legendary','hat:raven':'Legendary','hat:souls':'Epic','hat:shattered':'Legendary','hat:yulecat':'Epic','hat:snowpals':'Rare','hat:frostcrown':'Epic'});
+SHOPSEC.splice(1,0,['noirs','🖤','Midnight','Dark, moody and a little haunted',['raven','souls','shattered','angel','yulecat']]);
+SHOPSEC[0][4].unshift('angel','raven','shattered');
+SHOPSEC.find(x=>x[0]==='spooky')[4].push('souls');
+SHOPSEC.splice(SHOPSEC.findIndex(x=>x[0]==='space'),0,['winter','❄️','Winter','Snow, frost and cozy',['frostcrown','snowpals','yulecat','beanie']]);
+
+/* ===== bundles ===== */
+const BUNDLES=[
+ ['sakura','Sakura dream',['hat:sakura','plate:sakura','pfx:sakura'],'#ff7fb0'],
+ ['lofi','Lofi night',['hat:moonlit','plate:starry','pfx:fireflies'],'#8f7bff'],
+ ['winter','Winter wonder',['hat:frostcrown','plate:aurora','pfx:snow'],'#5fb6ff'],
+ ['angel','Heaven sent',['hat:angel','plate:gold','pfx:stars'],'#ffd23f'],
+ ['haunt','Haunted',['hat:souls','plate:noir','pfx:embers'],'#9b8cff']
+];
+function bundleHTML(u,p,owned){
+ return `<div class="ssec" id="ss-bundles" style="--sa:#ff73fa"><div class="ssh"><span class="se">🎁</span><div><h2>Bundles</h2><p>Matching sets. One tap gets all of it.</p></div><span class="cnt">${BUNDLES.length} sets</span></div><div class="sdiv"></div><div class="bgrid">${BUNDLES.map(([id,n,items,col])=>{
+  const ok=items.filter(x=>SHOPCATS[x.split(':')[0]]?.[1][x.split(':')[1]]);const tp={...p};ok.forEach(x=>{const[c,k]=x.split(':');tp[c]=k});const has=ok.every(x=>owned.has(x));
+  return `<div class="bun" style="--bc:${col}" data-bundle="${id}"><div class="bunp"><div class="buna">${avHTML(u,84,tp,false)}</div><div class="bunc"><div class="card">${previewCard(u,tp)}</div></div></div><div class="bunb"><b>${ok.length}pc ${esc(n)}</b><small>${ok.map(x=>esc(SHOPCATS[x.split(':')[0]][1][x.split(':')[1]][0])).join(' · ')}</small><div class="sb"><span class="price">${has?`${ic('check',16)} Owned`:'Free'}</span>${me&&canWrite?`<button class="btn sm${has?' alt':''}" data-getbundle="${id}">${has?'Wear set':'Get bundle'}</button>`:''}</div></div></div>`}).join('')}</div></div>`;
+}
+function getBundle(id){const b=BUNDLES.find(x=>x[0]===id);if(!b||!me)return;const p={...(S.profiles[me]||{})};p.owned=[...new Set([...(p.owned||[]),...b[2]])];b[2].forEach(x=>{const[c,k]=x.split(':');if(SHOPCATS[c]?.[1][k])p[c]=k});saveShop(p,b[1]+' equipped')}
+
+/* ===== item popup with color variants and live previews ===== */
+const HVAR=[['#ff4f6d','#7a6bff'],['#ffd23f','#ff8a2a'],['#3ad29f','#45b8ff'],['#f4f4f8','#b9b5c6'],['#1b1b22','#5a5a66'],['#ff73fa','#8f7bff']];
+const tintable=k=>{try{return hatSVG(k,{color:'#111111',color2:'#222222'})!==hatSVG(k,{color:'#eeeeee',color2:'#dddddd'})}catch{return false}};
+let SHOPM=null;
+function openItem(id,vi){
+ const [cat,k]=id.split(':');const it=SHOPCATS[cat]?.[1][k];if(!it)return;const u=me||'guest',p=S.profiles[u]||{};const owned=new Set(p.owned||[]);
+ const tv=cat==='hat'&&tintable(k);const cur=vi??(p.hat===k&&p.hatc?HVAR.findIndex(v=>v[0]===p.hatc):-1);
+ const tp={...p,[cat]:k};if(tv&&cur>=0){tp.hatc=HVAR[cur][0];tp.hatc2=HVAR[cur][1]}else if(cat==='hat'){tp.hatc=null;tp.hatc2=null}
+ const r=rar(id),has=owned.has(id),on=p[cat]===k&&(!tv||cur<0?!p.hatc:p.hatc===tp.hatc);
+ const sec=(cat==='hat'?SHOPSEC:[]).find(x=>x[0]!=='featured'&&x[4].includes(k));
+ SHOPM={id,vi:cur};let el=$('#shopm');if(!el){el=document.createElement('div');el.id='shopm';document.body.append(el)}
+ el.innerHTML=`<div class="smbk" data-smclose></div><div class="smw" role="dialog" aria-label="${esc(it[0])}"><div class="sml">
+ <div class="smav">${cat==='hat'?avHTML(u,150,tp,false):cat==='plate'?`<div class="it plate pl-${k}" style="width:100%">${avHTML(u,36,p,false)}<span>${nameHTML(u,p)}</span></div>`:`<div class="card">${previewCard(u,tp)}</div>`}</div>
+ <h2>${esc(it[0])}</h2><p>${esc(it[1])}</p><span class="tag t-${r}">${r}</span>
+ ${tv?`<div class="smv"><small>Colors: <b>${cur<0?'Your colors':['Rose','Gold','Mint','Pearl','Onyx','Candy'][cur]}</b></small><div><button class="smsw${cur<0?' on':''}" data-smvar="-1" style="background:linear-gradient(135deg,${sc(p.color,'#ff4f6d')},${sc(p.color2,'#7a6bff')})" aria-label="Your colors"></button>${HVAR.map((v,i)=>`<button class="smsw${cur===i?' on':''}" data-smvar="${i}" style="background:linear-gradient(135deg,${v[0]},${v[1]})" aria-label="Color ${i+1}"></button>`).join('')}</div></div>`:''}
+ <div class="smbuy"><span class="price">${has?`${ic('check',16)} Owned`:'Free'}</span>${!me||!canWrite?'':on?`<button class="btn alt" data-unequip="${cat}" data-smclose>Unequip</button>`:`<button class="btn" data-smget="${id}">${has?'Equip':'Get it'}</button>`}</div>
+ </div><div class="smr" style="--sa:${sec?({anime:'#ff7fb0',lofi:'#8f7bff',food:'#ff9d3a',fantasy:'#45b8ff',space:'#5b3fd6',nature:'#3ad29f',spooky:'#9b8cff',noirs:'#3a3a46',winter:'#5fb6ff',cyber:'#00e5ff'}[sec[0]]||'#7a6bff'):'#7a6bff'}">
+ <div class="smtop">${sec?`<span class="smsec">${sec[1]} ${esc(sec[2])}</span>`:''}<button class="smx" data-smclose aria-label="Close">${ic('x',18)}</button></div>
+ <div class="smcard"><div class="card">${previewCard(u,tp)}</div></div>
+ <div class="smchat">${avHTML(u,40,tp,false)}<div><div class="who">${nameHTML(u,tp)} <span class="ts">Today at ${new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}</span></div><div>Look at my beautiful decoration ✨</div></div></div>
+ </div></div>`;
+ requestAnimationFrame(()=>el.classList.add('open'));
+}
+function closeItem(){const el=$('#shopm');if(!el)return;el.classList.remove('open');SHOPM=null;setTimeout(()=>{if(!SHOPM)el.remove()},220)}
+document.addEventListener('click',e=>{
+ const t=e.target;
+ if(t.closest('[data-smclose]')){if(!t.closest('[data-unequip]'))closeItem();else setTimeout(closeItem,0);return}
+ const v=t.closest('[data-smvar]');if(v&&SHOPM){openItem(SHOPM.id,+v.dataset.smvar);return}
+ const g=t.closest('[data-smget]');if(g&&SHOPM){const id=g.dataset.smget,[cat,k]=id.split(':');const p={...(S.profiles[me]||{})};p.owned=[...new Set([...(p.owned||[]),id])];p[cat]=k;if(cat==='hat'){const vi=SHOPM.vi;p.hatc=vi>=0?HVAR[vi][0]:null;p.hatc2=vi>=0?HVAR[vi][1]:null}saveShop(p,'Equipped '+SHOPCATS[cat][1][k][0],id);closeItem();return}
+ const b=t.closest('[data-getbundle]');if(b){getBundle(b.dataset.getbundle);return}
+ const si=t.closest('.si[data-item]');if(si&&!t.closest('button')){openItem(si.dataset.item);return}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&SHOPM)closeItem()});
 
 const box=$('#box');
 box.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}else if(e.key==='Escape'&&replyTo){replyTo=null;renderReply()}});
@@ -3558,5 +3655,37 @@ input.tgl:checked::after{transform:translateX(18px);background:#fff}
 .ivc.load .ivi{padding-top:46px}.ivsk{height:14px;border-radius:7px;background:var(--bg3);width:60%;animation:pulse 1.2s ease-in-out infinite}.ivsk.w{width:85%;margin-top:10px}
 @keyframes pulse{50%{opacity:.5}}
 #jprev .ivc{margin-top:14px;max-width:none}
-</style>
+
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px;padding:16px clamp(16px,3vw,28px)}
+.bun{border-radius:18px;overflow:hidden;background:var(--bg3);border:1px solid var(--line);transition:transform .25s var(--ease),box-shadow .25s;animation:up .45s var(--ease) both}
+.bun:hover{transform:translateY(-3px);box-shadow:0 14px 34px #0005,0 0 0 1px color-mix(in srgb,var(--bc) 50%,transparent)}
+.bunp{position:relative;height:170px;display:flex;align-items:center;justify-content:center;gap:10px;background:radial-gradient(circle at 30% 50%,color-mix(in srgb,var(--bc) 45%,transparent),transparent 60%),linear-gradient(135deg,color-mix(in srgb,var(--bc) 25%,var(--bg0)),var(--bg0));overflow:hidden}
+.bunc{transform:scale(.42) rotate(4deg);transform-origin:center;width:300px;margin:0 -90px;pointer-events:none;filter:drop-shadow(0 10px 20px #0007)}
+.buna{position:relative;z-index:1}
+.bunb{padding:12px 14px}.bunb b{font:800 17px Figtree,sans-serif}.bunb small{display:block;color:var(--mute);margin:2px 0 10px}
+.si[data-item]{cursor:pointer}
+#shopm{position:fixed;inset:0;z-index:9500;display:grid;place-items:center;padding:16px}
+#shopm .smbk{position:absolute;inset:0;background:#000b;opacity:0;transition:opacity .2s}
+#shopm.open .smbk{opacity:1}
+.smw{position:relative;display:flex;width:min(860px,100%);max-height:calc(100vh - 32px);border-radius:18px;overflow:hidden;background:var(--bg2);box-shadow:0 30px 80px #000a;transform:scale(.94) translateY(10px);opacity:0;transition:transform .28s var(--ease),opacity .2s}
+#shopm.open .smw{transform:none;opacity:1}
+.sml{width:300px;flex:none;padding:28px 22px 22px;display:flex;flex-direction:column;overflow:auto}
+.smav{display:grid;place-items:center;min-height:200px;margin-bottom:10px}
+.smav .card{transform:scale(.8);transform-origin:top center;margin-bottom:-60px}
+.sml .tag{position:static}.sml h2{margin:4px 0 2px;font:800 24px Figtree,sans-serif}.sml p{margin:0 0 8px;color:var(--mute)}.sml .tag{align-self:flex-start}
+.smv{margin-top:14px}.smv small{color:var(--mute)}.smv small b{color:var(--ink)}.smv>div{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.smsw{width:28px;height:28px;border-radius:50%;box-shadow:inset 0 0 0 2px #0003;transition:transform .15s}.smsw:hover{transform:scale(1.12)}.smsw.on{outline:2px solid var(--ink);outline-offset:3px}
+.smbuy{margin-top:auto;padding-top:20px;display:flex;align-items:center;justify-content:space-between;gap:10px}.smbuy .btn{flex:1;height:44px;font-size:15px}
+.smr{flex:1;position:relative;min-height:460px;padding:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(circle at 70% 20%,color-mix(in srgb,var(--sa) 80%,#fff 0%),transparent 55%),linear-gradient(135deg,color-mix(in srgb,var(--sa) 70%,#000),color-mix(in srgb,var(--sa) 30%,#120018));overflow:hidden}
+.smr::before{content:"";position:absolute;inset:-40%;background:conic-gradient(from 0deg,transparent,#ffffff14,transparent 30%);animation:smspin 12s linear infinite}
+@keyframes smspin{to{transform:rotate(360deg)}}
+.smtop{position:absolute;top:12px;left:14px;right:12px;display:flex;align-items:center;z-index:2}
+.smsec{background:#0006;color:#fff;font-weight:800;font-size:12.5px;padding:5px 10px;border-radius:8px;backdrop-filter:blur(6px)}
+.smx{margin-left:auto;width:34px;height:34px;border-radius:10px;background:#0006;color:#fff;display:grid;place-items:center}
+.smcard{position:relative;z-index:1;width:300px;transform:scale(.78);margin:-30px 0 -40px;filter:drop-shadow(0 16px 30px #0008)}
+.smchat{position:relative;z-index:1;display:flex;gap:12px;align-items:flex-start;width:min(360px,100%);padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--bg1,#1e1f22) 92%,transparent);box-shadow:0 12px 30px #0007;color:var(--ink)}
+.smchat .who{font-weight:700}.smchat .ts{color:var(--mute);font-size:11.5px;font-weight:500;margin-left:4px}
+@media (max-width:700px){.smw{flex-direction:column;overflow:auto}.sml{width:auto}.smr{min-height:380px}}
+@media (prefers-reduced-motion:reduce){.smr::before{animation:none}}
+.smcard .card,.bunc .card{position:relative;top:auto;left:auto;right:auto;margin:0;width:300px;animation:none}</style>
 </body></html>
