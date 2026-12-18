@@ -1256,7 +1256,7 @@ function sName(u){
  if(S.view?.k!=='s')return nameHTML(u);
  const p=S.profiles[u]||{};const cr=topRole(u,r=>r.data.color);const st=cr?.data.style;
  const q=cr&&(st==='gradient'||st==='holo'||!p.fx||p.fx==='none')?{...p,color:cr.data.color,color2:cr.data.color2||cr.data.color,color3:cr.data.color3||cr.data.color2||cr.data.color,fx:rfx(st)}:p;
- const ir=topRole(u,r=>r.data.icon||r.data.iconImg);
+ const ir=iconRoleOf(u);
  return nameHTML(u,q)+(ir?roleIcon(ir.data):'')+(+S.boosts?.[u]?.n>0?`<span class="bgem" data-tip="Server Booster">${ic('gem',13)}</span>`:'');
 }
 function rolesSection(u){
@@ -1460,7 +1460,7 @@ function importModal(){
 /* ---- social: membership, invites, friends, DMs ---- */
 const MARK='<svg viewBox="0 0 100 100" width="30" height="30" aria-hidden="true"><path d="M50 27q-1.5-6 1-11" fill="none" stroke="#5cc06e" stroke-width="3" stroke-linecap="round"/><path d="M49.5 21c-6 0-10-4-11-9 6 0 10 4 11 9z" fill="#7fd18c"/><path d="M60 1 49 15h7l-4 11 13-15h-7l5-10z" fill="#ffd23f" stroke="#e8a33a" stroke-width="1" stroke-linejoin="round"/><path d="M28 26h44c9 0 16 7 16 16v20c0 9-7 16-16 16H48l-15 12c-2 1-4 0-4-2v-10c-8-1-15-8-15-16V42c0-9 7-16 14-16z" fill="#fff"/><ellipse cx="38" cy="51" rx="6.5" ry="8" fill="#1d1e21"/><ellipse cx="62" cy="51" rx="6.5" ry="8" fill="#1d1e21"/><circle cx="40" cy="48" r="2.2" fill="#fff"/><circle cx="64" cy="48" r="2.2" fill="#fff"/><path d="M43 64q7 6 14 0" fill="none" stroke="#1d1e21" stroke-width="3.2" stroke-linecap="round"/></svg>';
 const mySids=()=>new Set([...((S.profiles[me]?.servers)||[]),...S.allServers.filter(s=>s.data.owner===me).map(s=>s.id)]);
-function syncServers(){const m=mySids();S.servers=S.allServers.filter(s=>m.has(s.id));try{syncPingSubs()}catch{}}
+function syncServers(){const m=mySids();S.servers=S.allServers.filter(s=>m.has(s.id));try{syncPingSubs()}catch{}try{syncActSubs()}catch{}}
 function srvMembers(sid){const s=S.allServers.find(x=>x.id===sid);const cur=S.view?.sid===sid;return Object.keys(S.profiles).filter(u=>((S.profiles[u].servers||[]).includes(sid)&&!(cur&&S.members?.[u]?.kicked))||s?.data.owner===u)}
 async function saveMe(p){S.profiles[me]=p;syncServers();await db.doc('profiles/'+me).set(p)}
 async function joinServer(sid){
@@ -1501,7 +1501,7 @@ function joinModal(prefill){
 }
 function serverMenu(){
  const s=curServer();if(!s)return;const m=$('#smenu');m.style.top=($('#sidehead').offsetHeight+6)+'px';if(m.classList.contains('open')){m.classList.remove('open');return}
- m.innerHTML=`<button class="boostmi" data-boostm>${ic('gem',17)}<span>Server Boost</span></button><button data-invite>${ic('plus',17)}<span>Invite people</span></button>${can('server')||can('roles')||can('channels')?`<button data-opensettings>${ic('gear',17)}<span>Server settings</span></button>`:''}<button data-editme>${ic('palette',17)}<span>Edit my profile</span></button>${s.data.owner!==me?`<div class="sep2"></div><button class="dang" data-leave="${esc(s.id)}">${ic('x',17)}<span>Leave server</span></button>`:''}`;
+ m.innerHTML=`<button class="boostmi" data-boostm>${ic('gem',17)}<span>Server Boost</span></button><button data-invite>${ic('plus',17)}<span>Invite people</span></button>${can('server')||can('roles')||can('channels')?`<button data-opensettings>${ic('gear',17)}<span>Server settings</span></button>`:''}<button data-editme>${ic('palette',17)}<span>Edit my profile</span></button><button data-riconm>${ic('shield',17)}<span>Choose role icon</span></button>${s.data.owner!==me?`<div class="sep2"></div><button class="dang" data-leave="${esc(s.id)}">${ic('x',17)}<span>Leave server</span></button>`:''}`;
  m.classList.add('open');
 }
 /* friends */
@@ -1583,7 +1583,7 @@ function applyTheme(){
 function renderRail(){
  const v=S.view;
  let h=`<button class="srv home${v&&(v.k==='d'||v.k==='home')?' cur':''}" data-home data-tip="Home">${MARK}${badge(incoming().length)}</button>${S.dms.filter(d=>dmUnread(d)&&!viewingDM(d.id)).slice(0,6).map(d=>{const u=dmPartner(d);return S.profiles[u]?`<button class="srv dmr" data-dm="${esc(u)}" data-tip="${esc(name(u))}">${avHTML(u,48,undefined,false)}${badge(dmUnread(d))}</button>`:''}).join('')}<button class="srv shopb${v?.k==='shop'?' cur':''}" data-shop data-tip="Shop">${ic('bag',22)}</button><div class="sep"></div>`;
- h+=S.servers.map(s=>{const d=s.data;const bg=d.icon?`background-image:url('${esc(blob(d.icon))}');`:`background-image:linear-gradient(140deg,${sc(d.color)},${sc(d.accent,sc(d.color))});`;return `<button class="srv${v?.sid===s.id?' cur':''}${lvlOf(srvBoosts(s))>=1?' bl1':''}" data-sid="${esc(s.id)}" data-tip="${esc(d.name)}" style="${bg};font-family:${fam(d.font)};font-size:${d.font==='pixel'?'11px':'16px'}">${d.icon?'':esc((d.name||'?').split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase())}${S.pings[s.id]&&!mutedSrv.has(s.id)?badge(S.pings[s.id].n):''}</button>`}).join('');
+ h+=S.servers.map(s=>{const d=s.data;const bg=d.icon?`background-image:url('${esc(blob(d.icon))}');`:`background-image:linear-gradient(140deg,${sc(d.color)},${sc(d.accent,sc(d.color))});`;return `<button class="srv${v?.sid===s.id?' cur':''}${lvlOf(srvBoosts(s))>=1?' bl1':''}${srvUnread(s.id)?' unr':''}" data-sid="${esc(s.id)}" data-tip="${esc(d.name)}" style="${bg};font-family:${fam(d.font)};font-size:${d.font==='pixel'?'11px':'16px'}">${d.icon?'':esc((d.name||'?').split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase())}${S.pings[s.id]&&!mutedSrv.has(s.id)?badge(S.pings[s.id].n):''}</button>`}).join('');
  if(canWrite&&me)h+=`<button class="srv tool" data-addsrv data-tip="Create a server">${ic('plus',24)}</button>`;
  $('#rail').innerHTML=h;
 }
@@ -1593,7 +1593,7 @@ function renderSide(){try{updateBadge()}catch{}
   const s=curServer();const d=s?.data||{};$('#sidetitle').innerHTML=esc(d.name||'Server')+(lvlOf(liveBoosts())>=1?`<span class="sgem" data-tip="Level ${lvlOf(liveBoosts())} boosted">${ic('gem',14)}</span>`:'');$('#sidedesc').textContent=d.desc||'';
   $('#srvset').hidden=false;
   const mc=can('channels');
-  const chRow=c=>{const cd=c.data,cc=cd.color?sc(cd.color):null;return `<div class="ch chl"><button class="it${v.cid===c.id?' cur':''}" data-cid="${esc(c.id)}"${cc?` style="--chc:${cc}"`:''}><span class="h">${!cd.icon||cd.icon==='#'?ic('hash',18):esc(cd.icon)}</span><span${cc?' class="chn"':''}>${esc(cd.name)}</span>${S.pings[v.sid]&&S.pings[v.sid].cid===c.id&&v.cid!==c.id?badge(S.pings[v.sid].n):''}${cd.locked?`<span class="chb" data-tip="Announcement channel">${ic('mega',13)}</span>`:''}${cd.slow?`<span class="chb" data-tip="Slow mode: ${esc(SLOW[cd.slow]||cd.slow+'s')}">${ic('clock',13)}</span>`:''}</button>${mc?`<button class="ibtn" data-chset="${esc(c.id)}" data-tip="Edit channel">${ic('gear',15)}</button>`:''}</div>`};
+  const chRow=c=>{const cd=c.data,cc=cd.color?sc(cd.color):null;return `<div class="ch chl"><button class="it${v.cid===c.id?' cur':''}${chUnread(v.sid,c.id)?' unr':''}" data-cid="${esc(c.id)}"${cc?` style="--chc:${cc}"`:''}><span class="h">${!cd.icon||cd.icon==='#'?ic('hash',18):esc(cd.icon)}</span><span${cc?' class="chn"':''}>${esc(cd.name)}</span>${S.pings[v.sid]&&S.pings[v.sid].cid===c.id&&v.cid!==c.id?badge(S.pings[v.sid].n):''}${cd.locked?`<span class="chb" data-tip="Announcement channel">${ic('mega',13)}</span>`:''}${cd.slow?`<span class="chb" data-tip="Slow mode: ${esc(SLOW[cd.slow]||cd.slow+'s')}">${ic('clock',13)}</span>`:''}</button>${mc?`<button class="ibtn" data-chset="${esc(c.id)}" data-tip="Edit channel">${ic('gear',15)}</button>`:''}</div>`};
   const valid=new Set(S.cats.map(x=>x.id));const loose=S.channels.filter(c=>!valid.has(c.data.cat));
   const bn=liveBoosts();let h=`<div data-boostm>${boostBar(bn)}</div>`;
   if(!S.cats.length)h+=`<div class="lab"><span>Text channels</span>${mc?`<button class="ibtn" data-addch="" data-tip="Create channel">${ic('plus',16)}</button>`:''}</div>`;
@@ -1630,7 +1630,7 @@ function renderMembers(){
  const row=(u,o)=>`<button class="it${o?'':' off'}${plateCls(u)}" data-prof="${esc(u)}">${avHTML(u,34)}<span><span>${sName(u)}</span><small class="st">${esc(S.profiles[u]?.statusText||'')}</small></span></button>`;
  const srt=a=>a.sort((x,y)=>name(x).localeCompare(name(y)));
  let on=srt(ids.filter(u=>statusOf(u)!=='off'));const off=srt(ids.filter(u=>statusOf(u)==='off'));let h='';
- for(const r of S.roles.filter(r=>r.data.hoist)){const g=on.filter(u=>topRole(u,x=>x.data.hoist)?.id===r.id);if(!g.length)continue;on=on.filter(u=>!g.includes(u));h+=`<div class="lab rl"><span>${roleIcon(r.data,14)}${roleNameHTML(r.data)} — ${g.length}</span></div>`+g.map(u=>row(u,1)).join('')}
+ for(const r of [...S.roles,BOOSTER].filter(r=>r.data.hoist)){const g=on.filter(u=>topRole(u,x=>x.data.hoist)?.id===r.id);if(!g.length)continue;on=on.filter(u=>!g.includes(u));h+=`<div class="lab rl"><span>${roleIcon(r.data,14)}${roleNameHTML(r.data)} — ${g.length}</span></div>`+g.map(u=>row(u,1)).join('')}
  if(on.length)h+=`<div class="lab">Online — ${on.length}</div>${on.map(u=>row(u,1)).join('')}`;
  if(off.length)h+=`<div class="lab">Offline — ${off.length}</div>${off.map(u=>row(u,0)).join('')}`;
  if(S.bots.length)h+=`<div class="lab">Bots — ${S.bots.length}</div>${S.bots.map(b=>`<button class="it" data-botcard="${esc(b.id)}">${botAv(b.id,34,1)}<span><span>${botName(b.id)}</span><small class="st">${esc(b.data.desc||'')}</small></span></button>`).join('')}`;
@@ -1721,7 +1721,7 @@ function openServer(sid){
  unSrv.push(db.collection(base+'/members').onSnapshot(s=>{S.members={};s.docs.forEach(d=>S.members[d.id]=d.data());if(S.view?.sid===sid)afterMembers()},()=>{}));
  presence();
 }
-function openChannel(cid,keepNav){if(unMsg)unMsg();S.q='';$('#q').value='';replyTo=null;renderReply();S.view.cid=cid;{const pp=S.pings[S.view.sid];if(pp&&(!pp.cid||pp.cid===cid))clearPing(S.view.sid)}renderSide();renderHead();setComposer();subMsgs();presence();if(!keepNav)closeNav()}
+function openChannel(cid,keepNav){if(unMsg)unMsg();S.q='';$('#q').value='';replyTo=null;renderReply();S.view.cid=cid;markRead(cid);{const pp=S.pings[S.view.sid];if(pp&&(!pp.cid||pp.cid===cid))clearPing(S.view.sid)}renderSide();renderHead();setComposer();subMsgs();presence();if(!keepNav)closeNav()}
 function openDM(u){if(!me)return;if(u!==me&&S.profiles[u]?.dmp==='friends'&&friendState(u)!=='friend'&&!S.dms.find(x=>x.id===pairId(me,u))){toast(name(u)+' only accepts DMs from friends');return}resetView();if(u!==me&&!S.dms.find(x=>x.id===pairId(me,u)))touchDM(u,Date.now(),'');S.view={k:'d',other:u,pair:pairId(me,u)};hiddenDMs.delete(S.view.pair);saveSet('zap-hid',hiddenDMs);S.msgs=[];renderAll();markDMRead(S.view.pair);subMsgs();presence();closeNav()}
 function openHome(){resetView();S.view={k:'home'};renderAll();$('#msgs').innerHTML=homeHTML();presence();closeNav()}
 function showLoading(){$('#msgs').innerHTML='<div style="padding-top:20px">'+Array.from({length:7},(_,i)=>`<div class="sk"><i></i><i style="width:${20+i*7%30}%"></i><i style="width:${40+i*13%45}%"></i>${i%3?'':'<i style="width:30%"></i>'}</div>`).join('')+'</div>'}
@@ -1953,9 +1953,9 @@ function renderShop(anim){
  <div class="feat"><div><span class="tag t-Legendary">Legendary set</span><h2>The Noir collection</h2><p>Fedora and film-grain avatar, a rain-soaked nameplate and a spotlight downpour across your profile.</p>${me&&canWrite?(wearing?`<button class="btn alt" disabled>${ic('check',18)} Wearing it</button>`:`<button class="btn" data-getset style="background:#fff;color:#111;box-shadow:none">${ic(hasSet?'check':'bag',18)} ${hasSet?'Wear the set':'Get the full set'}</button>`):''}</div><div class="card">${previewCard(u,np)}</div></div>
  <div class="tabs">${Object.entries(SHOPCATS).map(([k,[t]])=>`<button class="${k===tab?'cur':''}" data-tab="${k}">${t}</button>`).join('')}</div>`;
  const secs=shopSections(tab,items);const SA={featured:'#ffd23f',anime:'#ff7fb0',lofi:'#8f7bff',food:'#ff9d3a',fantasy:'#45b8ff',space:'#5b3fd6',nature:'#3ad29f',spooky:'#9b8cff',fun:'#ff4f6d',party:'#ff4f6d',cyber:'#00e5ff',exclusive:'#e6c35c',retro:'#3ad29f',elements:'#ff6a2e',more:'#8a8f98'};
- h+=`<div class="schips"><label class="shq">${ic('search',15)}<input id="shq" placeholder="Search ${esc(SHOPCATS[tab][0].toLowerCase())}" autocomplete="off"></label>${tab==='hat'?'<button data-jump="bundles">🎁 Bundles</button>':''}${secs.map(([id,e,t])=>`<button data-jump="${id}">${e} ${esc(t)}</button>`).join('')}</div>`;
+ h+=`<div class="schips"><label class="shq">${ic('search',15)}<input id="shq" placeholder="Search ${esc(SHOPCATS[tab][0].toLowerCase())}" autocomplete="off"></label>${tab==='hat'?`<button data-jump="bundles">${sIco('bundles').replace('width="22" height="22"','width="15" height="15"')}Bundles</button>`:''}${secs.map(([id,e,t])=>`<button data-jump="${id}">${sIco(id).replace('width="22" height="22"','width="15" height="15"')}${esc(t)}</button>`).join('')}</div>`;
  if(tab==='hat')h+=bundleHTML(u,p,owned);
- for(const [sid,se,st,sd,ks] of secs){h+=`<div class="ssec" id="ss-${sid}" style="--sa:${SA[sid]||'#8a8f98'}"><div class="ssh"><span class="se">${se}</span><div><h2>${esc(st)}</h2>${sd?`<p>${esc(sd)}</p>`:''}</div><span class="cnt">${ks.length} item${ks.length===1?'':'s'}</span></div><div class="sdiv"></div><div class="sgrid">`;
+ for(const [sid,se,st,sd,ks] of secs){h+=`<div class="ssec" id="ss-${sid}" style="--sa:${SA[sid]||'#8a8f98'}"><div class="ssh"><span class="se">${sIco(sid)}</span><div><h2>${esc(st)}</h2>${sd?`<p>${esc(sd)}</p>`:''}</div><span class="cnt">${ks.length} item${ks.length===1?'':'s'}</span></div><div class="sdiv"></div><div class="sgrid">`;
  for(const k of ks){const [n,desc]=items[k];
   const id=tab+':'+k,has=owned.has(id),on=p[tab]===k,tp={...p,[tab]:k},r=rar(id);
   const prev=tab==='hat'?`<div class="sp">${avHTML(u,92,tp,false)}</div>`:tab==='plate'?`<div class="sp"><span class="tag t-${r}">${r}</span><div class="it plate pl-${k}">${avHTML(u,32,p,false)}<span>${nameHTML(u,p)}</span></div></div>`:`<div class="sp mini"><span class="tag t-${r}">${r}</span><div class="card">${previewCard(u,tp)}</div></div>`;
@@ -3180,7 +3180,7 @@ const BUNDLES=[
  ['haunt','Haunted',['hat:souls','plate:noir','pfx:embers'],'#9b8cff']
 ];
 function bundleHTML(u,p,owned){
- return `<div class="ssec" id="ss-bundles" style="--sa:#ff73fa"><div class="ssh"><span class="se">🎁</span><div><h2>Bundles</h2><p>Matching sets. One tap gets all of it.</p></div><span class="cnt">${BUNDLES.length} sets</span></div><div class="sdiv"></div><div class="bgrid">${BUNDLES.map(([id,n,items,col])=>{
+ return `<div class="ssec" id="ss-bundles" style="--sa:#ff73fa"><div class="ssh"><span class="se">${sIco('bundles')}</span><div><h2>Bundles</h2><p>Matching sets. One tap gets all of it.</p></div><span class="cnt">${BUNDLES.length} sets</span></div><div class="sdiv"></div><div class="bgrid">${BUNDLES.map(([id,n,items,col])=>{
   const ok=items.filter(x=>SHOPCATS[x.split(':')[0]]?.[1][x.split(':')[1]]);const tp={...p};ok.forEach(x=>{const[c,k]=x.split(':');tp[c]=k});const has=ok.every(x=>owned.has(x));
   return `<div class="bun" style="--bc:${col}" data-bundle="${id}"><div class="bunp"><div class="buna">${avHTML(u,84,tp,false)}</div><div class="bunc"><div class="card">${previewCard(u,tp)}</div></div></div><div class="bunb"><b>${ok.length}pc ${esc(n)}</b><small>${ok.map(x=>esc(SHOPCATS[x.split(':')[0]][1][x.split(':')[1]][0])).join(' · ')}</small><div class="sb"><span class="price">${has?`${ic('check',16)} Owned`:'Free'}</span>${me&&canWrite?`<button class="btn sm${has?' alt':''}" data-getbundle="${id}">${has?'Wear set':'Get bundle'}</button>`:''}</div></div></div>`}).join('')}</div></div>`;
 }
@@ -3203,9 +3203,9 @@ function openItem(id,vi){
  ${tv?`<div class="smv"><small>Colors: <b>${cur<0?'Your colors':['Rose','Gold','Mint','Pearl','Onyx','Candy'][cur]}</b></small><div><button class="smsw${cur<0?' on':''}" data-smvar="-1" style="background:linear-gradient(135deg,${sc(p.color,'#ff4f6d')},${sc(p.color2,'#7a6bff')})" aria-label="Your colors"></button>${HVAR.map((v,i)=>`<button class="smsw${cur===i?' on':''}" data-smvar="${i}" style="background:linear-gradient(135deg,${v[0]},${v[1]})" aria-label="Color ${i+1}"></button>`).join('')}</div></div>`:''}
  <div class="smbuy"><span class="price">${has?`${ic('check',16)} Owned`:'Free'}</span>${!me||!canWrite?'':on?`<button class="btn alt" data-unequip="${cat}" data-smclose>Unequip</button>`:`<button class="btn" data-smget="${id}">${has?'Equip':'Get it'}</button>`}</div>
  </div><div class="smr" style="--sa:${sec?({anime:'#ff7fb0',lofi:'#8f7bff',food:'#ff9d3a',fantasy:'#45b8ff',space:'#5b3fd6',nature:'#3ad29f',spooky:'#9b8cff',noirs:'#3a3a46',winter:'#5fb6ff',cyber:'#00e5ff'}[sec[0]]||'#7a6bff'):'#7a6bff'}">
- <div class="smtop">${sec?`<span class="smsec">${sec[1]} ${esc(sec[2])}</span>`:''}<button class="smx" data-smclose aria-label="Close">${ic('x',18)}</button></div>
+ <div class="smtop">${sec?`<span class="smsec">${esc(sec[2])}</span>`:''}<button class="smx" data-smclose aria-label="Close">${ic('x',18)}</button></div>
  <div class="smcard"><div class="card">${previewCard(u,tp)}</div></div>
- <div class="smchat">${avHTML(u,40,tp,false)}<div><div class="who">${nameHTML(u,tp)} <span class="ts">Today at ${new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}</span></div><div>Look at my beautiful decoration ✨</div></div></div>
+ <div class="smchat">${avHTML(u,40,tp,false)}<div><div class="who">${nameHTML(u,tp)} <span class="ts">Today at ${new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}</span></div><div>Look at my beautiful decoration</div></div></div>
  </div></div>`;
  requestAnimationFrame(()=>el.classList.add('open'));
 }
@@ -3333,6 +3333,148 @@ pfxHTML=function(k){
  for(let i=0;i<PFXN[k];i++)h+=`<i style="left:${(r(i)*100).toFixed(1)}%;top:${(r(i+3)*85).toFixed(1)}%;--d:${(2.6+r(i+50)*4).toFixed(2)}s;--dl:${(-r(i+99)*7).toFixed(2)}s;--s:${(.55+r(i+7)*.9).toFixed(2)};--h:${Math.round(r(i+11)*360)};--x:${Math.round((r(i+21)-.5)*60)}px">${PFXI[k]?PFXI[k](i):''}</i>`;
  return `<div class="pfx pfx-${k}" aria-hidden="true">${h}</div>`;
 };
+
+/* ===== unread lines (per channel, per server) ===== */
+const ACT={};let READ={};try{READ=JSON.parse(localStorage.getItem('zap-read')||'{}')}catch{}
+const actSubs=new Map();
+const saveRead=()=>{try{localStorage.setItem('zap-read',JSON.stringify(READ))}catch{}};
+function chUnread(sid,cid){const a=ACT[sid]?.[cid];if(!a||a.by===me)return false;if(S.view?.k==='s'&&S.view.sid===sid&&S.view.cid===cid&&!document.hidden)return false;return a.ts>(READ[cid]||0)}
+function srvUnread(sid){if(mutedSrv?.has?.(sid))return false;return Object.keys(ACT[sid]||{}).some(cid=>chUnread(sid,cid))}
+function markRead(cid){if(!cid)return;const was=READ[cid]||0;READ[cid]=Date.now();saveRead();if(was<(Object.values(ACT).find(x=>x[cid])?.[cid]?.ts||0)){renderRail();renderSide()}}
+function syncActSubs(){
+ if(!me||!db)return;const want=new Set(S.servers.map(s=>s.id));
+ for(const[sid,un]of actSubs)if(!want.has(sid)){un();actSubs.delete(sid);delete ACT[sid]}
+ for(const sid of want)if(!actSubs.has(sid)){let first=true;actSubs.set(sid,db.collection(`servers/${sid}/activity`).onSnapshot(s=>{
+  ACT[sid]={};s.docs.forEach(d=>{ACT[sid][d.id]=d.data();if(first&&READ[d.id]===undefined)READ[d.id]=d.data().ts});if(first)saveRead();first=false;
+  if(S.view?.sid===sid&&S.view.cid&&!document.hidden)READ[S.view.cid]=Date.now();
+  renderRail();if(S.view?.sid===sid)renderSide()},()=>{}))}
+}
+function activityInit(){
+ if(!db||db.__act)return;db.__act=1;const col=db.collection.bind(db);
+ db.collection=p=>{const c=col(p);const m=String(p).match(/^servers\/([^/]+)\/channels\/([^/]+)\/msgs$/);if(m&&c.add){const add=c.add.bind(c);c.add=async d=>{const r=await add(d);if(!d.bot||d.bot==='zapp'||d.welcome)db.doc(`servers/${m[1]}/activity/${m[2]}`).set({ts:d.ts||Date.now(),by:me}).catch(()=>{});return r}}return c};
+ syncActSubs();setInterval(syncActSubs,4000);
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.view?.k==='s'&&S.view.cid){markRead(S.view.cid)}});
+
+/* ===== booster role + choose which role icon you show ===== */
+const BOOSTER={id:'booster',data:{name:'Server Booster',color:'#ff73fa',color2:'#b26bff',style:'gradient',icon:'💎',hoist:true,booster:true}};
+const _rolesOf0=rolesOf;
+rolesOf=function(u){const r=_rolesOf0(u);return +S.boosts?.[u]?.n>0?[...r,BOOSTER]:r};
+function iconRoleOf(u){const pick=S.members?.[u]?.ricon;const mine=rolesOf(u).filter(r=>r.data.icon||r.data.iconImg);if(pick==='none')return null;return mine.find(r=>r.id===pick)||mine[0]||null}
+function riconModal(){
+ const s=curServer();if(!s)return;const mine=rolesOf(me).filter(r=>r.data.icon||r.data.iconImg);const cur=S.members?.[me]?.ricon||'auto';
+ if(!mine.length){toast('None of your roles here have an icon yet');return}
+ modal('Your role icon',`<p class="note">Pick which role icon shows next to your name in ${esc(s.data.name)}.</p><div class="rilist">
+ <label class="rio"><input type="radio" name="ri" value="auto"${cur==='auto'?' checked':''}><span class="rip">${roleIcon(mine[0].data,22)}</span><span><b>Automatic</b><small>Your highest role with an icon</small></span></label>
+ ${mine.map(r=>`<label class="rio"><input type="radio" name="ri" value="${esc(r.id)}"${cur===r.id?' checked':''}><span class="rip">${roleIcon(r.data,22)}</span><span>${roleNameHTML(r.data)}<small>${r.data.booster?'For boosting this server':'Role icon'}</small></span></label>`).join('')}
+ <label class="rio"><input type="radio" name="ri" value="none"${cur==='none'?' checked':''}><span class="rip">${ic('x',16)}</span><span><b>No icon</b><small>Hide role icons on your name</small></span></label></div>${btns('Save')}`,async f=>{
+  const v=f.ri.value;const ref=db.doc(`servers/${s.id}/members/${me}`);const x=await ref.get();const cur=x.exists?x.data():{roles:[]};await ref.set({...cur,ricon:v==='auto'?null:v});S.members[me]={...cur,ricon:v==='auto'?null:v};renderMembers();if(msgPath())renderMsgs();toast('Role icon updated');return true});
+}
+
+/* ===== badges (more than staff) ===== */
+const BADGES={
+ staff:['Zapp Staff','#ff7a2e','<path d="M13 2 4 14h6l-1 8 9-12h-6z" fill="currentColor"/>'],
+ dev:['Developer','#45b8ff','<path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 5l-4 14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>'],
+ mod:['Moderator','#3ad29f','<path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z" fill="currentColor"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="#0b0b0f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'],
+ verified:['Verified','#5b8cff','<path d="M12 1.5 14.6 4l3.5-.4.9 3.4 3 1.9-1.3 3.3 1.3 3.3-3 1.9-.9 3.4-3.5-.4L12 22.5 9.4 20l-3.5.4-.9-3.4-3-1.9L3.3 12 2 8.7l3-1.9.9-3.4 3.5.4z" fill="currentColor"/><path d="m8 12.2 2.8 2.8L16.5 9" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'],
+ early:['Early Supporter','#ff73fa','<path d="M12 21c-1-4-1-8 0-12M12 9c-2-4-6-5-8-4 1 4 4 6 8 4zM12 12c2-4 6-5 8-4-1 4-4 6-8 4z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>'],
+ bug:['Bug Hunter','#ffd23f','<ellipse cx="12" cy="14" rx="5" ry="6.5" fill="currentColor"/><circle cx="12" cy="6" r="3" fill="currentColor"/><path d="M7 12H3M7 16l-3 2M17 12h4M17 16l3 2M8 8 5 5M16 8l3-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12 9v11" stroke="#0b0b0f" stroke-width="1.4"/>'],
+ partner:['Partner','#7a6bff','<path d="M2 11l4-4 4 2 3-2 3 1 6 4-4 4-2-1-3 3-3-1-2 2-2-3z" fill="currentColor"/>'],
+ artist:['Artist','#ff4f6d','<path d="M12 3a9 9 0 0 0 0 18c1.4 0 2-1 1.6-2.2-.5-1.4.4-2.8 1.9-2.8H18a3 3 0 0 0 3-3c0-5.5-4-10-9-10z" fill="currentColor"/><circle cx="7.5" cy="11" r="1.4" fill="#0b0b0f"/><circle cx="10" cy="7" r="1.4" fill="#0b0b0f"/><circle cx="15" cy="7.5" r="1.4" fill="#0b0b0f"/>'],
+ creator:['Content Creator','#ff3b30','<rect x="2" y="6" width="14" height="12" rx="3" fill="currentColor"/><path d="m16 10 6-3v10l-6-3z" fill="currentColor"/>'],
+ helper:['Helper','#00c2a8','<path d="M4 4h16v11H9l-5 5z" fill="currentColor"/><path d="M9 9.5h6" stroke="#0b0b0f" stroke-width="2" stroke-linecap="round"/>'],
+ og:['OG','#e6c35c','<path d="M3 18 2 7l5 4 5-7 5 7 5-4-1 11z" fill="currentColor"/><path d="M3 20h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'],
+ winner:['Event Winner','#ffb020','<path d="M7 3h10v4a5 5 0 0 1-10 0z" fill="currentColor"/><path d="M7 5H4a3 3 0 0 0 3 4M17 5h3a3 3 0 0 1-3 4M12 12v4M8 20h8l-1-4H9z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>']
+};
+const badgeIcon=(k,sz=15)=>{const b=BADGES[k];return b?`<span class="zbdg" style="--bc:${b[1]}" data-tip="${esc(b[0])}"><svg viewBox="0 0 24 24" width="${sz}" height="${sz}" aria-label="${esc(b[0])}">${b[2]}</svg></span>`:''};
+const badgesOf=u=>{const v=S.staff?.[u];return Array.isArray(v)?v:v?['staff']:[]};
+nameHTML=function(u,p){const bs=badgesOf(u);return _nameHTML0(u,p)+(bs.length?`<span class="zbdgs">${bs.slice(0,4).map(k=>badgeIcon(k)).join('')}</span>`:'')};
+
+/* ===== admin panel, bigger ===== */
+const _adminInit0=adminInit;
+adminInit=function(){
+ if(!me)return;
+ db.collection('staff').onSnapshot(s=>{S.staff={};s.docs.forEach(d=>{const b=d.data()?.badges;S.staff[d.id]=Array.isArray(b)?b:['staff']});renderMembers();renderMe();if(msgPath())renderMsgs()},()=>{});
+ db.doc('config/announce').onSnapshot(d=>{S.announce=d.exists?d.data():null;renderAnnounce()},()=>{});
+ db.doc('appbans/'+me).onSnapshot(d=>{if(d.exists)appBanned(d.data())},()=>{});
+ if(window.ZAP_RPC)window.ZAP_RPC('zap_is_admin',{}).then(v=>{S.admin=v===true},()=>{});
+ activityInit();
+};
+let ADM={tab:'users',u:null};
+function userPicker(id,ph){return `<div class="upk"><div class="unrow"><span>@</span><input id="${id}" placeholder="${esc(ph)}" autocomplete="off" autocapitalize="off" spellcheck="false"></div><div class="upl" id="${id}-l" hidden></div></div>`}
+function wirePicker(id,onPick){
+ const inp=$('#'+id),list=$('#'+id+'-l');if(!inp)return;
+ const draw=()=>{const q=inp.value.trim().replace(/^@/,'').toLowerCase();const all=Object.keys(S.profiles).filter(u=>S.profiles[u]?.username);
+  const m=all.filter(u=>{const p=S.profiles[u];return !q||(p.username||'').toLowerCase().includes(q)||(p.name||'').toLowerCase().includes(q)}).sort((a,b)=>{const ua=(S.profiles[a].username||'').toLowerCase(),ub=(S.profiles[b].username||'').toLowerCase();return (ub.startsWith(q)-ua.startsWith(q))||ua.localeCompare(ub)}).slice(0,8);
+  list.innerHTML=m.length?m.map((u,i)=>`<button type="button" class="upi${i===0?' on':''}" data-upick="${esc(u)}">${avHTML(u,28,undefined,false)}<span><b>${esc(name(u))}</b><small>@${esc(S.profiles[u].username)}</small></span>${badgesOf(u).slice(0,3).map(k=>badgeIcon(k,13)).join('')}</button>`).join(''):'<p class="empty" style="padding:10px">Nobody matches.</p>';list.hidden=false};
+ inp.addEventListener('input',draw);inp.addEventListener('focus',draw);
+ inp.addEventListener('keydown',e=>{const items=[...list.querySelectorAll('.upi')];const i=items.findIndex(x=>x.classList.contains('on'));
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!items.length)return;items[i]?.classList.remove('on');items[(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length].classList.add('on')}
+  if(e.key==='Enter'){e.preventDefault();const on=items[i];if(on){list.hidden=true;inp.value='@'+S.profiles[on.dataset.upick].username;onPick(on.dataset.upick)}}
+  if(e.key==='Escape')list.hidden=true});
+ list.addEventListener('mousedown',e=>e.preventDefault());
+ list.addEventListener('click',e=>{const b=e.target.closest('[data-upick]');if(!b)return;list.hidden=true;inp.value='@'+S.profiles[b.dataset.upick].username;onPick(b.dataset.upick)});
+ inp.addEventListener('blur',()=>setTimeout(()=>list.hidden=true,120));
+}
+adminSec=function(c){
+ document.querySelectorAll('.snav [data-usec]').forEach(b=>b.classList.toggle('cur',b.dataset.usec==='admin'));
+ const T=[['users','Users'],['servers','Servers'],['badges','Badges'],['site','Site'],['bans','Bans']];
+ c.innerHTML=`<h2 class="sh">Zapp Admin</h2><p class="note">Only admins can open this. The database checks every action too.</p>
+ <div class="admstats" id="admst"><div><b>…</b><small>Users</small></div><div><b>…</b><small>Servers</small></div><div><b>…</b><small>With badges</small></div><div><b>…</b><small>Banned</small></div></div>
+ <div class="admtabs">${T.map(([k,l])=>`<button class="${ADM.tab===k?'cur':''}" data-admtab="${k}">${l}</button>`).join('')}</div><div id="admbody"></div>`;
+ Promise.all([db.collection('profiles').get(),db.collection('servers').get(),db.collection('appbans').get()]).then(([p,s,b])=>{const el=$('#admst');if(el)el.innerHTML=`<div><b>${p.docs.length}</b><small>Users</small></div><div><b>${s.docs.length}</b><small>Servers</small></div><div><b>${Object.keys(S.staff).length}</b><small>With badges</small></div><div><b>${b.docs.length}</b><small>Banned</small></div>`}).catch(()=>{});
+ admBody();
+};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-admtab]');if(!t)return;ADM.tab=t.dataset.admtab;document.querySelectorAll('[data-admtab]').forEach(b=>b.classList.toggle('cur',b===t));admBody()});
+async function setBadges(u,list){list.length?await db.doc('staff/'+u).set({badges:list,by:me,ts:Date.now()}):await db.doc('staff/'+u).delete()}
+function admBody(){
+ const c=$('#admbody');if(!c)return;const tab=ADM.tab;
+ if(tab==='users'){c.innerHTML=`<label>Find someone</label>${userPicker('admq','Start typing a username')}<div id="admres"></div>`;wirePicker('admq',u=>{ADM.u=u;admUser()});if(ADM.u&&S.profiles[ADM.u]){$('#admq').value='@'+S.profiles[ADM.u].username;admUser()}return}
+ if(tab==='badges'){c.innerHTML=`<p class="note">Badges show next to names everywhere. Give them from the Users tab.</p><div class="bdglist">${Object.entries(BADGES).map(([k,[n]])=>{const who=Object.keys(S.staff).filter(u=>badgesOf(u).includes(k));return `<div class="bdgrow">${badgeIcon(k,20)}<div><b>${esc(n)}</b><small>${who.length?who.slice(0,6).map(u=>'@'+esc(S.profiles[u]?.username||'?')).join(', ')+(who.length>6?` and ${who.length-6} more`:''):'Nobody yet'}</small></div></div>`}).join('')}</div>`;return}
+ if(tab==='site'){const a=S.announce||{};c.innerHTML=`<h4>Announcement bar</h4><form id="annf"><textarea name="t" rows="2" maxlength="300" placeholder="Shows at the top of Zapp for everyone">${esc(a.text||'')}</textarea><div class="crow" style="gap:10px;margin-top:8px"><input type="color" name="c" value="${sc(a.color,'#5b3fd6')}"><button class="btn sm">Post</button><button type="button" class="btn alt sm" data-annoff>Take it down</button></div></form>
+  <h4>Quick messages</h4><div class="admact">${[['🔧 Maintenance','Zapp is getting an update. You may see a hiccup or two.','#ffb020'],['🎉 New drops','New decorations just landed in the Shop!','#ff73fa'],['⚠️ Heads up','Never share your password with anyone, including Zapp staff.','#f23f43']].map(([l,t,col])=>`<button class="btn alt sm" data-annq="${esc(t)}" data-annc="${col}">${l}</button>`).join('')}</div>`;
+  $('#annf').onsubmit=e=>{e.preventDefault();const f=e.target;const t=f.t.value.trim();if(!t)return;db.doc('config/announce').set({text:t,color:f.c.value,on:true,ts:Date.now()}).then(()=>toast('Announcement posted'),fail)};
+  c.querySelector('[data-annoff]').onclick=()=>db.doc('config/announce').set({...(S.announce||{}),on:false}).then(()=>toast('Announcement removed'),fail);
+  c.querySelectorAll('[data-annq]').forEach(b=>b.onclick=()=>{const f=$('#annf');f.t.value=b.dataset.annq;f.c.value=b.dataset.annc});return}
+ if(tab==='bans'){c.innerHTML='<p class="empty">Loading…</p>';db.collection('appbans').get().then(bs=>{c.innerHTML=bs.docs.length?bs.docs.map(d=>`<div class="emi2">${S.profiles[d.id]?avHTML(d.id,32,undefined,false):''}<span>${esc(S.profiles[d.id]?name(d.id):'Unknown user')}</span><small>${esc(d.data().reason||'No reason given')}</small><button class="btn alt sm" data-admunban="${esc(d.id)}">Unban</button></div>`).join(''):'<p class="empty">Nobody is banned from Zapp.</p>';c.querySelectorAll('[data-admunban]').forEach(b=>b.onclick=()=>db.doc('appbans/'+b.dataset.admunban).delete().then(()=>{toast('Unbanned');admBody()},fail))},fail);return}
+ if(tab==='servers'){c.innerHTML=`<label for="admsq">Find a server</label><input id="admsq" placeholder="Server name" autocomplete="off"><div id="admsl"><p class="empty">Loading…</p></div>`;
+  db.collection('servers').get().then(ss=>{const all=ss.docs.map(d=>({id:d.id,data:d.data()}));const draw=()=>{const q=$('#admsq').value.trim().toLowerCase();const m=all.filter(s=>!q||(s.data.name||'').toLowerCase().includes(q)).slice(0,30);$('#admsl').innerHTML=m.map(s=>`<div class="emi2">${srvIcon(s.data,32)}<span>${esc(s.data.name||'Server')}</span><small>Owner: ${esc(S.profiles[s.data.owner]?'@'+S.profiles[s.data.owner].username:'unknown')} · ${Object.keys(S.profiles).filter(u=>(S.profiles[u].servers||[]).includes(s.id)).length} members</small><button class="btn alt sm" data-admcopy="${esc(s.id)}">Copy ID</button><button class="btn dang sm" data-admdel="${esc(s.id)}" data-n="${esc(s.data.name||'Server')}">Delete</button></div>`).join('')||'<p class="empty">No servers match.</p>'};
+   $('#admsq').oninput=draw;draw();
+   $('#admsl').onclick=async e=>{const cp=e.target.closest('[data-admcopy]');if(cp){navigator.clipboard?.writeText(cp.dataset.admcopy);toast('Server ID copied');return}const d=e.target.closest('[data-admdel]');if(!d)return;if(!confirm(`Delete "${d.dataset.n}" for everyone? This can't be undone.`))return;try{await db.doc('servers/'+d.dataset.admdel).delete();toast('Server deleted');admBody()}catch(er){fail(er)}}},fail);return}
+}
+async function admUser(){
+ const u=ADM.u,r=$('#admres');if(!u||!r)return;const p=S.profiles[u]||{};const bs=badgesOf(u);
+ const ban=await db.doc('appbans/'+u).get().catch(()=>null);const banned=!!ban?.exists;
+ const items=Object.entries(SHOPCATS).flatMap(([cat,[,it]])=>Object.entries(it).map(([k,v])=>[cat+':'+k,v[0],cat]));const own=new Set(p.owned||[]);
+ const srvs=(p.servers||[]).map(id=>S.allServers.find(s=>s.id===id)).filter(Boolean);
+ r.innerHTML=`<div class="admcard">${avHTML(u,56,undefined,false)}<div style="min-width:0;flex:1"><b>${nameHTML(u)}</b><small>@${esc(p.username||'')} · ${srvs.length} servers · ${own.size} items${banned?' · <span style="color:#f23f43">banned</span>':''}</small></div><button class="btn alt sm" data-adm="copyid">Copy ID</button></div>
+ <h4>Badges</h4><div class="bdgpick">${Object.entries(BADGES).map(([k,[n]])=>`<button class="bdgt${bs.includes(k)?' on':''}" data-admbdg="${k}">${badgeIcon(k,16)}<span>${esc(n)}</span></button>`).join('')}</div>
+ <h4>Items</h4><div class="crow" style="gap:8px"><select id="admit">${['hat','plate','pfx'].map(cat=>`<optgroup label="${esc(SHOPCATS[cat][0])}">${items.filter(x=>x[2]===cat).map(([id,n])=>`<option value="${esc(id)}">${esc(n)}${own.has(id)?' ✓':''}</option>`).join('')}</optgroup>`).join('')}</select><button class="btn sm" data-adm="give">Give</button></div>
+ <div class="admact"><button class="btn alt sm" data-adm="giveall">Give everything</button><button class="btn alt sm" data-adm="takeall">Take all items</button><button class="btn alt sm" data-adm="resetlook">Reset their look</button></div>
+ <h4>Profile</h4><div class="admact"><button class="btn alt sm" data-adm="rename">Change display name</button><button class="btn alt sm" data-adm="clearbio">Clear bio and status</button><button class="btn alt sm" data-adm="clearpic">Remove picture and banner</button></div>
+ ${srvs.length?`<h4>Their servers</h4>${srvs.slice(0,12).map(s=>`<div class="emi2">${srvIcon(s.data,28)}<span>${esc(s.data.name)}</span><small>${s.data.owner===u?'Owner':'Member'}</small></div>`).join('')}`:''}
+ ${u!==me?`<h4>Account</h4><div class="admact"><button class="btn ${banned?'alt':'dang'} sm" data-adm="ban">${banned?'Unban from Zapp':'Ban from Zapp'}</button></div>`:''}`;
+ r.onclick=async ev=>{const bd=ev.target.closest('[data-admbdg]');const b=ev.target.closest('[data-adm]');if(!bd&&!b)return;try{
+  const cur={...(S.profiles[u]||{})};const save=async(nd,msg)=>{await db.doc('profiles/'+u).set(nd);S.profiles[u]=nd;toast(msg)};
+  if(bd){const k=bd.dataset.admbdg;const nb=bs.includes(k)?bs.filter(x=>x!==k):[...bs,k];await setBadges(u,nb);S.staff[u]=nb;if(!nb.length)delete S.staff[u];toast((bs.includes(k)?'Removed ':'Gave ')+BADGES[k][0])}
+  else{const k=b.dataset.adm;
+   if(k==='copyid'){navigator.clipboard?.writeText(u);toast('User ID copied');return}
+   if(k==='give'){const id=$('#admit').value;await save({...cur,owned:[...new Set([...(cur.owned||[]),id])]},'Item given')}
+   if(k==='giveall')await save({...cur,owned:[...new Set([...(cur.owned||[]),...items.map(x=>x[0])])]},'Gave everything');
+   if(k==='takeall'){if(!confirm('Take every item from '+name(u)+'?'))return;await save({...cur,owned:[],hat:null,plate:null,pfx:null},'Items removed')}
+   if(k==='resetlook')await save({...cur,hat:null,plate:null,pfx:null,fx:'none',deco:'none',hatc:null,hatc2:null},'Look reset');
+   if(k==='rename'){const n=prompt('New display name for @'+(cur.username||''),cur.name||'');if(n===null)return;await save({...cur,name:n.trim().slice(0,32)||cur.name},'Name changed')}
+   if(k==='clearbio')await save({...cur,bio:'',statusText:''},'Bio and status cleared');
+   if(k==='clearpic')await save({...cur,avatar:null,bannerImg:null},'Picture and banner removed');
+   if(k==='ban'){if(banned)await db.doc('appbans/'+u).delete();else{const why=prompt('Reason (they will see this):','');if(why===null)return;await db.doc('appbans/'+u).set({by:me,ts:Date.now(),reason:why.slice(0,200)})}toast(banned?'Unbanned':'Banned from Zapp')}
+  }admUser()}catch(er){fail(er)}};
+}
+
+/* ===== shop: drawn icons instead of emoji ===== */
+const SI={featured:'<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>',bundles:'<path d="M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7C10 3 6 4 7 6.5 8 8 12 7 12 7zM12 7c2-4 6-3 5-.5C16 8 12 7 12 7z"/>',noirs:'<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>',anime:'<path d="M12 12c-2-3-1-7 0-8 1 1 2 5 0 8zm0 0c3-2 7-1 8 0-1 1-5 2-8 0zm0 0c2 3 1 7 0 8-1-1-2-5 0-8zm0 0c-3 2-7 1-8 0 1-1 5-2 8 0z"/>',dressup:'<path d="M3 17h18M6 17l1-9c.3-2 2-3 5-3s4.7 1 5 3l1 9M7 13h10"/>',critters:'<circle cx="6" cy="10" r="2"/><circle cx="10" cy="6" r="2"/><circle cx="14" cy="6" r="2"/><circle cx="18" cy="10" r="2"/><path d="M12 11c-3 0-5 3-5 5.5 0 2 2 2.5 5 2.5s5-.5 5-2.5c0-2.5-2-5.5-5-5.5z"/>',lofi:'<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>',food:'<path d="M5 8h14l-1.5 12h-11zM9 8V5a3 3 0 0 1 6 0v3"/>',fantasy:'<path d="M3 18 2 7l5 4 5-7 5 7 5-4-1 11zM3 21h18"/>',winter:'<path d="M12 2v20M4 7l16 10M4 17 20 7M9 3l3 3 3-3M9 21l3-3 3 3"/>',space:'<circle cx="12" cy="12" r="5"/><path d="M3 15c-1.5 2 .5 3 4 2.5S15 15 19 12s3.5-5 1-5"/>',elements:'<path d="M12 22c4 0 7-3 7-7 0-5-5-7-5-12-3 2-4 5-4 7-1-1-2-2-2-4-2 2-3 5-3 9 0 4 3 7 7 7z"/>',cyber:'<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3M15 12h.01M17.5 13.5h.01"/>',nature:'<path d="M5 19c0-8 5-14 15-15-1 10-7 15-15 15zM5 19l7-7"/>',spooky:'<path d="M5 20V10a7 7 0 0 1 14 0v10l-2.3-2-2.4 2-2.3-2-2.3 2-2.4-2z"/><circle cx="9.5" cy="10" r=".8"/><circle cx="14.5" cy="10" r=".8"/>',fun:'<ellipse cx="12" cy="9" rx="5" ry="6"/><path d="M12 15l-1 2h2l-1-2M12 17c0 2-2 3-1 5"/>',party:'<ellipse cx="12" cy="9" rx="5" ry="6"/><path d="M12 15l-1 2h2l-1-2M12 17c0 2-2 3-1 5"/>',exclusive:'<path d="M6 3h12l4 6-10 12L2 9zM2 9h20M9 3l3 18 3-18"/>',retro:'<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3M15 12h.01M17.5 13.5h.01"/>',sweet:'<path d="M12 4a5 5 0 0 1 5 5c0 4-5 11-5 11S7 13 7 9a5 5 0 0 1 5-5z"/>',new:'<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>',more:'<rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/>'};
+const sIco=id=>`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${SI[id]||SI.more}</svg>`;
+
+document.addEventListener('click',e=>{if(e.target.closest('[data-riconm]')){$('#smenu')?.classList.remove('open');riconModal()}});
 
 const box=$('#box');
 box.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}else if(e.key==='Escape'&&replyTo){replyTo=null;renderReply()}});
@@ -3860,5 +4002,32 @@ input.tgl:checked::after{transform:translateX(18px);background:#fff}
 .pfx-snowflakes i{top:-8%!important;--a:snow;width:calc(14px * var(--s));height:calc(14px * var(--s));filter:drop-shadow(0 0 3px #bfe9ff);animation-duration:calc(var(--d) * 1.5)!important}
 .pfx i>svg{animation:none}
 @media (prefers-reduced-motion:reduce){.pfx i,.plate{animation:none!important}}
-</style>
+
+.srv.unr:not(.cur):not(:hover)::before{height:8px}
+.chl{position:relative}
+.chl:has(.it.unr)::before{content:"";position:absolute;left:-8px;top:50%;width:4px;height:8px;border-radius:0 4px 4px 0;background:var(--ink);transform:translateY(-50%);z-index:1}
+.chl .it.unr span:not(.h){color:var(--ink);font-weight:700}.chl .it.unr .h{color:var(--ink)}
+.zbdgs{display:inline-flex;gap:3px;margin-left:5px;vertical-align:-3px}
+.zbdg{display:inline-grid;place-items:center;color:var(--bc);filter:drop-shadow(0 0 4px color-mix(in srgb,var(--bc) 40%,transparent))}
+.rilist{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.rio{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;background:var(--bg3);border:1px solid var(--line);cursor:pointer}
+.rio:has(input:checked){border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--bg3))}
+.rio input{accent-color:var(--acc)}.rio .rip{width:28px;display:grid;place-items:center}.rio small{display:block;color:var(--mute);font-size:12.5px}
+.admstats{flex-wrap:wrap}.admstats>div{min-width:110px}
+.admtabs{display:flex;gap:4px;margin:16px 0 8px;padding:4px;background:var(--bg0);border-radius:10px;overflow-x:auto}
+.admtabs button{flex:1;height:34px;padding:0 12px;border-radius:7px;font-weight:700;color:var(--mute);white-space:nowrap}.admtabs button.cur{background:var(--bg4);color:var(--ink)}
+.upk{position:relative}.upl{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;background:var(--bg1,#1e1f22);border:1px solid var(--line);border-radius:12px;padding:4px;box-shadow:0 14px 34px #0008;max-height:320px;overflow:auto}
+.upi{display:flex;align-items:center;gap:10px;width:100%;padding:7px 8px;border-radius:8px;text-align:left}.upi:hover,.upi.on{background:var(--bg4)}.upi>span:not(.av):not(.zbdg){flex:1;min-width:0}.upi>.av{flex:none}.upi small{display:block;color:var(--mute)}
+.bdgpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:6px}
+.bdgt{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--bg3);border:1px solid var(--line);font-weight:600;font-size:13.5px;text-align:left;opacity:.6;transition:opacity .15s,border-color .15s}
+.bdgt.on{opacity:1;border-color:var(--bc,var(--acc));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 40%,transparent)}
+.bdglist{display:flex;flex-direction:column;gap:6px;margin-top:10px}.bdgrow{display:flex;gap:12px;align-items:center;padding:10px;border-radius:10px;background:var(--bg3)}.bdgrow small{display:block;color:var(--mute)}
+#admres h4{margin:18px 0 6px}#admres select{flex:1;min-width:0}
+/* shop polish */
+.ssh .se{color:var(--sa);background:color-mix(in srgb,var(--sa) 14%,var(--bg3));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sa) 30%,transparent)}
+.schips button{display:inline-flex;align-items:center;gap:6px}.schips button svg{color:var(--mute)}
+.si{background:var(--bg3);box-shadow:none}.si:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--ink) 18%,var(--line))}
+.shop .sp{background:radial-gradient(circle at 50% 42%,#ffffff0d,transparent 60%),var(--bg0)!important}
+.ssh h2{font-size:20px;letter-spacing:-.3px}.sdiv{height:1px;background:linear-gradient(90deg,color-mix(in srgb,var(--sa) 70%,transparent),var(--line) 30%,transparent)}
+#mbox .rio{display:flex!important;flex-direction:row;align-items:center;margin:0!important;font-weight:400}#mbox .rio input{width:auto!important;height:auto;margin:0;flex:none}#mbox .rio>span:last-child{display:block;flex:1;min-width:0;text-transform:none;letter-spacing:0;font-size:14px;color:var(--ink)}#mbox .rio .rip{flex:none}</style>
 </body></html>
