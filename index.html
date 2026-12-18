@@ -3559,11 +3559,11 @@ toggleReact=function(mid,key){const c=S.view?.k==='s'?S.channels.find(x=>x.id===
 S.purch=new Set();S.purchBoosts=0;S.shopcfg={freeIds:['hat:beta'],prices:{hat:299,plate:299,pfx:299,bundle:599,boost:249}};
 const PRICE_DEF={hat:299,plate:299,pfx:299,bundle:599,boost:249};
 const isPaid=id=>/^(hat|plate|pfx):/.test(String(id))&&!(S.shopcfg.freeIds||['hat:beta']).includes(String(id));
-const ownsIt=(id,owned)=>isPaid(id)?(S.purch.has(id)||!!S.admin):!!owned?.has(id);
-const canWear=id=>!isPaid(id)||S.purch.has(id)||!!S.admin;
+const ownsIt=(id,owned)=>isPaid(id)?S.purch.has(id):!!owned?.has(id);
+const canWear=id=>!isPaid(id)||S.purch.has(id);
 const priceOf=id=>{const k=String(id||'hat').split(':')[0];return +(S.shopcfg.prices||{})[k]||PRICE_DEF[k]||299};
 const priceTag=id=>'$'+(priceOf(id)/100).toFixed(2);
-const boostSlots=()=>S.admin?99:(S.purchBoosts||0);
+const boostSlots=()=>S.purchBoosts||0;
 let buying=false;
 async function buyItem(id){
  if(!me)return;if(buying)return;
