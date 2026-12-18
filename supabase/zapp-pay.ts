@@ -86,10 +86,13 @@ Deno.serve(async (req) => {
   if (!(amount >= 50)) return json({ error: "That item isn't for sale right now." }, 400);
   const qty = kind === "boost" ? Math.max(1, Math.min(10, parseInt(id) || 1)) : 1;
   const name = String(body.name ?? LABEL[kind]).slice(0, 60);
-  const price_data: Stripe.Checkout.SessionCreateParams.LineItem.PriceData = kind === "hat"
+  const testMode = key.includes("_test_");
+  const price_data: Stripe.Checkout.SessionCreateParams.LineItem.PriceData = kind === "hat" && !testMode
     ? { currency: "usd", unit_amount: amount, product: DECO_PRODUCT }
     : { currency: "usd", unit_amount: amount, product_data: { name: `${LABEL[kind]}: ${name}` } };
-  const session = await stripe.checkout.sessions.create({
+  let session: Stripe.Checkout.Session;
+  try {
+  session = await stripe.checkout.sessions.create({
     mode: "payment",
     line_items: [{ quantity: qty, price_data }],
     metadata: { uid: u.user.id, item },
@@ -98,5 +101,11 @@ Deno.serve(async (req) => {
     success_url: SITE + "#paid-" + encodeURIComponent(item),
     cancel_url: SITE + "#shop",
   });
+  } catch (e: any) {
+    const msg = String(e?.message ?? e);
+    if (/payment method types/i.test(msg)) return json({ error: "The Stripe account can't take card payments yet. The account owner needs to finish Stripe's setup tasks (or use a test key)." }, 400);
+    if (/No such product/i.test(msg)) return json({ error: "The decoration product isn't in this Stripe mode. Check the product ID." }, 400);
+    return json({ error: "Stripe said: " + msg.slice(0, 160) }, 400);
+  }
   return json({ url: session.url });
 });
