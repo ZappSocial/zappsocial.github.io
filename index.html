@@ -1314,11 +1314,11 @@ const sbar=(l,extra='')=>`<div class="sbar">${extra}<span style="flex:1"></span>
 async function busy(f,fn){const b=f.querySelector('[type=submit]');if(b){b.disabled=true;b.textContent='Saving…'}try{await fn()}catch(e){fail(e)}finally{if(b){b.disabled=false;b.textContent=b.dataset.l}}}
 function ovSec(c,s){
  const d=s.data;
- c.innerHTML=`<h2 class="sh">Overview</h2><p class="note">The basics people see first.</p><form id="sf"><div class="ovr">${srvIcon(d,88)}<div style="flex:1;min-width:200px"><label for="ovn">Server name</label><input id="ovn" name="n" required maxlength="60" value="${esc(d.name||'')}"><label for="ovd">Description</label><input id="ovd" name="ds" maxlength="120" value="${esc(d.desc||'')}" placeholder="What's this server about?"><label>Server ID</label><div class="idrow"><input readonly value="${esc(s.id)}" aria-label="Server ID"><button type="button" class="btn alt sm" data-copyid="${esc(s.id)}">Copy</button></div></div></div>
+ c.innerHTML=`<h2 class="sh">Overview</h2><p class="note">The basics people see first.</p><form id="sf"><div class="ovr">${srvIcon(d,88)}<div style="flex:1;min-width:200px"><label for="ovn">Server name</label><input id="ovn" name="n" required maxlength="60" value="${esc(d.name||'')}"><label for="ovd">Description</label><input id="ovd" name="ds" maxlength="120" value="${esc(d.desc||'')}" placeholder="What's this server about?"><label for="ovtg">Server tag <span class="opt">up to 5 letters, shown on invites</span></label><input id="ovtg" name="stag" maxlength="5" value="${esc(d.stag||'')}" placeholder="RIVV" style="text-transform:uppercase"><label for="ovts">Tags <span class="opt">up to 5, separated by commas</span></label><input id="ovts" name="tags" maxlength="120" value="${esc((d.tags||[]).join(', '))}" placeholder="🎮 Gaming, 🛠️ Development, 🎨 Art"><label>Server ID</label><div class="idrow"><input readonly value="${esc(s.id)}" aria-label="Server ID"><button type="button" class="btn alt sm" data-copyid="${esc(s.id)}">Copy</button></div></div></div>
  ${A?`<label for="ovi">Server icon (GIFs work)</label><input id="ovi" type="file" accept="image/*">`:''}${d.icon?'<label><input type="checkbox" name="rmi"> Remove icon</label>':''}
  <label for="ovw">Welcome message</label><textarea id="ovw" name="wel" rows="4" maxlength="400" placeholder="Shown at the top of the first channel. Say hi, list the rules, set the vibe.">${esc(d.welcome||'')}</textarea>${sbar('Save changes')}</form>`;
  const f=$('#sf');
- f.onsubmit=e=>{e.preventDefault();busy(f,async()=>{const nd={...d,name:f.n.value.trim().slice(0,60)||d.name,desc:f.ds.value.trim().slice(0,120),welcome:f.wel.value.trim().slice(0,400)};const icon=await maybeUpload(f,'#ovi');if(icon)nd.icon=icon;else if(f.rmi?.checked)delete nd.icon;await db.doc('servers/'+s.id).set(nd);toast('Server updated')})};
+ f.onsubmit=e=>{e.preventDefault();busy(f,async()=>{const nd={...d,name:f.n.value.trim().slice(0,60)||d.name,desc:f.ds.value.trim().slice(0,120),welcome:f.wel.value.trim().slice(0,400),stag:f.stag.value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5)||null,tags:f.tags.value.split(',').map(x=>x.trim().slice(0,24)).filter(Boolean).slice(0,5)};const icon=await maybeUpload(f,'#ovi');if(icon)nd.icon=icon;else if(f.rmi?.checked)delete nd.icon;await db.doc('servers/'+s.id).set(nd);toast('Server updated')})};
 }
 function lookSec(c,s){
  const d=s.data;
@@ -1494,8 +1494,7 @@ function joinModal(prefill){
    if(!s){const inv=await db.doc('invites/'+code).get();const sid=inv.exists?inv.data().sid:null;s=S.allServers.find(x=>x.id===sid)||null;if(s)n=srvMembers(s.id).length}
    S.joinCode=s?code:null;
    if(!s){out.innerHTML='<p class="note" style="color:#ff6b6b;margin-top:10px">This invite is invalid or the server was deleted.</p>';return}
-   const inS=mySids().has(s.id);
-   const jb=lvlOf(boostTotal(s.data))>=2;out.innerHTML=`<div class="jcard${jb?' jban':''}"${jb?` style="background:${banBg(s.data)}"`:''}>${srvIcon(s.data,56)}<div><small>You've been invited to join</small><b>${esc(s.data.name)}</b><small>${n} member${n===1?'':'s'}${s.data.desc?' · '+esc(s.data.desc):''}</small></div></div><button type="button" class="btn" style="width:100%;margin-top:12px" data-joinsrv="${esc(s.id)}">${inS?'Open server':'Join server'}</button>`;
+   out.innerHTML=invCardHTML({s,n,m:(await invLookup(code))?.m||srvMembers(s.id)},code);
   }catch(e){out.innerHTML='<p class="note" style="color:#ff6b6b;margin-top:10px">Could not check that invite. Try again.</p>'}
  });
  if(prefill)$('#mf').dispatchEvent(new Event('input'));
@@ -1691,7 +1690,7 @@ function renderMsgs(){
   const mine=m.uid===me,srv=curServer(),mod=mine||(srv&&can('messages'));
   const files=(m.files||[]).map(f=>{const u=esc(blob(f.id));const t=String(f.type||'');return t.startsWith('image/')?`<button class="img" data-lb="${u}"><img src="${u}" alt="${esc(f.name)}" loading="lazy"></button>`:t.startsWith('video/')?`<video src="${u}" controls preload="metadata"></video>`:`<a class="f" href="${u}" target="_blank">${ic('file',20)}${esc(f.name)}</a>`}).join('');
   const rx=Object.entries(m.reacts||{}).filter(([k,v])=>Array.isArray(v)&&v.length).map(([k,v])=>`<button data-react="${esc(k)}" data-mid="${esc(d.id)}" class="${v.includes(me)?'mine':''}" data-tip="${esc(v.map(x=>String(x).startsWith('bot:')?botOf(x.slice(4)).name:name(x)).slice(0,6).join(', '))}">${emo(k)} ${v.length}</button>`).join('');
-  h+=`<div class="m${first?' first':''}${isNew?' in':''}${!mine&&!isBot&&mentionsMe(m.text)?' ment':''}${isBot?' botm':''}" id="m-${esc(d.id)}">${rp}${cm}${first?(isBot?botAv(bid,40):avHTML(m.uid,40,undefined,false)):`<span class="gt">${hm(m.ts)}</span>`}${first?`<div class="who">${isBot?`<button data-botcard="${esc(bid)}">${botName(bid)}</button>`:`<button data-prof="${esc(m.uid)}">${sName(m.uid)}</button>`}<time>${when(m.ts)}</time></div>`:''}<div${first?'':' style="grid-column:2"'}>${m.sys==='automod'?`<div class="amlog">${ic('shieldc',14)} Blocked a message from <b>${esc(name(m.uid))}</b>${m.where?` in #${esc(String(m.where))}`:''} because ${esc(m.text||'it broke a rule')}.${m.blocked?`<q>${esc(String(m.blocked))}</q>`:''}</div>`:m.text?`<div class="tx${onlyEmoji(m.text)?' big':''}">${fmt(m.text)}${m.edited?' <span class="ed">(edited)</span>':''}</div>`:''}${m.embed?embedHTML(m.embed):''}${files?`<div class="att">${files}</div>`:''}${rx?`<div class="rx">${rx}</div>`:''}</div>${canWrite&&me?`<div class="acts"><button data-addreact="${esc(d.id)}" data-tip="Add reaction">${ic('smile',18)}</button><button data-reply="${esc(d.id)}" data-tip="Reply">${ic('reply',18)}</button>${mine&&!isBot?`<button data-edit="${esc(d.id)}" data-tip="Edit">${ic('edit',17)}</button>`:''}${mod?`<button class="bad" data-del="${esc(d.id)}" data-tip="Delete">${ic('trash',17)}</button>`:''}</div>`:''}</div>`;
+  h+=`<div class="m${first?' first':''}${isNew?' in':''}${!mine&&!isBot&&mentionsMe(m.text)?' ment':''}${isBot?' botm':''}" id="m-${esc(d.id)}">${rp}${cm}${first?(isBot?botAv(bid,40):avHTML(m.uid,40,undefined,false)):`<span class="gt">${hm(m.ts)}</span>`}${first?`<div class="who">${isBot?`<button data-botcard="${esc(bid)}">${botName(bid)}</button>`:`<button data-prof="${esc(m.uid)}">${sName(m.uid)}</button>`}<time>${when(m.ts)}</time></div>`:''}<div${first?'':' style="grid-column:2"'}>${m.sys==='automod'?`<div class="amlog">${ic('shieldc',14)} Blocked a message from <b>${esc(name(m.uid))}</b>${m.where?` in #${esc(String(m.where))}`:''} because ${esc(m.text||'it broke a rule')}.${m.blocked?`<q>${esc(String(m.blocked))}</q>`:''}</div>`:m.text?`<div class="tx${onlyEmoji(m.text)?' big':''}">${fmt(m.text)}${m.edited?' <span class="ed">(edited)</span>':''}</div>`:''}${m.embed?embedHTML(m.embed):''}${m.text&&m.text.includes('#invite-')?invSlots(m.text):''}${files?`<div class="att">${files}</div>`:''}${rx?`<div class="rx">${rx}</div>`:''}</div>${canWrite&&me?`<div class="acts"><button data-addreact="${esc(d.id)}" data-tip="Add reaction">${ic('smile',18)}</button><button data-reply="${esc(d.id)}" data-tip="Reply">${ic('reply',18)}</button>${mine&&!isBot?`<button data-edit="${esc(d.id)}" data-tip="Edit">${ic('edit',17)}</button>`:''}${mod?`<button class="bad" data-del="${esc(d.id)}" data-tip="Delete">${ic('trash',17)}</button>`:''}</div>`:''}</div>`;
  }
  el.innerHTML=h+(q?'':ephHTML());
  if(firstPaint){el.classList.remove('swap');void el.offsetWidth;el.classList.add('swap');clearTimeout(renderMsgs.sw);renderMsgs.sw=setTimeout(()=>el.classList.remove('swap'),500)}
@@ -3096,6 +3095,34 @@ function shopSections(tab,items){
 
 document.addEventListener('click',e=>{const j=e.target.closest('[data-jump]');if(!j)return;$('#ss-'+j.dataset.jump)?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})});
 document.addEventListener('input',e=>{if(e.target.id!=='shq')return;const q=e.target.value.trim().toLowerCase();let any=0;document.querySelectorAll('.ssec').forEach(sec=>{let n=0;sec.querySelectorAll('.si').forEach(x=>{const ok=!q||x.dataset.n.includes(q);x.hidden=!ok;if(ok)n++});sec.hidden=!n;any+=n});const em=document.querySelector('.sempty');if(em)em.hidden=!!any});
+/* ===== Discord-style invite cards ===== */
+const INVC={};
+function invLookup(code){
+ if(INVC[code])return INVC[code];
+ INVC[code]=(async()=>{let s=null,n=0,m=[];
+  if(window.ZAP_RPC){try{const r=await window.ZAP_RPC('zap_invite',{code});if(r?.sid){s={id:r.sid,data:r.data||{}};n=r.n||1;m=r.m||[]}}catch(e){}}
+  if(!s){try{const inv=await db.doc('invites/'+code).get();const sid=inv.exists?inv.data().sid:null;s=S.allServers.find(x=>x.id===sid)||null;if(s){m=srvMembers(s.id);n=m.length}}catch{}}
+  return s?{s,n,m}:null})();
+ setTimeout(()=>{delete INVC[code]},60000);
+ return INVC[code];
+}
+function invCardHTML(r,code,small){
+ if(!r)return `<div class="ivc bad"><div class="ivb"></div><div class="ivi"><div class="ivic">?</div><b>Invalid invite</b><p>This invite may be expired, or the server was deleted.</p></div></div>`;
+ const {s,n,m}=r,d=s.data,on=m.filter(u=>statusOf(u)!=='off').length,inS=mySids().has(s.id),lvl=lvlOf(boostTotal(d));
+ const est=d.created?new Date(d.created).toLocaleDateString(undefined,{month:'short',year:'numeric'}):'';
+ const tag=d.stag?`<span class="ivtag">${ic('gem',11)}${esc(d.stag)}</span>`:lvl?`<span class="ivtag">${ic('gem',11)}LVL ${lvl}</span>`:'';
+ return `<div class="ivc${small?' sm':''}"><div class="ivb" style="background:${banBg(d)}"></div><div class="ivi">${srvIcon(d,small?60:72)}
+ <div class="ivn"><b>${esc(d.name||'Server')}</b>${tag}</div>
+ <div class="ivs"><span><i class="ivd on"></i>${on.toLocaleString()} Online</span><span><i class="ivd"></i>${n.toLocaleString()} Member${n===1?'':'s'}</span></div>
+ ${est?`<div class="ive">Est. ${esc(est)}</div>`:''}${d.desc?`<p>${esc(d.desc)}</p>`:''}
+ ${(d.tags||[]).length?`<div class="ivt">${d.tags.slice(0,5).map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:''}
+ <button type="button" class="ivgo" data-joinsrv="${esc(s.id)}" data-invcode="${esc(code)}">${inS?'Go to Server':'Join Server'}</button></div></div>`;
+}
+function invSlots(t){const codes=[...new Set([...String(t||'').matchAll(/#invite-([a-z0-9-]{3,24})/gi)].map(x=>x[1].toLowerCase()))].slice(0,3);return codes.map(c=>`<div class="ivslot" data-invcard="${esc(c)}"><div class="ivc load"><div class="ivb"></div><div class="ivi"><div class="ivsk"></div><div class="ivsk w"></div></div></div></div>`).join('')}
+function fillInvCards(){document.querySelectorAll('[data-invcard]:not([data-done])').forEach(el=>{el.dataset.done=1;const c=el.dataset.invcard;invLookup(c).then(r=>{el.innerHTML=invCardHTML(r,c)})})}
+new MutationObserver(()=>{clearTimeout(window.__ivT);window.__ivT=setTimeout(fillInvCards,60)}).observe(document.body,{childList:true,subtree:true});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-invcode]');if(b)S.joinCode=b.dataset.invcode},true);
+
 const box=$('#box');
 box.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}else if(e.key==='Escape'&&replyTo){replyTo=null;renderReply()}});
 box.addEventListener('input',()=>{box.style.height='auto';box.style.height=Math.min(box.scrollHeight,200)+'px';if(R&&Date.now()-lastType>3000){lastType=Date.now();R.emit('typing',{where:viewKey()}).catch(()=>{})}});
@@ -3512,5 +3539,24 @@ input.tgl:checked::after{transform:translateX(18px);background:#fff}
 .shop .sgrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr))}
 .shop .sp{min-height:150px}
 .sempty{padding:40px;text-align:center;color:var(--mute)}
-.shop .itag{position:static;display:inline-block;vertical-align:2px;margin-left:4px;font-size:10.5px}</style>
+.shop .itag{position:static;display:inline-block;vertical-align:2px;margin-left:4px;font-size:10.5px}
+.ivslot{max-width:400px;margin-top:6px}
+.ivc{position:relative;max-width:400px;border-radius:16px;overflow:hidden;background:var(--bg1,#1e1f22);border:1px solid var(--line);box-shadow:0 8px 28px #0004;animation:up .35s var(--ease) both}
+.ivc .ivb{height:84px;background:linear-gradient(135deg,#5b3fd6,#ff4f6d)}
+.ivc .ivi{position:relative;padding:0 16px 16px}
+.ivc .ivi>.sicon{margin-top:-38px;border:5px solid var(--bg1,#1e1f22);box-sizing:content-box;box-shadow:0 4px 14px #0006}
+.ivc .ivic{width:64px;height:64px;margin-top:-36px;border-radius:20px;border:5px solid var(--bg1,#1e1f22);background:var(--bg4);display:grid;place-items:center;font-size:30px;font-weight:800;color:var(--mute)}
+.ivn{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}.ivn b{font:800 21px Figtree,sans-serif;letter-spacing:-.2px}
+.ivtag{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:7px;background:var(--bg3);border:1px solid var(--line);font-weight:800;font-size:12px;letter-spacing:.3px;color:var(--ink)}.ivtag svg{color:#ff73fa}
+.ivs{display:flex;gap:16px;margin-top:6px;color:var(--mute);font-size:14px;font-weight:600}.ivs span{display:flex;align-items:center;gap:6px}
+.ivs .ivd{width:9px;height:9px;border-radius:50%;background:#80848e;display:inline-block;flex:none}.ivs .ivd.on{background:#23a55a;box-shadow:0 0 0 3px #23a55a33}
+.ive{color:var(--mute);font-size:13.5px;margin-top:2px}
+.ivc p{margin:12px 0 0;font-size:15px;line-height:1.4;color:var(--ink)}
+.ivt{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.ivt span{height:30px;display:inline-flex;align-items:center;padding:0 12px;border-radius:9px;background:var(--bg3);border:1px solid var(--line);font-weight:700;font-size:13px}
+.ivgo{width:100%;height:44px;margin-top:16px;border-radius:10px;background:#248046;color:#fff;font-weight:800;font-size:15px;transition:background .15s,transform .1s}.ivgo:hover{background:#1a6334}.ivgo:active{transform:scale(.98)}
+.ivc.bad .ivb{background:var(--bg4)}.ivc.bad p{color:var(--mute)}.ivc.bad b{display:block;margin-top:8px;font-size:18px}
+.ivc.load .ivi{padding-top:46px}.ivsk{height:14px;border-radius:7px;background:var(--bg3);width:60%;animation:pulse 1.2s ease-in-out infinite}.ivsk.w{width:85%;margin-top:10px}
+@keyframes pulse{50%{opacity:.5}}
+#jprev .ivc{margin-top:14px;max-width:none}
+</style>
 </body></html>
