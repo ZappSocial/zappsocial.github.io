@@ -296,6 +296,7 @@ window.ZAP_BOOT=async()=>{
  try{const p=await db.doc('profiles/'+uid).get();if(!p.exists){const C=['#ef6a3a','#3d8bfd','#2ea562','#e8a33a','#c86bff','#16c7b7'];const r=()=>C[Math.floor(Math.random()*C.length)];await db.doc('profiles/'+uid).set({name:myName,bio:'',status:'online',color:r(),color2:r(),banner:r(),banner2:r(),font:'inter',fx:'none',deco:'none',joined:Date.now()})}}catch{}
  window.ZAP_BLOB=id=>`${CFG.url}/storage/v1/object/public/uploads/${id.split('/').map(encodeURIComponent).join('/')}`;
  window.ZAP_RPC=async(fn,args)=>{const {data,error}=await sb.rpc(fn,args);if(error)throw error;return data};
+ window.ZAP_PAY=async(item,name)=>{const {data:{session:s3}}=await sb.auth.getSession();const r=await fetch(`${CFG.url}/functions/v1/zapp-pay`,{method:'POST',headers:{Authorization:'Bearer '+(s3?.access_token||''),apikey:CFG.key,'Content-Type':'application/json'},body:JSON.stringify({item,name})});return r.json()};
  window.ZAP_AI=async body=>{const {data:{session:s2}}=await sb.auth.getSession();let r;for(const fn of ['clever-processor','zapp-ai']){try{r=await fetch(`${CFG.url}/functions/v1/${fn}`,{method:'POST',headers:{Authorization:'Bearer '+(s2?.access_token||CFG.key),apikey:CFG.key,'Content-Type':'application/json'},body:JSON.stringify(body)})}catch{throw new Error('setup')}if(r.status!==404)break}let j={};try{j=await r.json()}catch{}if(!r.ok)throw new Error(r.status===404&&!j.error?'setup':(j.error||'ai_error'));return j};
  window.ZAP_SIGNOUT=async()=>{await sb.auth.signOut();location.reload()};window.ZAP_EMAIL=session.user.email||'';window.ZAP_PASSWORD=async pw=>{const {error}=await sb.auth.updateUser({password:pw});if(error)throw error};
  window.ZAP_IMPORT=async code=>{
@@ -1641,7 +1642,7 @@ function renderHead(){
  const v=S.view;let ico='',t='Zap',tp='';
  if(v?.k==='s'){const c=S.channels.find(c=>c.id===v.cid);ico=c&&c.data.icon&&c.data.icon!=='#'?esc(c.data.icon):ic('hash',20);t=c?c.data.name:(curServer()?.data.name||'');tp=c?.data.topic||''}
  else if(v?.k==='d'){ico=avHTML(v.other,26,undefined,false);t=v.other===me?'Notes to self':name(v.other);tp=S.profiles[v.other]?.statusText||''}
- else if(v?.k==='shop'){ico=ic('bag',20);t='Shop';tp='Avatar decorations, nameplates and profile effects. All free.'}
+ else if(v?.k==='shop'){ico=ic('bag',20);t='Shop';tp='Avatar decorations, nameplates and profile effects'}
  else{ico=ic('users',20);t='Friends';tp=''}
  $('#cicon').innerHTML=ico;$('#cicon').style.color=v?.k==='s'?sc(S.channels.find(c=>c.id===v.cid)?.data.color,''):'';$('#ctitle').textContent=t;$('#ctopic').textContent=tp;
  $('#srch').hidden=!msgPath();
@@ -1846,7 +1847,7 @@ function profileModal(){
  <label>Face</label>${tiles('face',FACES,p.face||'smile','face',{...np,avatar:null})}
  <label>Effect</label>${tiles('avfx',AVFX,p.avfx||'solid','avfx',{...np,avatar:null})}
  <label>Ring</label>${tiles('deco',DECO,p.deco||'none','deco',np)}
- <label>Decoration</label>${tiles('hat',withNone(HATS),p.hat||'none','hat',np,'tall')}
+ <label>Decoration</label>${tiles('hat',withNone(Object.fromEntries(Object.entries(HATS).filter(([k])=>canWear('hat:'+k)||p.hat===k))),p.hat||'none','hat',np,'tall')}
  <h4>Nameplate</h4>${tiles('plate',withNone(PLATES),p.plate||'none','plate',np,'wide')}
  <h4>Profile effect</h4>${tiles('pfx',withNone(PFX),p.pfx||'none','pfx',np,'wide')}
  <h4>Banner</h4><div class="cpair"><div><label for="pbn">From</label><div class="crow"><input id="pbn" type="color" name="bn" value="${sc(p.banner,'#5b3fd6')}">${swatches('bn')}</div></div><div><label for="pbn2">To</label><div class="crow"><input id="pbn2" type="color" name="bn2" value="${sc(p.banner2,'#ff4f6d')}">${swatches('bn2')}</div></div></div>
@@ -1954,7 +1955,7 @@ function renderShop(anim){
  const u=me||'guest',p=S.profiles[u]||{},tab=S.view.tab,[,items]=SHOPCATS[tab],owned=new Set(p.owned||[]);
  const hasSet=NOIR.every(x=>owned.has(x)),wearing=NOIR.every(x=>{const[c,k]=x.split(':');return p[c]===k});
  const np={...p,hat:'noir',plate:'noir',pfx:'noir',banner:'#111111',banner2:'#555555',bannerImg:null};
- let h=`<section class="shop"><div class="shead"><div class="mesh" style="opacity:.35"></div><h1>Shop</h1><p>Avatar decorations, nameplates and profile effects. No subscription, no coins. Everything is free, forever.</p></div>
+ let h=`<section class="shop"><div class="shead"><div class="mesh" style="opacity:.35"></div><h1>Shop</h1><p>No subscription, no coins. Nameplates and profile effects are free. Avatar decorations are ${priceTag()} each and yours to keep.</p></div>
  <div class="feat"><div><span class="tag t-Legendary">Legendary set</span><h2>The Noir collection</h2><p>Fedora and film-grain avatar, a rain-soaked nameplate and a spotlight downpour across your profile.</p>${me&&canWrite?(wearing?`<button class="btn alt" disabled>${ic('check',18)} Wearing it</button>`:`<button class="btn" data-getset style="background:#fff;color:#111;box-shadow:none">${ic(hasSet?'check':'bag',18)} ${hasSet?'Wear the set':'Get the full set'}</button>`):''}</div><div class="card">${previewCard(u,np)}</div></div>
  <div class="tabs">${Object.entries(SHOPCATS).map(([k,[t]])=>`<button class="${k===tab?'cur':''}" data-tab="${k}">${t}</button>`).join('')}</div>`;
  const secs=shopSections(tab,items);const SA={featured:'#ffd23f',anime:'#ff7fb0',lofi:'#8f7bff',food:'#ff9d3a',fantasy:'#45b8ff',space:'#5b3fd6',nature:'#3ad29f',spooky:'#9b8cff',fun:'#ff4f6d',party:'#ff4f6d',cyber:'#00e5ff',exclusive:'#e6c35c',retro:'#3ad29f',elements:'#ff6a2e',more:'#8a8f98'};
@@ -1962,9 +1963,9 @@ function renderShop(anim){
  if(tab==='hat')h+=bundleHTML(u,p,owned);
  for(const [sid,se,st,sd,ks] of secs){h+=`<div class="ssec" id="ss-${sid}" style="--sa:${SA[sid]||'#8a8f98'}"><div class="ssh"><span class="se">${sIco(sid)}</span><div><h2>${esc(st)}</h2>${sd?`<p>${esc(sd)}</p>`:''}</div><span class="cnt">${ks.length} item${ks.length===1?'':'s'}</span></div><div class="sdiv"></div><div class="sgrid">`;
  for(const k of ks){const [n,desc]=items[k];
-  const id=tab+':'+k,has=owned.has(id),on=p[tab]===k,tp={...p,[tab]:k},r=rar(id);
+  const id=tab+':'+k,has=ownsIt(id,owned),on=p[tab]===k,tp={...p,[tab]:k},r=rar(id),paid=isPaid(id);
   const prev=tab==='hat'?`<div class="sp">${avHTML(u,92,tp,false)}</div>`:tab==='plate'?`<div class="sp"><span class="tag t-${r}">${r}</span><div class="it plate pl-${k}">${avHTML(u,32,p,false)}<span>${nameHTML(u,p)}</span></div></div>`:`<div class="sp mini"><span class="tag t-${r}">${r}</span><div class="card">${previewCard(u,tp)}</div></div>`;
-  h+=`<div class="si${on?' on':''}${anim===id?' got':''}" data-item="${id}" data-n="${esc((n+' '+desc).toLowerCase())}">${prev}<b>${esc(n)}${tab==='hat'?` <span class="tag t-${r} itag">${r}</span>`:''}</b><small>${esc(desc)}</small><div class="sb"><span class="price">${has?`${ic('check',16)} Owned`:'Free'}</span>${!me||!canWrite?'':on?`<button class="btn alt sm" data-unequip="${tab}">Unequip</button>`:has?`<button class="btn alt sm" data-equip="${id}">Equip</button>`:`<button class="btn sm" data-get="${id}">Get it</button>`}</div></div>`;
+  h+=`<div class="si${on?' on':''}${anim===id?' got':''}" data-item="${id}" data-n="${esc((n+' '+desc).toLowerCase())}">${prev}<b>${esc(n)}${tab==='hat'?` <span class="tag t-${r} itag">${r}</span>`:''}</b><small>${esc(desc)}</small><div class="sb"><span class="price${paid&&!has?' paid':''}">${has?`${ic('check',16)} Owned`:paid?priceTag():'Free'}</span>${!me||!canWrite?'':on?`<button class="btn alt sm" data-unequip="${tab}">Unequip</button>`:has?`<button class="btn alt sm" data-equip="${id}">Equip</button>`:paid?`<button class="btn sm buyb" data-buy="${id}">Buy</button>`:`<button class="btn sm" data-get="${id}">Get it</button>`}</div></div>`;
  }h+='</div></div>'}
  h+='<div class="sempty" hidden>Nothing matches that search.</div>';
  const el=$('#msgs'),y=el.scrollTop;el.innerHTML=h+'</section>';el.scrollTop=y;
@@ -1974,10 +1975,11 @@ async function saveShop(p,msg,anim){S.profiles[me]=p;renderShop(anim);renderMe()
 function shopAct(op,id){
  if(!me)return;const [cat,k]=id.split(':');if(!SHOPCATS[cat])return;
  const p={...(S.profiles[me]||{})};const owned=new Set(p.owned||[]);
+ if((op==='get'||op==='equip')&&!canWear(id)){buyItem(id);return}
  if(op==='get'){owned.add(id);p[cat]=k}else if(op==='equip')p[cat]=k;else p[cat]=null;
  p.owned=[...owned];saveShop(p,op==='unequip'?'':(op==='get'?'Added ':'Equipped ')+SHOPCATS[cat][1][k][0],op==='unequip'?null:id);
 }
-function getSet(){if(!me)return;const p={...(S.profiles[me]||{})};p.owned=[...new Set([...(p.owned||[]),...NOIR])];p.hat='noir';p.plate='noir';p.pfx='noir';saveShop(p,'Noir collection equipped')}
+function getSet(){if(!me)return;if(!canWear('hat:noir')){buyItem('hat:noir');return}const p={...(S.profiles[me]||{})};p.owned=[...new Set([...(p.owned||[]),...NOIR])];p.hat='noir';p.plate='noir';p.pfx='noir';saveShop(p,'Noir collection equipped')}
 
 function openPicker(anchor,mode){
  pickMode=mode;const p=$('#pick');
@@ -3190,10 +3192,10 @@ const BUNDLES=[
 ];
 function bundleHTML(u,p,owned){
  return `<div class="ssec" id="ss-bundles" style="--sa:#ff73fa"><div class="ssh"><span class="se">${sIco('bundles')}</span><div><h2>Bundles</h2><p>Matching sets. One tap gets all of it.</p></div><span class="cnt">${BUNDLES.length} sets</span></div><div class="sdiv"></div><div class="bgrid">${BUNDLES.map(([id,n,items,col])=>{
-  const ok=items.filter(x=>SHOPCATS[x.split(':')[0]]?.[1][x.split(':')[1]]);const tp={...p};ok.forEach(x=>{const[c,k]=x.split(':');tp[c]=k});const has=ok.every(x=>owned.has(x));
+  const ok=items.filter(x=>SHOPCATS[x.split(':')[0]]?.[1][x.split(':')[1]]);const tp={...p};ok.forEach(x=>{const[c,k]=x.split(':');tp[c]=k});const has=ok.every(x=>ownsIt(x,owned));const need=ok.find(x=>!canWear(x));
   return `<div class="bun" style="--bc:${col}" data-bundle="${id}"><div class="bunp"><div class="buna">${avHTML(u,84,tp,false)}</div><div class="bunc"><div class="card">${previewCard(u,tp)}</div></div></div><div class="bunb"><b>${ok.length}pc ${esc(n)}</b><small>${ok.map(x=>esc(SHOPCATS[x.split(':')[0]][1][x.split(':')[1]][0])).join(' · ')}</small><div class="sb"><span class="price">${has?`${ic('check',16)} Owned`:'Free'}</span>${me&&canWrite?`<button class="btn sm${has?' alt':''}" data-getbundle="${id}">${has?'Wear set':'Get bundle'}</button>`:''}</div></div></div>`}).join('')}</div></div>`;
 }
-function getBundle(id){const b=BUNDLES.find(x=>x[0]===id);if(!b||!me)return;const p={...(S.profiles[me]||{})};p.owned=[...new Set([...(p.owned||[]),...b[2]])];b[2].forEach(x=>{const[c,k]=x.split(':');if(SHOPCATS[c]?.[1][k])p[c]=k});saveShop(p,b[1]+' equipped')}
+function getBundle(id){const b=BUNDLES.find(x=>x[0]===id);if(!b||!me)return;{const need=b[2].find(x=>!canWear(x));if(need){toast('This set needs its decoration first');buyItem(need);return}}const p={...(S.profiles[me]||{})};p.owned=[...new Set([...(p.owned||[]),...b[2]])];b[2].forEach(x=>{const[c,k]=x.split(':');if(SHOPCATS[c]?.[1][k])p[c]=k});saveShop(p,b[1]+' equipped')}
 
 /* ===== item popup with color variants and live previews ===== */
 const HVAR=[['#ff4f6d','#7a6bff'],['#ffd23f','#ff8a2a'],['#3ad29f','#45b8ff'],['#f4f4f8','#b9b5c6'],['#1b1b22','#5a5a66'],['#ff73fa','#8f7bff']];
@@ -3203,14 +3205,14 @@ function openItem(id,vi){
  const [cat,k]=id.split(':');const it=SHOPCATS[cat]?.[1][k];if(!it)return;const u=me||'guest',p=S.profiles[u]||{};const owned=new Set(p.owned||[]);
  const tv=cat==='hat'&&tintable(k);const cur=vi??(p.hat===k&&p.hatc?HVAR.findIndex(v=>v[0]===p.hatc):-1);
  const tp={...p,[cat]:k};if(tv&&cur>=0){tp.hatc=HVAR[cur][0];tp.hatc2=HVAR[cur][1]}else if(cat==='hat'){tp.hatc=null;tp.hatc2=null}
- const r=rar(id),has=owned.has(id),on=p[cat]===k&&(!tv||cur<0?!p.hatc:p.hatc===tp.hatc);
+ const r=rar(id),has=ownsIt(id,owned),paidI=isPaid(id),on=p[cat]===k&&(!tv||cur<0?!p.hatc:p.hatc===tp.hatc);
  const sec=(cat==='hat'?SHOPSEC:[]).find(x=>x[0]!=='featured'&&x[4].includes(k));
  SHOPM={id,vi:cur};let el=$('#shopm');if(!el){el=document.createElement('div');el.id='shopm';document.body.append(el)}
  el.innerHTML=`<div class="smbk" data-smclose></div><div class="smw" role="dialog" aria-label="${esc(it[0])}"><div class="sml">
  <div class="smav">${cat==='hat'?avHTML(u,150,tp,false):cat==='plate'?`<div class="it plate pl-${k}" style="width:100%">${avHTML(u,36,p,false)}<span>${nameHTML(u,p)}</span></div>`:`<div class="card">${previewCard(u,tp)}</div>`}</div>
  <h2>${esc(it[0])}</h2><p>${esc(it[1])}</p><span class="tag t-${r}">${r}</span>
  ${tv?`<div class="smv"><small>Colors: <b>${cur<0?'Your colors':['Rose','Gold','Mint','Pearl','Onyx','Candy'][cur]}</b></small><div><button class="smsw${cur<0?' on':''}" data-smvar="-1" style="background:linear-gradient(135deg,${sc(p.color,'#ff4f6d')},${sc(p.color2,'#7a6bff')})" aria-label="Your colors"></button>${HVAR.map((v,i)=>`<button class="smsw${cur===i?' on':''}" data-smvar="${i}" style="background:linear-gradient(135deg,${v[0]},${v[1]})" aria-label="Color ${i+1}"></button>`).join('')}</div></div>`:''}
- <div class="smbuy"><span class="price">${has?`${ic('check',16)} Owned`:'Free'}</span>${!me||!canWrite?'':on?`<button class="btn alt" data-unequip="${cat}" data-smclose>Unequip</button>`:`<button class="btn" data-smget="${id}">${has?'Equip':'Get it'}</button>`}</div>
+ <div class="smbuy"><span class="price${paidI&&!has?' paid':''}">${has?`${ic('check',16)} Owned`:paidI?priceTag():'Free'}</span>${!me||!canWrite?'':on?`<button class="btn alt" data-unequip="${cat}" data-smclose>Unequip</button>`:paidI&&!has?`<button class="btn buyb" data-buy="${id}">Buy for ${priceTag()}</button>`:`<button class="btn" data-smget="${id}">${has?'Equip':'Get it'}</button>`}</div>${paidI&&!has?'<p class="paynote">Secure checkout by Stripe. Yours forever after you buy it.</p>':''}
  </div><div class="smr" style="--sa:${sec?({anime:'#ff7fb0',lofi:'#8f7bff',food:'#ff9d3a',fantasy:'#45b8ff',space:'#5b3fd6',nature:'#3ad29f',spooky:'#9b8cff',noirs:'#3a3a46',winter:'#5fb6ff',cyber:'#00e5ff'}[sec[0]]||'#7a6bff'):'#7a6bff'}">
  <div class="smtop">${sec?`<span class="smsec">${esc(sec[2])}</span>`:''}<button class="smx" data-smclose aria-label="Close">${ic('x',18)}</button></div>
  <div class="smcard"><div class="card">${previewCard(u,tp)}</div></div>
@@ -3427,7 +3429,7 @@ function wirePicker(id,onPick){
 }
 adminSec=function(c){
  document.querySelectorAll('.snav [data-usec]').forEach(b=>b.classList.toggle('cur',b.dataset.usec==='admin'));
- const T=[['users','Users'],['servers','Servers'],['badges','Badges'],['site','Site'],['bans','Bans']];
+ const T=[['users','Users'],['servers','Servers'],['badges','Badges'],['shop','Shop'],['site','Site'],['bans','Bans']];
  c.innerHTML=`<h2 class="sh">Zapp Admin</h2><p class="note">Only admins can open this. The database checks every action too.</p>
  <div class="admstats" id="admst"><div><b>…</b><small>Users</small></div><div><b>…</b><small>Servers</small></div><div><b>…</b><small>With badges</small></div><div><b>…</b><small>Banned</small></div></div>
  <div class="admtabs">${T.map(([k,l])=>`<button class="${ADM.tab===k?'cur':''}" data-admtab="${k}">${l}</button>`).join('')}</div><div id="admbody"></div>`;
@@ -3445,6 +3447,10 @@ function admBody(){
   $('#annf').onsubmit=e=>{e.preventDefault();const f=e.target;const t=f.t.value.trim();if(!t)return;db.doc('config/announce').set({text:t,color:f.c.value,on:true,ts:Date.now()}).then(()=>toast('Announcement posted'),fail)};
   c.querySelector('[data-annoff]').onclick=()=>db.doc('config/announce').set({...(S.announce||{}),on:false}).then(()=>toast('Announcement removed'),fail);
   c.querySelectorAll('[data-annq]').forEach(b=>b.onclick=()=>{const f=$('#annf');f.t.value=b.dataset.annq;f.c.value=b.dataset.annc});return}
+ if(tab==='shop'){const free=new Set(S.shopcfg.free||[]);c.innerHTML=`<p class="note">Avatar decorations cost ${priceTag()}. Tap a decoration to make it free for everyone (green = free). Nameplates and profile effects are always free.</p><div class="admact"><button class="btn alt sm" data-freeall>Make all free</button><button class="btn alt sm" data-freenone>Make all paid (except Beta)</button></div><div class="bdgpick">${Object.entries(HATS).map(([k,[n]])=>`<button class="bdgt${free.has(k)?' on':''}" data-freek="${k}" style="--bc:#3ad29f"><span>${esc(n)}</span><small style="margin-left:auto;color:var(--mute)">${free.has(k)?'Free':priceTag()}</small></button>`).join('')}</div>`;
+  const save=async list=>{try{await db.doc('config/shop').set({...S.shopcfg,free:[...new Set(list)]});S.shopcfg={...S.shopcfg,free:[...new Set(list)]};toast('Shop updated');admBody()}catch(e){fail(e)}};
+  c.querySelector('[data-freeall]').onclick=()=>save(Object.keys(HATS));c.querySelector('[data-freenone]').onclick=()=>save(['beta']);
+  c.querySelectorAll('[data-freek]').forEach(b=>b.onclick=()=>{const k=b.dataset.freek;save(free.has(k)?[...free].filter(x=>x!==k):[...free,k])});return}
  if(tab==='bans'){c.innerHTML='<p class="empty">Loading…</p>';db.collection('appbans').get().then(bs=>{c.innerHTML=bs.docs.length?bs.docs.map(d=>`<div class="emi2">${S.profiles[d.id]?avHTML(d.id,32,undefined,false):''}<span>${esc(S.profiles[d.id]?name(d.id):'Unknown user')}</span><small>${esc(d.data().reason||'No reason given')}</small><button class="btn alt sm" data-admunban="${esc(d.id)}">Unban</button></div>`).join(''):'<p class="empty">Nobody is banned from Zapp.</p>';c.querySelectorAll('[data-admunban]').forEach(b=>b.onclick=()=>db.doc('appbans/'+b.dataset.admunban).delete().then(()=>{toast('Unbanned');admBody()},fail))},fail);return}
  if(tab==='servers'){c.innerHTML=`<label for="admsq">Find a server</label><input id="admsq" placeholder="Server name" autocomplete="off"><div id="admsl"><p class="empty">Loading…</p></div>`;
   db.collection('servers').get().then(ss=>{const all=ss.docs.map(d=>({id:d.id,data:d.data()}));const draw=()=>{const q=$('#admsq').value.trim().toLowerCase();const m=all.filter(s=>!q||(s.data.name||'').toLowerCase().includes(q)).slice(0,30);$('#admsl').innerHTML=m.map(s=>`<div class="emi2">${srvIcon(s.data,32)}<span>${esc(s.data.name||'Server')}</span><small>Owner: ${esc(S.profiles[s.data.owner]?'@'+S.profiles[s.data.owner].username:'unknown')} · ${Object.keys(S.profiles).filter(u=>(S.profiles[u].servers||[]).includes(s.id)).length} members</small><button class="btn alt sm" data-admcopy="${esc(s.id)}">Copy ID</button><button class="btn dang sm" data-admdel="${esc(s.id)}" data-n="${esc(s.data.name||'Server')}">Delete</button></div>`).join('')||'<p class="empty">No servers match.</p>'};
@@ -3468,7 +3474,8 @@ async function admUser(){
   if(bd){const k=bd.dataset.admbdg;const nb=bs.includes(k)?bs.filter(x=>x!==k):[...bs,k];await setBadges(u,nb);S.staff[u]=nb;if(!nb.length)delete S.staff[u];toast((bs.includes(k)?'Removed ':'Gave ')+BADGES[k][0])}
   else{const k=b.dataset.adm;
    if(k==='copyid'){navigator.clipboard?.writeText(u);toast('User ID copied');return}
-   if(k==='give'){const id=$('#admit').value;await save({...cur,owned:[...new Set([...(cur.owned||[]),id])]},'Item given')}
+   if(k==='give'){const id=$('#admit').value;await grantPurch(u,[id]);await save({...cur,owned:[...new Set([...(cur.owned||[]),id])]},'Item given')}
+   if(k==='giveall'){await grantPurch(u,items.map(x=>x[0]));}
    if(k==='giveall')await save({...cur,owned:[...new Set([...(cur.owned||[]),...items.map(x=>x[0])])]},'Gave everything');
    if(k==='takeall'){if(!confirm('Take every item from '+name(u)+'?'))return;await save({...cur,owned:[],hat:null,plate:null,pfx:null},'Items removed')}
    if(k==='resetlook')await save({...cur,hat:null,plate:null,pfx:null,fx:'none',deco:'none',hatc:null,hatc2:null},'Look reset');
@@ -3539,6 +3546,32 @@ const _rm0=renderMsgs;
 renderMsgs=function(){const v=S.view;const c=v?.k==='s'?S.channels.find(x=>x.id===v.cid)?.data:null;if(!c?.ttl)return _rm0();const keep=S.msgs,cut=Date.now()-c.ttl*1000;S.msgs=keep.filter(d=>(d.data.ts||0)>=cut);try{return _rm0()}finally{S.msgs=keep}};
 const _tr0=toggleReact;
 toggleReact=function(mid,key){const c=S.view?.k==='s'?S.channels.find(x=>x.id===S.view.cid)?.data:null;if(c?.noReact&&!can('messages')){toast('Reactions are turned off in this channel');return}return _tr0(mid,key)};
+
+/* ===== paid avatar decorations (Stripe) ===== */
+S.purch=new Set();S.shopcfg={free:['beta'],price:299};
+const isPaid=id=>String(id).startsWith('hat:')&&!(S.shopcfg.free||[]).includes(String(id).slice(4));
+const ownsIt=(id,owned)=>isPaid(id)?(S.purch.has(id)||!!S.admin):!!owned?.has(id);
+const canWear=id=>!isPaid(id)||S.purch.has(id)||!!S.admin;
+const priceTag=()=>'$'+((S.shopcfg.price||299)/100).toFixed(2);
+let buying=false;
+async function buyItem(id){
+ if(!me)return;if(buying)return;
+ if(!window.ZAP_PAY){toast('Buying works on zapp-social.com');return}
+ const [cat,k]=id.split(':');const n=SHOPCATS[cat]?.[1][k]?.[0]||'Decoration';
+ buying=true;toast('Opening secure checkout…');
+ try{const r=await window.ZAP_PAY(id,n);if(r?.url){location.href=r.url;return}toast(r?.error||'Checkout could not start')}catch(e){fail(e)}finally{setTimeout(()=>buying=false,1500)}
+}
+function payInit(){
+ if(!me||!db)return;
+ db.doc('purchases/'+me).onSnapshot(d=>{S.purch=new Set(d.exists?(d.data().items||[]):[]);if(S.view?.k==='shop')renderShop()},()=>{});
+ db.doc('config/shop').onSnapshot(d=>{if(d.exists)S.shopcfg={free:['beta'],price:299,...d.data()};if(S.view?.k==='shop')renderShop()},()=>{});
+ const m=location.hash.match(/^#paid-(.+)$/);if(m){const id=decodeURIComponent(m[1]);try{history.replaceState(null,'',location.pathname+location.search)}catch{}
+  setTimeout(()=>{openShop('hat');toast('Payment received. Your decoration will unlock in a few seconds.');let n=0;const t=setInterval(()=>{if(S.purch.has(id)){clearInterval(t);const [c,k]=id.split(':');const p={...(S.profiles[me]||{})};p.owned=[...new Set([...(p.owned||[]),id])];p[c]=k;saveShop(p,'Unlocked and equipped '+(SHOPCATS[c]?.[1][k]?.[0]||''),id)}else if(++n>40)clearInterval(t)},1500)},800)}
+ if(location.hash==='#shop'){try{history.replaceState(null,'',location.pathname+location.search)}catch{}setTimeout(()=>openShop('hat'),800)}
+}
+async function grantPurch(u,ids){const hats=ids.filter(x=>x.startsWith('hat:'));if(!hats.length)return;const ref=db.doc('purchases/'+u);const x=await ref.get().catch(()=>null);const cur=x?.exists?x.data():{items:[],log:[]};await ref.set({...cur,items:[...new Set([...(cur.items||[]),...hats])],log:[...(cur.log||[]),{gift:me,items:hats,ts:Date.now()}].slice(-200)})}
+const _adminInitP=adminInit;adminInit=function(){_adminInitP();payInit()};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-buy]');if(!b)return;e.stopPropagation();buyItem(b.dataset.buy)},true);
 
 const box=$('#box');
 box.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}else if(e.key==='Escape'&&replyTo){replyTo=null;renderReply()}});
@@ -4109,5 +4142,5 @@ input.tgl:checked::after{transform:translateX(18px);background:#fff}
 .chl .it.priv .h{position:relative}.chl .it.priv .h::after{content:"";position:absolute;right:-3px;bottom:-1px;width:7px;height:7px;border-radius:2px;background:var(--mute);box-shadow:0 0 0 2px var(--bg1)}
 .chl .it.hid{opacity:.55}
 .chl .it.mut{opacity:.45}
-</style>
+.price.paid{color:#3ad29f;font-weight:800}.buyb{background:#248046!important;color:#fff!important}.buyb:hover{background:#1a6334!important}.paynote{margin:8px 0 0;color:var(--mute);font-size:12.5px}</style>
 </body></html>
