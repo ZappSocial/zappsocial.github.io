@@ -202,26 +202,36 @@ function wizard(){
 /* ---------- sign in ---------- */
 function authScreen(sb){
  return new Promise(resolve=>{
-  let mode='in';
+  let mode='in',lastEm='',resendFor='';
+  const HOME=location.origin+location.pathname;
+  const nice=e=>{const m=String(e?.message||e||'');const c=e?.code||'';
+   if(c==='email_not_confirmed'||/not confirmed/i.test(m)){resendFor=lastEm;return 'Confirm your email first. We sent a link to '+lastEm+'. Check your spam or junk folder too.'}
+   if(c==='invalid_credentials'||/invalid login/i.test(m))return 'That email and password don\'t match. Check for typos, or tap Forgot password.';
+   if(/already registered|already been registered|user_already_exists/i.test(m+c))return 'There\'s already an account with that email. Sign in instead.';
+   if(/rate limit|too many/i.test(m))return 'Too many tries or emails just now. Wait a few minutes, then try again.';
+   if(/password should be|weak/i.test(m))return 'Pick a stronger password (at least 6 characters).';
+   if(/network|fetch/i.test(m))return 'Can\'t reach Zapp right now. Check your internet and try again.';
+   return m||'Something went wrong. Try again.'};
   const draw=(msg='',ok=false)=>{overlay(`<form class="gbox" id="gauth"><div class="glogo">${LOGO}</div><h1>${mode==='up'?'Create your account':mode==='reset'?'Reset password':mode==='newpw'?'Choose a new password':'Welcome back'}</h1><p class="gsub">${mode==='up'?'Join your friends on Zap.':mode==='reset'?'We will email you a reset link.':mode==='newpw'?'Type a new password for your account.':'Sign in to Zap.'}</p>
    ${mode==='up'?'<label>Display name<input name="nm" required maxlength="40" autocomplete="nickname"></label>':''}
    ${mode!=='newpw'?'<label>Email<input name="em" type="email" required autocomplete="email" autocapitalize="off"></label>':''}
    ${mode!=='reset'?`<label>Password<input name="pw" type="password" required minlength="6" autocomplete="${mode==='in'?'current-password':'new-password'}"></label>`:''}
-   ${msg?`<p class="${ok?'gok':'gerr'}">${escH(msg)}</p>`:''}
+   ${msg?`<p class="${ok?'gok':'gerr'}">${escH(msg)}</p>`:''}${resendFor&&mode==='in'?'<button type="button" class="gbtn" id="gresend" style="margin-bottom:10px">Resend confirmation email</button>':''}
    <button class="gbtn big" type="submit">${mode==='up'?'Create account':mode==='reset'?'Send reset link':mode==='newpw'?'Save password':'Sign in'}</button>
    <div class="glinks">${mode==='in'?'<button type="button" data-m="up">Need an account? Sign up</button><button type="button" data-m="reset">Forgot password?</button>':mode==='newpw'?'':'<button type="button" data-m="in">Back to sign in</button>'}</div></form>`);
-   const f=$$('#gauth');
+   const f=$$('#gauth');if(f.em&&lastEm)f.em.value=lastEm;
+   $$('#gresend')?.addEventListener('click',async ev=>{const bt=ev.currentTarget;bt.disabled=true;try{const {error}=await sb.auth.resend({type:'signup',email:resendFor,options:{emailRedirectTo:HOME}});const who=resendFor;resendFor='';draw(error?nice(error):'New confirmation email sent to '+who+'. Open it on this device, then sign in.',!error)}catch(er){draw(nice(er))}});
    f.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;draw()});
    f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('[type=submit]');b.disabled=true;
-    const em=f.em?.value.trim(),pw=f.pw?.value,nm=f.nm?.value.trim();let r;
+    const em=f.em?.value.trim(),pw=f.pw?.value,nm=f.nm?.value.trim();if(em)lastEm=em;resendFor='';let r;
     try{
      if(mode==='in')r=await sb.auth.signInWithPassword({email:em,password:pw});
-     else if(mode==='up'){r=await sb.auth.signUp({email:em,password:pw,options:{data:{name:nm}}});if(!r.error&&!r.data.session){mode='in';draw('Check your email to confirm your account, then sign in.',true);return}}
-     else if(mode==='reset'){r=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});if(!r.error){draw('Reset link sent. Check your email.',true);return}}
+     else if(mode==='up'){r=await sb.auth.signUp({email:em,password:pw,options:{data:{name:nm},emailRedirectTo:HOME}});if(!r.error&&r.data.user&&!(r.data.user.identities||[]).length){draw('There\'s already an account with that email. Sign in instead.');return}if(!r.error&&!r.data.session){mode='in';resendFor=em;draw('Almost done! We sent a confirmation link to '+em+'. Tap it (check spam too), then sign in here.',true);return}}
+     else if(mode==='reset'){r=await sb.auth.resetPasswordForEmail(em,{redirectTo:HOME});if(!r.error){draw('Reset link sent. Check your email.',true);return}}
      else if(mode==='newpw'){r=await sb.auth.updateUser({password:pw});if(!r.error){const {data}=await sb.auth.getSession();if(data.session){$$('#gate')?.remove();resolve(data.session)}return}}
-     if(r?.error){draw(r.error.message);return}
+     if(r?.error){draw(nice(r.error));return}
      if(r?.data?.session){$$('#gate')?.remove();resolve(r.data.session)}
-    }catch(err){draw(err.message||'Something went wrong')}finally{b.disabled=false}
+    }catch(err){draw(nice(err))}finally{b.disabled=false}
    };
   };
   sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY'){mode='newpw';draw()}});
