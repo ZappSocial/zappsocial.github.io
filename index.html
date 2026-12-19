@@ -4,12 +4,18 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="Zap">
+<meta name="apple-mobile-web-app-title" content="Zapp">
 <meta name="theme-color" content="#151618">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
-<title>Zap</title>
+<title>Zapp</title>
+<meta name="description" content="Chat with friends on Zapp. Servers, DMs, role icons and profile styles, all free.">
+<meta property="og:title" content="Zapp">
+<meta property="og:description" content="Chat with friends on Zapp. Servers, DMs, role icons and profile styles, all free.">
+<meta property="og:image" content="https://zapp-social.com/icon-512.png">
+<meta property="og:url" content="https://zapp-social.com/">
+<meta name="twitter:card" content="summary">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600&family=Pacifico&family=Lobster&family=Caveat:wght@700&family=Permanent+Marker&family=Bungee&family=Bangers&family=Orbitron:wght@700&family=Righteous&family=Monoton&family=Press+Start+2P&family=Silkscreen&family=Comfortaa:wght@700&family=Creepster&family=Audiowide&display=swap" rel="stylesheet">
 <style>
@@ -36,6 +42,7 @@ kbd{font:600 11px Inter,sans-serif;background:var(--bg4);border:1px solid var(--
 @keyframes pop{from{opacity:0;transform:scale(.94) translateY(6px)}}
 @keyframes fade{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.spl{background:var(--bg4);color:transparent;border-radius:4px;cursor:pointer;transition:color .15s}.spl.on{background:color-mix(in srgb,var(--bg4) 60%,transparent);color:inherit}
 </style>
 <style>
 #gate{position:fixed;inset:0;z-index:200;background:var(--bg1);overflow-y:auto;display:flex;justify-content:center;padding:clamp(20px,6vh,60px) 16px 40px}
@@ -62,7 +69,7 @@ kbd{font:600 11px Inter,sans-serif;background:var(--bg4);border:1px solid var(--
 <script>
 {
 const CFG=window.ZAP_CONFIG||null;
-const SQL=`-- Zap database setup. Paste all of this into Supabase > SQL Editor and press Run.
+const SQL=`-- Zapp database setup. Paste all of this into Supabase > SQL Editor and press Run.
 create table if not exists public.docs(
   path text primary key,
   parent text not null,
@@ -151,7 +158,6 @@ drop policy if exists "zap upload" on storage.objects;
 create policy "zap upload" on storage.objects for insert to authenticated
   with check (bucket_id = 'uploads' and (storage.foldername(name))[1] = auth.uid()::text);`;
 const FN=`// Supabase Edge Function named: discord-template
-// Fetches a Discord server template so Zap can import it.
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -172,15 +178,14 @@ const overlay=html=>{let o=$$('#gate');if(!o){o=document.createElement('div');o.
 async function copyText(t,btn){try{await navigator.clipboard.writeText(t);if(btn){const l=btn.textContent;btn.textContent='Copied';setTimeout(()=>btn.textContent=l,1500)}}catch{const ta=document.createElement('textarea');ta.value=t;document.body.append(ta);ta.select();document.execCommand('copy');ta.remove()}}
 const LOGO='<svg viewBox="0 0 100 100" width="44" height="44" aria-hidden="true"><path d="M50 27q-1.5-6 1-11" fill="none" stroke="#5cc06e" stroke-width="3" stroke-linecap="round"/><path d="M49.5 21c-6 0-10-4-11-9 6 0 10 4 11 9z" fill="#7fd18c"/><path d="M60 1 49 15h7l-4 11 13-15h-7l5-10z" fill="#ffd23f" stroke="#e8a33a" stroke-width="1" stroke-linejoin="round"/><path d="M28 26h44c9 0 16 7 16 16v20c0 9-7 16-16 16H48l-15 12c-2 1-4 0-4-2v-10c-8-1-15-8-15-16V42c0-9 7-16 14-16z" fill="#fff"/><ellipse cx="38" cy="51" rx="6.5" ry="8" fill="#1d1e21"/><ellipse cx="62" cy="51" rx="6.5" ry="8" fill="#1d1e21"/><circle cx="40" cy="48" r="2.2" fill="#fff"/><circle cx="64" cy="48" r="2.2" fill="#fff"/><path d="M43 64q7 6 14 0" fill="none" stroke="#1d1e21" stroke-width="3.2" stroke-linecap="round"/></svg>';
 
-/* ---------- setup wizard (no config yet) ---------- */
 function wizard(){
- const o=overlay(`<div class="gbox wide"><div class="glogo">${LOGO}</div><h1>Set up your Zap</h1><p class="gsub">One-time setup. Takes about 10 minutes, all from your phone.</p>
+ const o=overlay(`<div class="gbox wide"><div class="glogo">${LOGO}</div><h1>Set up your Zapp</h1><p class="gsub">One-time setup. Takes about 10 minutes, all from your phone.</p>
  <ol class="gsteps">
  <li><b>Make a Supabase project.</b> Go to <a href="https://supabase.com/dashboard" target="_blank" rel="noopener">supabase.com/dashboard</a>, sign up for free, tap New project, pick any name and a database password, and wait for it to finish.</li>
  <li><b>Create the database.</b> In your project open SQL Editor, paste this, and press Run. You should see "Success".<button class="gbtn" data-copy="sql">Copy database setup</button></li>
  <li><b>Add the Discord importer.</b> Open Edge Functions, choose Deploy a new function, then Via Editor. Name it <code>discord-template</code>, replace all the code with this, and press Deploy.<button class="gbtn" data-copy="fn">Copy importer code</button></li>
  <li><b>Let people sign up instantly.</b> Open Authentication, then Sign In / Providers, then Email, and turn off <i>Confirm email</i>. Save.</li>
- <li><b>Connect Zap.</b> Open Project Settings, then API (or the Connect button). Copy the Project URL and the anon public key into these boxes.
+ <li><b>Connect Zapp.</b> Open Project Settings, then API (or the Connect button). Copy the Project URL and the anon public key into these boxes.
   <input id="gurl" placeholder="https://abcd.supabase.co" autocomplete="off" autocapitalize="off"><input id="gkey" placeholder="anon public key (starts with eyJ or sb_publishable_)" autocomplete="off" autocapitalize="off"><button class="gbtn" id="gtest">Test connection</button><div id="gres"></div></li>
  <li><b>Save it to GitHub.</b> In your zap repository tap Add file, then Create new file. Name it <code>config.js</code>, paste what the button copies, and tap Commit changes. Wait a minute and reload this page.<button class="gbtn" id="gcfg" disabled>Copy config.js</button></li>
  </ol></div>`);
@@ -199,7 +204,6 @@ function wizard(){
  $$('#gcfg').onclick=e=>copyText(cfgText,e.currentTarget);
 }
 
-/* ---------- sign in ---------- */
 function authScreen(sb){
  return new Promise(resolve=>{
   let mode='in',lastEm='',resendFor='';
@@ -212,7 +216,7 @@ function authScreen(sb){
    if(/password should be|weak/i.test(m))return 'Pick a stronger password (at least 6 characters).';
    if(/network|fetch/i.test(m))return 'Can\'t reach Zapp right now. Check your internet and try again.';
    return m||'Something went wrong. Try again.'};
-  const draw=(msg='',ok=false)=>{overlay(`<form class="gbox" id="gauth"><div class="glogo">${LOGO}</div><h1>${mode==='up'?'Create your account':mode==='reset'?'Reset password':mode==='newpw'?'Choose a new password':'Welcome back'}</h1><p class="gsub">${mode==='up'?'Join your friends on Zap.':mode==='reset'?'We will email you a reset link.':mode==='newpw'?'Type a new password for your account.':'Sign in to Zap.'}</p>
+  const draw=(msg='',ok=false)=>{overlay(`<form class="gbox" id="gauth"><div class="glogo">${LOGO}</div><h1>${mode==='up'?'Create your account':mode==='reset'?'Reset password':mode==='newpw'?'Choose a new password':'Welcome back'}</h1><p class="gsub">${mode==='up'?'Join your friends on Zapp.':mode==='reset'?'We will email you a reset link.':mode==='newpw'?'Type a new password for your account.':'Sign in to Zapp.'}</p>
    ${mode==='up'?'<label>Display name<input name="nm" required maxlength="40" autocomplete="nickname"></label>':''}
    ${mode!=='newpw'?'<label>Email<input name="em" type="email" required autocomplete="email" autocapitalize="off"></label>':''}
    ${mode!=='reset'?`<label>Password<input name="pw" type="password" required minlength="6" autocomplete="${mode==='in'?'current-password':'new-password'}"></label>`:''}
@@ -239,7 +243,6 @@ function authScreen(sb){
  });
 }
 
-/* ---------- Firestore-style document store on one Supabase table ---------- */
 function makeDb(sb,uid){
  const subs=new Set();
  const parentOf=p=>p.slice(0,p.lastIndexOf('/'));
@@ -286,7 +289,6 @@ function makeDb(sb,uid){
  return {doc:docRef,collection:p=>colRef(p)};
 }
 
-/* ---------- presence + typing ---------- */
 function makeRoom(sb,uid){
  let mine={uid},ready=false;const peerFns=[],topicFns={typing:[]};
  const rc=sb.channel('zap-room',{config:{presence:{key:uid},broadcast:{self:false}}});
@@ -307,7 +309,7 @@ window.ZAP_BOOT=async()=>{
  window.ZAP_BLOB=id=>`${CFG.url}/storage/v1/object/public/uploads/${id.split('/').map(encodeURIComponent).join('/')}`;
  window.ZAP_RPC=async(fn,args)=>{const {data,error}=await sb.rpc(fn,args);if(error)throw error;return data};
  window.ZAP_PAY=async(item,name)=>{const {data:{session:s3}}=await sb.auth.getSession();const r=await fetch(`${CFG.url}/functions/v1/zapp-pay`,{method:'POST',headers:{Authorization:'Bearer '+(s3?.access_token||''),apikey:CFG.key,'Content-Type':'application/json'},body:JSON.stringify({item,name})});return r.json()};
- window.ZAP_AI=async body=>{const {data:{session:s2}}=await sb.auth.getSession();let r;for(const fn of ['clever-processor','zapp-ai']){try{r=await fetch(`${CFG.url}/functions/v1/${fn}`,{method:'POST',headers:{Authorization:'Bearer '+(s2?.access_token||CFG.key),apikey:CFG.key,'Content-Type':'application/json'},body:JSON.stringify(body)})}catch{throw new Error('setup')}if(r.status!==404)break}let j={};try{j=await r.json()}catch{}if(!r.ok)throw new Error(r.status===404&&!j.error?'setup':(j.error||'ai_error'));return j};
+ window.ZAP_FN=async body=>{const {data:{session:s2}}=await sb.auth.getSession();let r;for(const fn of ['clever-processor']){try{r=await fetch(`${CFG.url}/functions/v1/${fn}`,{method:'POST',headers:{Authorization:'Bearer '+(s2?.access_token||CFG.key),apikey:CFG.key,'Content-Type':'application/json'},body:JSON.stringify(body)})}catch{throw new Error('setup')}if(r.status!==404)break}let j={};try{j=await r.json()}catch{}if(!r.ok)throw new Error(r.status===404&&!j.error?'setup':(j.error||'ai_error'));return j};
  window.ZAP_SIGNOUT=async()=>{await sb.auth.signOut();location.reload()};window.ZAP_EMAIL=session.user.email||'';window.ZAP_PASSWORD=async pw=>{const {error}=await sb.auth.updateUser({password:pw});if(error)throw error};
  window.ZAP_IMPORT=async code=>{
   const {data:{session:s}}=await sb.auth.getSession();
@@ -325,7 +327,6 @@ window.ZAP_BOOT=async()=>{
 </head><body>
 
 <style>
-/* names, effects, avatars */
 .nm{font-weight:700;color:var(--g1);font-size:var(--fs,1em)}
 .fx-gradient,.fx-rainbow,.fx-shimmer,.fx-fire,.fx-aurora{-webkit-background-clip:text;background-clip:text;color:transparent}
 .fx-gradient{background-image:linear-gradient(90deg,var(--g1),var(--g2))}
@@ -356,7 +357,6 @@ window.ZAP_BOOT=async()=>{
 .dot{position:absolute;right:-2px;bottom:-2px;width:12px;height:12px;border-radius:50%;border:3px solid var(--bg1);background:#7b7489;z-index:1;transition:background .3s}
 .dot.on{background:var(--on)}.dot.away{background:#f0a030}.dot.busy{background:#e5484d}
 
-/* avatar decorations */
 .hat{position:absolute;left:-22%;top:-22%;width:144%;height:144%;overflow:visible;pointer-events:none;z-index:2;filter:drop-shadow(0 1.5px 1.2px #0007)}
 .hat-halo{filter:drop-shadow(0 0 3px #ffe27a) drop-shadow(0 0 8px #ffcf3a99);animation:hov 2.6s ease-in-out infinite}
 @keyframes hov{50%{transform:translateY(-4%)}}
@@ -370,7 +370,6 @@ window.ZAP_BOOT=async()=>{
 @keyframes bump{50%{transform:scale(1.025)}}
 .hat-flowers{animation:hov 4s ease-in-out infinite}
 .av.noir{filter:grayscale(1) contrast(1.2)}
-/* nameplates */
 .it.plate{color:#fff;text-shadow:0 1px 3px #000a;background-size:200% 200%}
 .it.plate .st{color:#fffd}
 .it.plate:hover{filter:brightness(1.12)}
@@ -389,7 +388,6 @@ window.ZAP_BOOT=async()=>{
 .pl-gold{background-image:linear-gradient(110deg,#6b4700 20%,#d9a521 40%,#fff0a8 50%,#d9a521 60%,#6b4700 80%)!important;background-size:200% 100%!important;animation:slide 3s linear infinite}
 .pl-matrix{background-image:repeating-linear-gradient(90deg,#00ff6a2a 0 2px,transparent 2px 10px),linear-gradient(#001a08,#004018)!important;background-size:10px 40px,100% 100%!important;animation:pmat 1s linear infinite}
 @keyframes pmat{to{background-position:0 40px,0 0}}
-/* profile effects */
 .pfx{position:absolute;left:0;right:0;top:0;height:62%;overflow:hidden;pointer-events:none;z-index:3;-webkit-mask-image:linear-gradient(#000 72%,transparent);mask-image:linear-gradient(#000 72%,transparent)}
 .pfx i{position:absolute;display:block;width:calc(10px * var(--s));height:calc(10px * var(--s));animation:var(--a) var(--d) linear var(--dl) infinite;will-change:transform}
 .pfx i svg{width:100%;height:100%;display:block;overflow:visible}
@@ -479,7 +477,7 @@ window.ZAP_BOOT=async()=>{
 <nav id="nav" aria-label="Servers and channels">
  <div id="rail"></div>
  <div id="side">
-  <div id="sidehead"><div style="flex:1;overflow:hidden"><span id="sidetitle">Zap</span><span id="sidedesc"></span></div><button class="ibtn" id="srvset" data-tip="Server menu" hidden data-ic="chev" data-s="18"></button></div>
+  <div id="sidehead"><div style="flex:1;overflow:hidden"><span id="sidetitle">Zapp</span><span id="sidedesc"></span></div><button class="ibtn" id="srvset" data-tip="Server menu" hidden data-ic="chev" data-s="18"></button></div>
   <div id="smenu" class="smenu"></div>
   <button class="find" id="find"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Find a conversation</span><kbd style="white-space:nowrap">Ctrl K</kbd></button>
   <div id="list"></div>
@@ -585,7 +583,7 @@ window.ZAP_BOOT=async()=>{
 #ro{color:var(--mute);padding:14px;font-size:14px;background:var(--bg3);border-radius:12px;border:1px solid var(--line)}
 </style>
 <main id="main">
- <header id="top"><button class="ibtn" id="menu" data-ic="menu" aria-label="Open menu"></button><span id="cicon"></span><h2 id="ctitle">Zap</h2><span class="dv"></span><span id="ctopic"></span><label id="srch" hidden><input id="q" placeholder="Search" aria-label="Search messages"><span data-ic="search" data-s="16"></span></label><button class="ibtn" id="memtog" data-ic="users" data-tip="Members" aria-label="Members"></button></header>
+ <header id="top"><button class="ibtn" id="menu" data-ic="menu" aria-label="Open menu"></button><span id="cicon"></span><h2 id="ctitle">Zapp</h2><span class="dv"></span><span id="ctopic"></span><label id="srch" hidden><input id="q" placeholder="Search" aria-label="Search messages"><span data-ic="search" data-s="16"></span></label><button class="ibtn" id="memtog" data-ic="users" data-tip="Members" aria-label="Members"></button></header>
  <div id="msgs" aria-live="polite"></div>
  <div id="typing"></div>
  <div id="comp" hidden>
@@ -624,7 +622,6 @@ window.ZAP_BOOT=async()=>{
 .feats b{display:block;font:700 16px Figtree,sans-serif}
 .feats small{color:var(--mute);font-size:13px}
 @media(max-width:900px){.hhero{grid-template-columns:minmax(0,1fr)}.showcase{order:2}}
-/* shop */
 .shop{position:relative;padding-bottom:28px}
 .shead{position:relative;padding:28px clamp(16px,3vw,28px) 6px;overflow:hidden}
 .shead>*:not(.mesh){position:relative}
@@ -934,7 +931,6 @@ button.rchip:not([disabled]):hover{transform:translateY(-1px)}
 .ndl .pn small{display:block;color:var(--mute);font-size:12px}
 .unrow{display:flex;align-items:center;gap:6px}.unrow span{color:var(--faint);font-weight:700}
 .srv.home svg{width:34px;height:34px}
-/* calmer, flatter base */
 h1,h2,h3{letter-spacing:-.01em}
 .srv:hover{transform:none;box-shadow:none}
 .srv.home{background:var(--acc)}
@@ -981,7 +977,6 @@ h1,h2,h3{letter-spacing:-.01em}
 .sicon{box-shadow:none}
 .ri{vertical-align:-4px;margin-left:6px}
 .who .ri{width:20px;height:20px}
-/* home */
 .homev{padding:28px clamp(16px,3vw,32px) 40px;max-width:1100px}
 .homev h1{font-size:clamp(24px,4vw,30px);font-weight:800}
 .homev>p{color:var(--mute);margin:4px 0 20px}
@@ -1092,7 +1087,6 @@ function hatSVG(k,p){
  if(HAT2[k]){const r=HAT2[k](c,c2);d=r[0];g=r[1]}
  return `<svg class="hat hat-${k}" viewBox="0 0 100 100" aria-hidden="true"><defs>${d}</defs>${g}</svg>`;
 }
-/* ===== advanced avatar decorations ===== */
 const pol=(r,deg)=>{const a=deg*Math.PI/180;return [50+r*Math.sin(a),50-r*Math.cos(a)]};
 const f1=n=>Math.round(n*10)/10;
 const HATS2={
@@ -1300,7 +1294,6 @@ async function moveItem(spec){
 }
 function refreshTiles(f,data,nm){f.querySelectorAll('.tiles').forEach(t=>{if(nm&&(DEPS[t.dataset.kind]||[]).includes(nm))t.querySelectorAll('.tp').forEach(x=>x.innerHTML=tilePrev(t.dataset.kind,x.dataset.k,data))})}
 
-/* ---- server settings ---- */
 let SET=null;
 function openSettings(sec){
  const s=curServer();if(!s)return;
@@ -1400,7 +1393,6 @@ function chPrev(d){
 function readCh(f,base){const n=f.n.value.toLowerCase().trim().replace(/\s+/g,'-').replace(/[^\p{L}\p{N}_-]/gu,'').slice(0,40);return {...base,name:n,topic:f.t.value.trim().slice(0,120),desc:f.ds.value.trim().slice(0,300),icon:f.ic.value,color:f.usec.checked?f.col.value:null,bg:f.cbg.value,...readBg(f),slow:+f.slow.value||0,locked:f.lock.checked,cat:f.cat?(f.cat.value||null):(base.cat||null),...readChExtra(f)}}
 
 
-/* ---- import from a Discord server template ---- */
 const tplCode=v=>{v=(v||'').trim().replace(/\/+$/,'');const m=v.match(/(?:discord\.new\/|discord(?:app)?\.com\/template\/)([A-Za-z0-9-]+)/)||v.match(/^([A-Za-z0-9-]{6,})$/);return m?m[1]:null};
 const tplApi=c=>'https://discord.com/api/v10/guilds/templates/'+encodeURIComponent(c);
 function splitName(raw){
@@ -1452,7 +1444,7 @@ function createChooser(){
 function importModal(){
  let busyImp=false;
  importModal.last=null;
- modal('Import from Discord',`<p class="note">Paste your Discord server template link and Zap does the rest. In Discord: Server Settings, then Server Template.</p>
+ modal('Import from Discord',`<p class="note">Paste your Discord server template link and Zapp does the rest. In Discord: Server Settings, then Server Template.</p>
  <textarea id="tpl" name="tpl" rows="3" placeholder="https://discord.new/…" autocomplete="off" style="margin-top:12px"></textarea><div id="tplgo"></div><div id="tplsum"></div>`,async()=>false,async f=>{
   if(busyImp)return;const v=f.tpl.value.trim();const code=!v.startsWith('{')&&tplCode(v);
   if(code&&window.ZAP_IMPORT){if(importModal.last===code)return;importModal.last=code;$('#tplgo').innerHTML='<p class="note" style="margin-top:8px">Getting your server from Discord…</p>';try{const txt=await ZAP_IMPORT(code);if(!$('#tpl'))return;f.tpl.value=txt;f.dispatchEvent(new Event('input'))}catch(e){importModal.last=null;$('#tplgo').innerHTML=`<p class="note" style="color:#ff6b6b;margin-top:8px">${esc(e.message||'Could not reach Discord. Try again.')}</p>`}return}
@@ -1468,7 +1460,6 @@ function importModal(){
  });
 }
 
-/* ---- social: membership, invites, friends, DMs ---- */
 const MARK='<svg viewBox="0 0 100 100" width="30" height="30" aria-hidden="true"><path d="M50 27q-1.5-6 1-11" fill="none" stroke="#5cc06e" stroke-width="3" stroke-linecap="round"/><path d="M49.5 21c-6 0-10-4-11-9 6 0 10 4 11 9z" fill="#7fd18c"/><path d="M60 1 49 15h7l-4 11 13-15h-7l5-10z" fill="#ffd23f" stroke="#e8a33a" stroke-width="1" stroke-linejoin="round"/><path d="M28 26h44c9 0 16 7 16 16v20c0 9-7 16-16 16H48l-15 12c-2 1-4 0-4-2v-10c-8-1-15-8-15-16V42c0-9 7-16 14-16z" fill="#fff"/><ellipse cx="38" cy="51" rx="6.5" ry="8" fill="#1d1e21"/><ellipse cx="62" cy="51" rx="6.5" ry="8" fill="#1d1e21"/><circle cx="40" cy="48" r="2.2" fill="#fff"/><circle cx="64" cy="48" r="2.2" fill="#fff"/><path d="M43 64q7 6 14 0" fill="none" stroke="#1d1e21" stroke-width="3.2" stroke-linecap="round"/></svg>';
 const mySids=()=>new Set([...((S.profiles[me]?.servers)||[]),...S.allServers.filter(s=>s.data.owner===me).map(s=>s.id)]);
 function syncServers(){const m=mySids();S.servers=S.allServers.filter(s=>m.has(s.id));try{syncPingSubs()}catch{}try{syncActSubs()}catch{}}
@@ -1515,7 +1506,6 @@ function serverMenu(){
  m.innerHTML=`<button class="boostmi" data-boostm>${ic('gem',17)}<span>Server Boost</span></button><button data-invite>${ic('plus',17)}<span>Invite people</span></button>${can('server')||can('roles')||can('channels')?`<button data-opensettings>${ic('gear',17)}<span>Server settings</span></button>`:''}<button data-editme>${ic('palette',17)}<span>Edit my profile</span></button><button data-riconm>${ic('shield',17)}<span>Choose role icon</span></button>${s.data.owner!==me?`<div class="sep2"></div><button class="dang" data-leave="${esc(s.id)}">${ic('x',17)}<span>Leave server</span></button>`:''}`;
  m.classList.add('open');
 }
-/* friends */
 const frPair=u=>pairId(me,u);
 function friendState(u){const f=S.friends[frPair(u)];if(!f)return null;if(f.status==='accepted')return 'friend';return f.from===me?'outgoing':'incoming'}
 const friendsList=()=>Object.values(S.friends).filter(f=>f.status==='accepted').map(f=>f.users.find(x=>x!==me)).filter(u=>u&&S.profiles[u]).sort((a,b)=>name(a).localeCompare(name(b)));
@@ -1532,7 +1522,6 @@ function addByName(q){
 }
 const slug=s=>(s||'').toLowerCase().normalize('NFKD').replace(/[^a-z0-9_.]/g,'').slice(0,18);
 function freeUsername(base){base=slug(base)||'user';const taken=new Set(Object.values(S.profiles).map(p=>(p.username||'').toLowerCase()));if(!taken.has(base)&&base.length>=2)return base;for(let i=0;i<50;i++){const c=base+Math.floor(10+Math.random()*990);if(!taken.has(c))return c}return base+Date.now()%100000}
-/* DMs */
 function dmPartner(d){return (d.members||[]).find(x=>x!==me)||me}
 async function touchDM(u,last,text){const pair=pairId(me,u);const ex=S.dms.find(x=>x.id===pair);const un={...(ex?.unread||{})};if(text)un[u]=Math.min(99,(+un[u]||0)+1);un[me]=0;try{await db.doc('dms/'+pair).set({members:pair.split('+'),last:last||Date.now(),lastText:(text||'').slice(0,80),lastBy:me,unread:un})}catch{}}
 function newDMModal(){
@@ -1560,12 +1549,14 @@ function closeNav(){document.body.classList.remove('navopen','memopen')}
 function curServer(){return S.servers.find(s=>s.id===S.view?.sid)}
 function banBg(d){return d.bannerImg?`url('${esc(blob(d.bannerImg))}') center/cover`:`linear-gradient(135deg,${sc(d.banner,'#5b3fd6')},${sc(d.banner2,sc(d.banner,'#ff4f6d'))})`}
 
+const EMO={smile:'😄',grin:'😁',joy:'😂',rofl:'🤣',sweat_smile:'😅',wink:'😉',blush:'😊',heart_eyes:'😍',kissing_heart:'😘',thinking:'🤔',sunglasses:'😎',sob:'😭',cry:'😢',angry:'😠',rage:'😡',skull:'💀',scream:'😱',sleeping:'😴',eyes:'👀',fire:'🔥',heart:'❤️',broken_heart:'💔',sparkles:'✨',star:'⭐',100:'💯',thumbsup:'👍',thumbsdown:'👎',clap:'👏',wave:'👋',pray:'🙏',muscle:'💪',ok_hand:'👌',raised_hands:'🙌',tada:'🎉',party:'🥳',gift:'🎁',crown:'👑',zap:'⚡',rocket:'🚀',moon:'🌙',sun:'☀️',rainbow:'🌈',pizza:'🍕',cookie:'🍪',cat:'🐱',dog:'🐶',fish:'🐟',ghost:'👻',robot:'🤖',check:'✅',x:'❌',warning:'⚠️',question:'❓',exclamation:'❗',shrug:'🤷',facepalm:'🤦',salute:'🫡',melt:'🫠',nerd:'🤓',clown:'🤡',cool:'🆒',gg:'🎮',game:'🎮',music:'🎵',headphones:'🎧'};
 function fmt(t){
  let h=esc(t);
  h=h.replace(/`([^`\n]+)`/g,'<code>$1</code>');
  h=h.replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>');
+ h=h.replace(/__([^_\n]+)__/g,'<u>$1</u>').replace(/~~([^~\n]+)~~/g,'<s>$1</s>').replace(/\|\|([^|\n]+)\|\|/g,'<span class="spl" onclick="this.classList.add(\'on\')">$1</span>').replace(/(^|[^*\w])\*([^*\n]+?)\*(?![*\w])/g,'$1<i>$2</i>');
  h=h.replace(/https:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
- h=h.replace(/:([a-z0-9_]{2,32}):/g,(m,n)=>emojiOf(n)?`<img class="cem" alt=":${n}:" title=":${n}:" src="${esc(blob(emojiOf(n).asset))}">`:n==='welcome'?'👋':m);
+ h=h.replace(/:([a-z0-9_]{2,32}):/g,(m,n)=>emojiOf(n)?`<img class="cem" alt=":${n}:" title=":${n}:" src="${esc(blob(emojiOf(n).asset))}">`:EMO[n]||(n==='welcome'?'👋':m));
  const multi=[...new Set([...Object.keys(S.profiles).map(u=>name(u)),...(S.bots||[]).map(x=>String(x.data.name||'')),...(S.roles||[]).map(r=>String(r.data.name||''))].filter(n=>/\s/.test(n)&&n.length<=40))].sort((a,b)=>b.length-a.length);
  for(const n of multi){const e=esc(n).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');h=h.replace(new RegExp('(^|\\s)@('+e+')(?=$|[\\s.,!?:;)])','gi'),'$1<span class="mtn">@$2</span>')}
  h=h.replace(/(^|\s)@([\p{L}\p{N}_.-]{2,32})/gu,'$1<span class="mtn">@$2</span>');
@@ -1649,7 +1640,7 @@ function renderMembers(){
 }
 
 function renderHead(){
- const v=S.view;let ico='',t='Zap',tp='';
+ const v=S.view;let ico='',t='Zapp',tp='';
  if(v?.k==='s'){const c=S.channels.find(c=>c.id===v.cid);ico=c&&c.data.icon&&c.data.icon!=='#'?esc(c.data.icon):ic('hash',20);t=c?c.data.name:(curServer()?.data.name||'');tp=c?.data.topic||''}
  else if(v?.k==='d'){ico=avHTML(v.other,26,undefined,false);t=v.other===me?'Notes to self':name(v.other);tp=S.profiles[v.other]?.statusText||''}
  else if(v?.k==='shop'){ico=ic('bag',20);t='Shop';tp='Avatar decorations, nameplates and profile effects'}
@@ -1669,11 +1660,11 @@ function setComposer(){
 }
 function statsHTML(){const n=Object.keys(S.profiles).length,on=Object.keys(S.profiles).filter(u=>statusOf(u)!=='off').length;return `<div><b>${n}</b><span>Members</span></div><div><b>${S.servers.length}</b><span>Servers</span></div><div><b style="color:var(--on)">${on}</b><span>Online now</span></div><div><b>$0</b><span>Forever</span></div>`}
 function homeHTML(){
- if(!me)return '<section class="homev"><h1>Welcome to Zap</h1><p>Sign in to chat.</p></section>';
+ if(!me)return '<section class="homev"><h1>Welcome to Zapp</h1><p>Sign in to chat.</p></section>';
  const fr=friendsList(),inc=incoming(),out=outgoing(),tab=S.ftab;
  const tabs=[['online','Online'],['all','All'],['pending','Pending'],['add','Add friend']];
  let body='';
- if(tab==='add')body=`<div class="addf"><h2>Add friend</h2><p class="note">Add friends with their Zap username.</p><form id="af" class="afrow" autocomplete="off"><span>@</span><input id="afq" placeholder="username" autocapitalize="off" spellcheck="false" aria-label="Username"><button class="btn sm" type="submit">Send request</button></form><div id="afres"></div><div class="myun">Your username is <b>@${esc(S.profiles[me]?.username||'…')}</b><button class="btn alt sm" data-copyun>Copy</button></div></div>`;
+ if(tab==='add')body=`<div class="addf"><h2>Add friend</h2><p class="note">Add friends with their Zapp username.</p><form id="af" class="afrow" autocomplete="off"><span>@</span><input id="afq" placeholder="username" autocapitalize="off" spellcheck="false" aria-label="Username"><button class="btn sm" type="submit">Send request</button></form><div id="afres"></div><div class="myun">Your username is <b>@${esc(S.profiles[me]?.username||'…')}</b><button class="btn alt sm" data-copyun>Copy</button></div></div>`;
  else if(tab==='pending'){const rows=[...inc.map(f=>friendRow(f.from,`<button class="ibtn ok" data-facc="${esc(f.from)}" data-tip="Accept">${ic('check',18)}</button><button class="ibtn no" data-fign="${esc(f.from)}" data-tip="Ignore">${ic('x',18)}</button>`).replace('<small>','<small>Incoming friend request · ')),...out.map(f=>friendRow(f.to,`<button class="ibtn no" data-fcan="${esc(f.to)}" data-tip="Cancel">${ic('x',18)}</button>`).replace('<small>','<small>Outgoing friend request · '))];body=`<div class="flab">Pending — ${rows.length}</div>${rows.join('')||'<p class="empty">No pending friend requests.</p>'}`}
  else{const list=tab==='online'?fr.filter(u=>statusOf(u)!=='off'):fr;body=`<div class="flab">${tab==='online'?'Online':'All friends'} — ${list.length}</div>${list.map(u=>friendRow(u,`<button class="ibtn" data-dm2="${esc(u)}" data-tip="Message">${ic('bubble',18)}</button><button class="ibtn no" data-frem="${esc(u)}" data-tip="Remove friend">${ic('trash',17)}</button>`)).join('')||(fr.length?'<p class="empty">None of your friends are online right now.</p>':`<div class="fempty">${MARK.replace('width="30" height="30"','width="96" height="96"')}<p>No friends yet. Add someone with their username, or join a server to meet people.</p><button class="btn" data-ftab="add">Add friend</button></div>`)}`}
  const qa=[['wcreate','plus','Create a server'],['join','users','Join a server'],['import','download','Import from Discord'],['editme','palette','Customize'],['shop','bag','Shop']];
@@ -1958,7 +1949,7 @@ function editModal(mid){
  modal('Edit message',`<textarea name="t" rows="4" maxlength="4000">${esc(d.data.text||'')}</textarea>${btns('Save')}`,async f=>{await db.doc(msgPath()+'/'+mid).update({text:f.t.value.trim(),edited:true})});
 }
 
-function openShop(tab){resetView();S.view={k:'shop',tab:tab||'hat'};renderAll();renderShop();presence();closeNav()}
+function openShop(tab){resetView();S.view={k:'shop',tab:SHOPCATS[tab]?tab:'hat'};renderAll();renderShop();presence();closeNav()}
 const NOIR=['hat:noir','plate:noir','pfx:noir'];
 function renderShop(anim){
  if(S.view?.k!=='shop')return;
@@ -2002,7 +1993,7 @@ function openQS(){
  const mb=$('#mbox');mb.className='qsbox';
  mb.innerHTML=`<div class="qs"><input id="qsi" placeholder="Where would you like to go?" autocomplete="off" aria-label="Quick switcher" style="width:100%;background:var(--bg0);border:1px solid var(--line2);border-radius:10px;outline:none"><div id="qsl"></div><div class="qsh"><kbd>↑</kbd> <kbd>↓</kbd> to move · <kbd>Enter</kbd> to open · <kbd>Esc</kbd> to close</div></div>`;
  $('#modal').classList.add('open');const inp=$('#qsi');let sel=0,items=[];
- const all=()=>[...S.servers.map(s=>({t:'s',id:s.id,n:s.data.name,h:'Server'})),...(S.view?.k==='s'?S.channels.map(c=>({t:'c',id:c.id,n:c.data.name,h:curServer()?.data.name||''})):[]),...[...new Set([...friendsList(),...S.dms.map(dmPartner),...(S.view?.k==='s'?srvMembers(S.view.sid):[])])].filter(u=>u!==me&&S.profiles[u]).map(u=>({t:'u',id:u,n:name(u),h:friendState(u)==='friend'?'Friend':'Direct message'})),{t:'shop',n:'Shop',h:'Decorations, nameplates, effects'},{t:'home',n:'Home',h:'Zap'}];
+ const all=()=>[...S.servers.map(s=>({t:'s',id:s.id,n:s.data.name,h:'Server'})),...(S.view?.k==='s'?S.channels.map(c=>({t:'c',id:c.id,n:c.data.name,h:curServer()?.data.name||''})):[]),...[...new Set([...friendsList(),...S.dms.map(dmPartner),...(S.view?.k==='s'?srvMembers(S.view.sid):[])])].filter(u=>u!==me&&S.profiles[u]).map(u=>({t:'u',id:u,n:name(u),h:friendState(u)==='friend'?'Friend':'Direct message'})),{t:'shop',n:'Shop',h:'Decorations, nameplates, effects'},{t:'home',n:'Home',h:'Zapp'}];
  const draw=()=>{const q=inp.value.toLowerCase().trim();items=all().filter(i=>(i.n||'').toLowerCase().includes(q)).slice(0,12);sel=Math.min(sel,Math.max(0,items.length-1));$('#qsl').innerHTML=items.map((i,k)=>`<button class="qsit${k===sel?' sel':''}" data-qs="${k}">${i.t==='u'?avHTML(i.id,24,undefined,false):`<span class="qsic">${ic(i.t==='s'?'sparkle':i.t==='c'?'hash':i.t==='shop'?'bag':'bubble',15)}</span>`}<span>${esc(i.n)}</span><small>${esc(i.h)}</small></button>`).join('')||'<p class="empty">No matches</p>'};
  const go=k=>{const i=items[k];if(!i)return;closeModal();if(i.t==='s')openServer(i.id);else if(i.t==='c')openChannel(i.id);else if(i.t==='u')openDM(i.id);else if(i.t==='shop')openShop();else openHome()};
  inp.oninput=()=>{sel=0;draw()};
@@ -2106,7 +2097,6 @@ $('#fpick').onchange=e=>{upload([...e.target.files]);e.target.value=''};
 $('#sendb').onclick=send;
 $('#q').addEventListener('input',e=>{S.q=e.target.value;renderMsgs()});
 $('#msgs').addEventListener('scroll',()=>{const el=$('#msgs');if(el.scrollTop<80&&msgPath()&&!loadingOlder&&!S.q&&S.msgs.length>=msgLimit&&msgLimit<1000){loadingOlder=true;msgLimit=Math.min(1000,msgLimit+100);subMsgs(true)}},{passive:true});
-/* ===== boosts, automod, bots ===== */
 Object.assign(IP,{
  gem:'<path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20M12 21 8 9l4-6 4 6"/>',
  bot:'<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13v1M15 13v1M9.5 17h5"/><circle cx="12" cy="3.2" r="1.2"/>',
@@ -2163,7 +2153,6 @@ async function setBoost(delta){
 function sysChannel(){return (S.channels.find(c=>!c.data.locked)||S.channels[0])?.id}
 function gemBurst(){const w=document.createElement('div');w.className='gburst';w.innerHTML=Array.from({length:26},(_,i)=>`<i style="--a:${i*360/26}deg;--d:${90+Math.random()*120}px;--r:${Math.random()*360}deg;animation-delay:${Math.random()*.12}s">${ic('gem',16+Math.round(Math.random()*10))}</i>`).join('');document.body.append(w);setTimeout(()=>w.remove(),1600)}
 
-/* ---- automod ---- */
 const AM_DEF={words:'',wordsOn:false,links:false,invites:true,caps:false,mentions:0,spam:true,exemptMods:true,exempt:[],log:''};
 const amOf=s=>({...AM_DEF,...(s?.data?.automod||{})});
 const reEsc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
@@ -2185,7 +2174,6 @@ function amBlock(t,why){
 }
 function ephHTML(){const k=viewKey();return S.eph.filter(e=>e.k===k).map((e,i)=>e.bot?`<div class="m first eph">${botAv(e.bot,40)}<div class="who"><span>${botName(e.bot)}</span><time>${when(e.ts)}</time></div><div><div class="tx">${fmt(e.text||'')}</div><div class="ephn">${ic('eye',13)} Only you can see this · <button data-dismiss="${i}">Dismiss</button></div></div></div>`:`<div class="m first eph">${botAv('automod',40)}<div class="who"><span>${botName('automod')}</span><time>${when(e.ts)}</time></div><div><div class="tx">Your message was blocked because ${esc(e.why)}.</div><div class="ephq">${esc(e.t)}</div><div class="ephn">${ic('eye',13)} Only you can see this · <button data-dismiss="${i}">Dismiss</button></div></div></div>`).join('')}
 
-/* ---- bots ---- */
 const BOT_SYS={automod:{name:'AutoMod',emoji:'🛡️',color:'#ef6a3a',desc:'Keeps the chat clean. Set it up in Server settings.'}};
 function botOf(id){return BOT_SYS[id]||S.bots.find(b=>b.id===id)?.data||{name:'Deleted bot',emoji:'🤖',color:'#6b7280'}}
 function botAv(id,size,nocard){const b=botOf(id);return `<span class="av botav"${nocard?'':` data-botcard="${esc(id)}"`} style="width:${size}px;height:${size}px;font-size:${Math.round(size*.5)}px;background:${b.img?`url('${esc(blob(b.img))}') center/cover`:b.imgUrl?`url('${esc(b.imgUrl)}') center/cover`:`linear-gradient(140deg,${sc(b.color,'#5865f2')},color-mix(in srgb,${sc(b.color,'#5865f2')} 55%,#000))`}">${b.img||b.imgUrl?'':esc(b.emoji||'🤖')}</span>`}
@@ -2206,7 +2194,6 @@ function botPx(b){const p=String(b?.data?.prefix||'/').trim();return p&&p.length
 function allCmds(){const out=[];if(S.view?.k==='s')for(const b of botsAll())for(const c of b.data.cmds||[])if(c.n)out.push({n:c.n,d:c.d||'',bot:b.id,px:botPx(b)});for(const[k,[d]]of Object.entries(BUILTIN))out.push({n:k,d,bot:null,px:'/'});return out}
 function cmdLike(t){return t.startsWith('/')||(S.view?.k==='s'&&botsAll().some(b=>t.startsWith(botPx(b))))}
 async function botSay(bid,text,extra){const path=msgPath();if(!path||!text)return;await db.collection(path).add({uid:me,bot:bid,text:text.slice(0,4000),ts:Date.now(),...(extra||{})})}
-/* returns: {handled:true} if fully handled, or {text} replacement */
 async function runCommand(t){
  const bm=t.match(/^\/([a-z0-9_-]{1,32})(?:\s+([\s\S]*))?$/i);
  if(bm&&BUILTIN[bm[1].toLowerCase()]&&!findCmd(t)){const args=(bm[2]||'').trim();return {text:(args?args+' ':'')+BUILTIN[bm[1].toLowerCase()][1]}}
@@ -2216,7 +2203,6 @@ async function runCommand(t){
 }
 function runKeys(t){
  if(S.view?.k!=='s')return;const low=t.toLowerCase();
- for(const b of S.bots){if(b.data.persona&&window.ZAP_AI&&low.includes('@'+String(b.data.name||'').toLowerCase()))window.ZAP_AI({action:'reply',bot:b.data.name,persona:b.data.persona,input:t,user:name(me)}).then(r=>{if(r?.text)return botSay(b.id,r.text)}).catch(()=>{})}
  for(const b of S.bots){const k=(b.data.keys||[]).find(x=>x.k&&(x.exact?low.trim()===String(x.k).toLowerCase().trim():low.includes(String(x.k).toLowerCase())));if(k)setTimeout(()=>botSay(b.id,botText(k.r,t)).catch(()=>{}),550)}
 }
 async function botWelcome(sid){
@@ -2226,7 +2212,6 @@ function botCard(id){
  const b=botOf(id),cmds=b.cmds||[];
  modal(b.name||'Bot',`<div class="bcard"><div class="bcb" style="background:linear-gradient(120deg,${sc(b.color,'#5865f2')},color-mix(in srgb,${sc(b.color,'#5865f2')} 40%,#000))"></div>${botAv(id,72)}<div class="bcn">${botName(id)}</div><p class="note">${esc(b.desc||'A Zapp bot.')}</p>${cmds.length?`<div class="sec">Commands</div><div class="bcl">${cmds.map(c=>`<button type="button" data-usecmd="${esc(c.n)}"><b>/${esc(c.n)}</b><small>${esc(c.d||'')}</small></button>`).join('')}</div>`:''}</div>`,async()=>true);
 }
-/* slash popup */
 let cmdSel=0;
 function mentionList(q){
  const v=S.view;let ids=[];if(v?.k==='s'){const s=curServer();ids=s?srvMembers(s.id):[]}else if(v?.k==='d')ids=[v.other,me];
@@ -2260,7 +2245,6 @@ function cmdPop(){
 function useCmd(n){const b=$('#box');b.value=n+' ';$('#cmdpop')?.classList.remove('open');b.focus();cmdSel=0;cmdPop()}
 function useMention(u){const b=$('#box'),at=caretAt();const nm=u.startsWith('bot:')?botOf(u.slice(4)).name:name(u);if(!at){insertMention(u);return}const pos=b.selectionStart??b.value.length;b.value=b.value.slice(0,at.start)+'@'+nm+' '+b.value.slice(pos);const c=at.start+nm.length+2;b.focus();try{b.setSelectionRange(c,c)}catch{}$('#cmdpop')?.classList.remove('open');cmdSel=0}
 
-/* ---- settings: boost, automod, bots ---- */
 function boostSec(c,s){
  const n=liveBoosts(),l=lvlOf(n),bl=Object.entries(S.boosts).filter(([u,b])=>+b.n>0&&S.profiles[u]);
  c.innerHTML=`<h2 class="sh">Server Boost</h2><p class="note">Members can buy boosts for ${priceTag('boost:1')} each and put them on this server.</p>${boostBar(n,true)}<div class="perks" style="margin-top:16px">${PERKS.map(([k,t,dd])=>`<div class="perk${l>=k?' on':''}"><span class="pl">L${k}</span><div><b>${esc(t)}</b><small>${esc(dd)}</small></div>${l>=k?ic('check',16):ic('lock',15)}</div>`).join('')}</div>
@@ -2289,16 +2273,16 @@ function automodSec(c,s){
 }
 const BOT_TPL={
  blank:{name:'New bot',emoji:'🤖',color:'#5865f2',desc:'',cmds:[{n:'hello',d:'Say hi',r:'Hey {user}! 👋'}],keys:[],wel:{on:false,cid:'',t:''}},
- doorman:{name:'Doorman',emoji:'🚪',color:'#2ea562',tag:'Holds the door for new people',desc:'Says hi to everyone who joins and keeps the rules handy.',cmds:[{n:'rules',d:'Read the rules',r:'**House rules for {server}**\n1. Be nice\n2. Keep it on topic\n3. No spam, no drama\n4. Have fun 🎉'},{n:'whoami',d:'Your member card',r:'🪪 **{user}**, proud member of {server} (one of {members})'}],keys:[],wel:{on:true,cid:'',t:'🚪 knock knock — {user} just walked in! Welcome to **{server}**, you\'re member #{members}. Grab a seat and say hi 👋'}},
+ doorman:{name:'Doorman',emoji:'🚪',color:'#2ea562',tag:'Holds the door for new people',desc:'Says hi to everyone who joins and keeps the rules handy.',cmds:[{n:'rules',d:'Read the rules',r:'**House rules for {server}**\n1. Be nice\n2. Keep it on topic\n3. No spam, no drama\n4. Have fun 🎉'},{n:'whoami',d:'Your member card',r:'🪪 **{user}**, proud member of {server} (one of {members})'}],keys:[],wel:{on:true,cid:'',t:'🚪 knock knock, {user} just walked in! Welcome to **{server}**, you\'re member #{members}. Grab a seat and say hi 👋'}},
  dice:{name:'Dice Goblin',emoji:'🎲',color:'#e8a33a',tag:'Rolls dice, flips coins, decides your fate',desc:'Lives under the table. Loves chaos.',cmds:[{n:'roll',d:'Roll a six-sided die',r:'🎲 {user} rolled a **{roll}**'},{n:'flip',d:'Flip a coin',r:'🪙 it\'s **{coin}**!'},{n:'8ball',d:'Ask the magic 8-ball',r:'🎱 **{args}**\n{8ball}'},{n:'pick',d:'Pick a number, 1 to 100',r:'🔢 the goblin picks **{number:1-100}**'},{n:'choose',d:'Can\'t decide? Let it choose',r:'🤔 hmm... **{random:yes|no|do it|absolutely not|ask again tomorrow|flip a coin, coward}**'}],keys:[],wel:{on:false,cid:'',t:''}},
  hype:{name:'Hype Squad',emoji:'📣',color:'#ff4f6d',tag:'Your loudest fan',desc:'Cheers you on. Every single time.',cmds:[{n:'hype',d:'Get hyped up',r:'📣 LET\'S GOOOO {user}!! {random:you\'re actually built different|main character energy|absolutely unstoppable|cooking right now 🔥|legendary behavior}'},{n:'gg',d:'Good game!',r:'🏆 GG {user}, that was {random:clean|insane|historic|kinda lucky ngl|so good}'}],keys:[{k:'gg',r:'GG! 🏆',exact:true},{k:'lets go',r:'LET\'S GOOOO 🔥🔥',exact:false}],wel:{on:false,cid:'',t:''}},
- fish:{name:'Pet Fish',emoji:'🐟',color:'#16c7b7',tag:'A tiny fish everyone shares',desc:'Feed it. Pet it. It lives here now.',cmds:[{n:'feed',d:'Feed the fish',r:'🐟 nom nom — {user} fed the fish. It does a little spin. {random:it looks happy|it wants more|it burped a bubble 🫧|it gave you a thumbs fin 👍}'},{n:'pet',d:'Pet the fish',r:'🐟 you pet the fish. it is wet. {random:it seems to like it|it swims away, embarrassed|it nibbles your finger|10/10 experience}'},{n:'fishfact',d:'A real fish fact',r:'🐠 {random:Goldfish can remember things for months, not 3 seconds.|Some fish can walk on land, like the mudskipper.|A group of fish is called a school.|Clownfish are all born male.|Seahorse dads carry the babies.}'}],keys:[],wel:{on:false,cid:'',t:''}},
- quotes:{name:'Fortune Cookie',emoji:'🥠',color:'#c86bff',tag:'Cracks open a little wisdom',desc:'Fortunes, quotes and questionable advice.',cmds:[{n:'fortune',d:'Open a fortune cookie',r:'🥠 crack — "{random:A fun surprise is coming your way.|You will find something you lost.|Today is a good day to say yes.|Someone is thinking about you.|Your next snack will be excellent.|Big things start small.}"'},{n:'advice',d:'Get some advice',r:'💭 {random:drink some water|go outside for 5 minutes|text that friend back|sleep on it|just send it|take the long way home}'}],keys:[],wel:{on:false,cid:'',t:''}}
+ fish:{name:'Pet Fish',emoji:'🐟',color:'#16c7b7',tag:'A tiny fish everyone shares',desc:'Feed it. Pet it. It lives here now.',cmds:[{n:'feed',d:'Feed the fish',r:'🐟 nom nom! {user} fed the fish. It does a little spin. {random:it looks happy|it wants more|it burped a bubble 🫧|it gave you a thumbs fin 👍}'},{n:'pet',d:'Pet the fish',r:'🐟 you pet the fish. it is wet. {random:it seems to like it|it swims away, embarrassed|it nibbles your finger|10/10 experience}'},{n:'fishfact',d:'A real fish fact',r:'🐠 {random:Goldfish can remember things for months, not 3 seconds.|Some fish can walk on land, like the mudskipper.|A group of fish is called a school.|Clownfish are all born male.|Seahorse dads carry the babies.}'}],keys:[],wel:{on:false,cid:'',t:''}},
+ quotes:{name:'Fortune Cookie',emoji:'🥠',color:'#c86bff',tag:'Cracks open a little wisdom',desc:'Fortunes, quotes and questionable advice.',cmds:[{n:'fortune',d:'Open a fortune cookie',r:'🥠 *crack* "{random:A fun surprise is coming your way.|You will find something you lost.|Today is a good day to say yes.|Someone is thinking about you.|Your next snack will be excellent.|Big things start small.}"'},{n:'advice',d:'Get some advice',r:'💭 {random:drink some water|go outside for 5 minutes|text that friend back|sleep on it|just send it|take the long way home}'}],keys:[],wel:{on:false,cid:'',t:''}}
 };
 function botsSec(c,s){
  const ed=SET.bot;
  if(!ed){
-  c.innerHTML=`<h2 class="sh">Bots</h2><p class="note">Make your own bots with no code. They answer /commands, reply to keywords and welcome new members.</p>${window.ZAP_AI?`<details class="dimp"><summary>${DCI} Import a bot from Discord</summary><p class="note" style="font-size:13px">Brings your bot over to Zapp, then you choose what its commands say here. Your bot's code keeps running on Discord only.</p><label for="dapp">Application ID</label><input id="dapp" inputmode="numeric" autocomplete="off" placeholder="123456789012345678"><p class="note" style="font-size:12px;margin:4px 0 0">In the Discord Developer Portal, open your app and copy <b>Application ID</b> from General Information. This brings over the name, picture and description.</p><details style="margin-top:10px"><summary class="note" style="font-size:13px;cursor:pointer">Also copy its slash commands (needs setup)</summary><label for="dtok">Bot token</label><input id="dtok" type="password" autocomplete="off" placeholder="From the Developer Portal, under Bot"><p class="note" style="font-size:12px;margin:4px 0 0">Discord only accepts tokens from a server, so this needs the zapp-ai function in Supabase.</p></details><div class="aibar"><span></span><button type="button" class="btn sm" data-dimport>${DCI} Import</button></div></details>`:'<p class="note" style="font-size:13px">AI bot building and Discord bot import work on your Zapp website.</p>'}
+  c.innerHTML=`<h2 class="sh">Bots</h2><p class="note">Make your own bots with no code. They answer /commands, reply to keywords and welcome new members.</p>${window.ZAP_FN?`<details class="dimp"><summary>${DCI} Import a bot from Discord</summary><p class="note" style="font-size:13px">Brings your bot over to Zapp, then you choose what its commands say here. Your bot's code keeps running on Discord only.</p><label for="dapp">Application ID</label><input id="dapp" inputmode="numeric" autocomplete="off" placeholder="123456789012345678"><p class="note" style="font-size:12px;margin:4px 0 0">In the Discord Developer Portal, open your app and copy <b>Application ID</b> from General Information. This brings over the name, picture and description.</p><details style="margin-top:10px"><summary class="note" style="font-size:13px;cursor:pointer">Also copy its slash commands</summary><label for="dtok">Bot token</label><input id="dtok" type="password" autocomplete="off" placeholder="From the Developer Portal, under Bot"><p class="note" style="font-size:12px;margin:4px 0 0">The token is only used once to read the command list. Zapp never saves it.</p></details><div class="rowbar"><span></span><button type="button" class="btn sm" data-dimport>${DCI} Import</button></div></details>`:'<p class="note" style="font-size:13px">Discord bot import works on zapp-social.com.</p>'}
   <div class="bots">${S.bots.map(b=>`<button class="botc" data-editbot="${esc(b.id)}">${botAv(b.id,44,1)}<div><div>${botName(b.id)}</div><small>${esc(b.data.desc||'')}</small><small class="bst">${(b.data.cmds||[]).length} command${(b.data.cmds||[]).length===1?'':'s'} · ${(b.data.keys||[]).length} keyword repl${(b.data.keys||[]).length===1?'y':'ies'}${b.data.wel?.on?' · welcomes members':''}</small></div>${ic('chev',16).replace('class="ic"','class="ic" style="transform:rotate(-90deg)"')}</button>`).join('')||'<p class="empty">No bots yet.</p>'}</div>
   <h4>Start from a template</h4><div class="btpl">${Object.entries(BOT_TPL).filter(([k])=>k!=='blank').map(([k,t])=>`<button class="tplc" data-newbot="${k}" style="--tc:${t.color}"><span class="tplh"><span class="av botav" style="width:42px;height:42px;font-size:21px;background:linear-gradient(140deg,${t.color},color-mix(in srgb,${t.color} 50%,#000))">${t.emoji}</span><span><b>${esc(t.name)}</b><small>${esc(t.tag||t.desc)}</small></span></span><span class="tplcmds">${(t.cmds||[]).slice(0,4).map(c=>`<i>/${esc(c.n)}</i>`).join('')}${t.wel?.on?'<i>👋 welcome</i>':''}${(t.keys||[]).length?'<i>💬 replies</i>':''}</span></button>`).join('')}<button class="tplc tplb" data-newbot="blank"><span class="tplh"><span class="av botav" style="width:42px;height:42px;font-size:20px;background:var(--bg4);color:var(--mute)">${ic('plus',20)}</span><span><b>Start from scratch</b><small>A blank bot, all yours</small></span></span></button></div>`;
   return;
@@ -2306,10 +2290,10 @@ function botsSec(c,s){
  const d=ed.d;const row=(arr,i,html)=>`<div class="brw">${html}<button type="button" class="ibtn no" data-brm="${arr}:${i}" aria-label="Remove">${ic('trash',16)}</button></div>`;
  c.innerHTML=`<button class="bback" data-botback>${ic('chev',15).replace('class="ic"','class="ic" style="transform:rotate(90deg)"')} All bots</button><h2 class="sh">${ed.id?'Edit bot':'New bot'}</h2><form id="sf" autocomplete="off">
  <div class="bedit"><div class="bprev" id="bprev"></div><div style="flex:1;min-width:200px"><label>Name</label><input name="name" maxlength="32" required value="${esc(d.name)}"><div class="cpair"><div><label>Emoji avatar</label><input name="emoji" maxlength="4" value="${esc(d.emoji)}" style="font-size:20px;text-align:center"></div><div><label>Color</label><div class="crow"><input type="color" name="color" value="${sc(d.color,'#5865f2')}">${swatches('color')}</div></div></div><label>Description</label><input name="desc" maxlength="120" value="${esc(d.desc||'')}" placeholder="What does this bot do?">${d.imgUrl?`<div class="bimg"><img src="${esc(d.imgUrl)}" alt="">Using its picture from Discord <button type="button" class="btn alt sm" data-rmimg>Use emoji instead</button></div>`:''}</div></div>
- <h4>Commands</h4><div class="amr" style="border:0;padding:4px 0 10px"><div><b>Command prefix</b><small>What people type first. Use / for slash commands, or ! ? . like many Discord bots.</small></div><input class="pxin" data-f="prefix" maxlength="3" value="${esc(d.prefix||'/')}" autocapitalize="off" spellcheck="false"></div>${(d.cmds||[]).map((x,i)=>row('cmds',i,`<span class="slp">${esc(d.prefix||'/')}</span><input data-f="cmds:${i}:n" value="${esc(x.n)}" placeholder="name" maxlength="48" style="width:150px"><input data-f="cmds:${i}:d" value="${esc(x.d||'')}" placeholder="description" maxlength="100"><select data-f="cmds:${i}:act">${Object.entries(ACTIONS).map(([k,l])=>`<option value="${k}"${(x.act||'reply')===k?' selected':''}>${esc(l)}</option>`).join('')}</select>${(x.act||'reply')==='reply'?`<textarea data-f="cmds:${i}:r" rows="2" placeholder="${x.ai?'How the AI should answer, like: give short, kind advice':'Reply. Use {option} to show what someone typed, like {song}'}" maxlength="2000">${esc(x.r||'')}</textarea>`:`<p class="note cmdnote">${esc(ACT_NOTE[x.act]||'')}</p>`}<details class="copts"${(x.o||[]).length||x.emb?' open':''}><summary>Options (${(x.o||[]).length})${x.emb?' · embed':''}</summary>${(x.o||[]).map((o,j)=>`<div class="orow"><input data-f="cmdo:${i}:${j}:n" value="${esc(o.n)}" placeholder="option name" maxlength="32"><select data-f="cmdo:${i}:${j}:t">${Object.entries(OPT_LABEL).filter(([k])=>k!=='mention').map(([k,l])=>`<option value="${k}"${o.t===k?' selected':''}>${esc(l)}</option>`).join('')}</select><label class="exl"><input type="checkbox" data-f="cmdo:${i}:${j}:req"${o.req?' checked':''}> Required</label><input data-f="cmdo:${i}:${j}:d" value="${esc(o.d||'')}" placeholder="description" maxlength="100" style="flex-basis:100%"><button type="button" class="ibtn no" data-orm="${i}:${j}" aria-label="Remove option">${ic('x',15)}</button></div>`).join('')}<button type="button" class="btn alt sm" data-oadd="${i}">${ic('plus',14)} Add option</button>${(x.act||'reply')==='reply'?`<label class="exl" style="margin-top:8px"><input type="checkbox" data-f="cmds:${i}:emb"${x.emb?' checked':''}> Send as an embed (colored box, like Discord)</label>${x.emb?`<div class="embf"><input data-f="cmds:${i}:et" value="${esc(x.et||'')}" placeholder="Embed title" maxlength="256"><input type="color" data-f="cmds:${i}:ec" value="${sc(x.ec,'#5865f2')}"><input data-f="cmds:${i}:ei" value="${esc(x.ei||'')}" placeholder="Image link (https://…)" inputmode="url"></div>`:''}`:''}</details>${window.ZAP_AI||x.ai?`<label class="exl aiflag"><input type="checkbox" data-f="cmds:${i}:ai"${x.ai?' checked':''}> ${ic('sparkle',13)} AI answers</label>`:''}`)).join('')}${window.ZAP_AI&&(d.cmds||[]).some(x=>x.n&&!x.r)?`<button type="button" class="btn sm aig" data-aifill style="margin-right:8px">${ic('sparkle',15)} Write missing replies</button>`:''}<button type="button" class="btn alt sm" data-badd="cmds">${ic('plus',15)} Add command</button>
+ <h4>Commands</h4><div class="amr" style="border:0;padding:4px 0 10px"><div><b>Command prefix</b><small>What people type first. Use / for slash commands, or ! ? . like many Discord bots.</small></div><input class="pxin" data-f="prefix" maxlength="3" value="${esc(d.prefix||'/')}" autocapitalize="off" spellcheck="false"></div>${(d.cmds||[]).map((x,i)=>row('cmds',i,`<span class="slp">${esc(d.prefix||'/')}</span><input data-f="cmds:${i}:n" value="${esc(x.n)}" placeholder="name" maxlength="48" style="width:150px"><input data-f="cmds:${i}:d" value="${esc(x.d||'')}" placeholder="description" maxlength="100"><select data-f="cmds:${i}:act">${Object.entries(ACTIONS).map(([k,l])=>`<option value="${k}"${(x.act||'reply')===k?' selected':''}>${esc(l)}</option>`).join('')}</select>${(x.act||'reply')==='reply'?`<textarea data-f="cmds:${i}:r" rows="2" placeholder="${'Reply. Use {option} to show what someone typed, like {song}'}" maxlength="2000">${esc(x.r||'')}</textarea>`:`<p class="note cmdnote">${esc(ACT_NOTE[x.act]||'')}</p>`}<details class="copts"${(x.o||[]).length||x.emb?' open':''}><summary>Options (${(x.o||[]).length})${x.emb?' · embed':''}</summary>${(x.o||[]).map((o,j)=>`<div class="orow"><input data-f="cmdo:${i}:${j}:n" value="${esc(o.n)}" placeholder="option name" maxlength="32"><select data-f="cmdo:${i}:${j}:t">${Object.entries(OPT_LABEL).filter(([k])=>k!=='mention').map(([k,l])=>`<option value="${k}"${o.t===k?' selected':''}>${esc(l)}</option>`).join('')}</select><label class="exl"><input type="checkbox" data-f="cmdo:${i}:${j}:req"${o.req?' checked':''}> Required</label><input data-f="cmdo:${i}:${j}:d" value="${esc(o.d||'')}" placeholder="description" maxlength="100" style="flex-basis:100%"><button type="button" class="ibtn no" data-orm="${i}:${j}" aria-label="Remove option">${ic('x',15)}</button></div>`).join('')}<button type="button" class="btn alt sm" data-oadd="${i}">${ic('plus',14)} Add option</button>${(x.act||'reply')==='reply'?`<label class="exl" style="margin-top:8px"><input type="checkbox" data-f="cmds:${i}:emb"${x.emb?' checked':''}> Send as an embed (colored box, like Discord)</label>${x.emb?`<div class="embf"><input data-f="cmds:${i}:et" value="${esc(x.et||'')}" placeholder="Embed title" maxlength="256"><input type="color" data-f="cmds:${i}:ec" value="${sc(x.ec,'#5865f2')}"><input data-f="cmds:${i}:ei" value="${esc(x.ei||'')}" placeholder="Image link (https://…)" inputmode="url"></div>`:''}`:''}</details>`)).join('')}<button type="button" class="btn alt sm" data-badd="cmds">${ic('plus',15)} Add command</button>
  <h4>Keyword replies</h4><p class="note" style="font-size:13px">When a message contains the keyword, the bot answers.</p>${(d.keys||[]).map((x,i)=>row('keys',i,`<input data-f="keys:${i}:k" value="${esc(x.k)}" placeholder="keyword" maxlength="60" style="width:130px"><textarea data-f="keys:${i}:r" rows="2" placeholder="Reply" maxlength="2000">${esc(x.r||'')}</textarea><label class="exl"><input type="checkbox" data-f="keys:${i}:exact"${x.exact?' checked':''}> Exact</label>`)).join('')}<button type="button" class="btn alt sm" data-badd="keys">${ic('plus',15)} Add keyword</button>
  <h4>Welcome message</h4><label class="amr"><div><b>Greet new members</b><small>Posts when someone joins with an invite</small></div><input type="checkbox" class="tgl" data-f="wel:on"${d.wel?.on?' checked':''}></label><div class="cpair"><div><label>Channel</label><select data-f="wel:cid"><option value="">Choose…</option>${S.channels.map(x=>`<option value="${esc(x.id)}"${d.wel?.cid===x.id?' selected':''}>#${esc(x.data.name)}</option>`).join('')}</select></div><div><label>Style</label><select data-f="wel:style">${[['text','Plain text'],['embed','Embed (colored box)'],['null','Embed + animated /vfx welcome card']].map(([k,l])=>`<option value="${k}"${(d.wel?.style||'text')===k?' selected':''}>${l}</option>`).join('')}</select></div></div>${(d.wel?.style||'text')!=='text'?`<div class="cpair"><div><label>Title</label><input data-f="wel:title" value="${esc(d.wel?.title||'Welcome to {server}')}" maxlength="256"></div><div><label>Color</label><div class="crow"><input type="color" data-f="wel:color" value="${sc(d.wel?.color,'#e91e63')}"></div></div></div><label class="exl"><input type="checkbox" data-f="wel:mention"${d.wel?.mention!==false?' checked':''}> Ping the new member above it</label>${d.wel?.style==='embed'?`<label>Image link (optional)</label><input data-f="wel:img" value="${esc(d.wel?.img||'')}" placeholder="https://…" inputmode="url">`:''}`:''}<label>Message</label><textarea data-f="wel:t" rows="2" maxlength="2000" placeholder="We're happy to have you here.">${esc(d.wel?.t||'')}</textarea><p class="note" style="font-size:12px;margin:4px 0 0">Use {user} {username} {server} {count}</p>${S.roles.length?`<label>Give new members a role</label><select data-f="wel:role"><option value="">No role</option>${S.roles.map(r=>`<option value="${esc(r.id)}"${d.wel?.role===r.id?' selected':''}>${esc(r.data.name)}</option>`).join('')}</select>`:''}
- ${window.ZAP_AI||d.persona?`<h4>${ic('sparkle',15)} AI chat</h4><p class="note" style="font-size:13px">Give it a personality and it answers whenever someone writes @${esc(d.name||'Bot')}. Leave empty to turn this off.</p><textarea data-f="persona" rows="2" maxlength="600" placeholder="Like: a grumpy pirate who loves fish and talks like a sailor">${esc(d.persona||'')}</textarea>`:''}
+ 
  <details class="vars"><summary>Variables you can use</summary><p><code>{user}</code> who used it · <code>{server}</code> · <code>{channel}</code> · <code>{members}</code> member count · <code>{args}</code> text after the command · <code>{roll}</code> 1–6 · <code>{coin}</code> · <code>{8ball}</code> · <code>{number:1-100}</code> · <code>{random:a|b|c}</code></p></details>
  ${ed.id&&S.servers.length>1?`<h4>Add to another server</h4><p class="note" style="font-size:13px">Bots live in one server, like on Discord. Copy this one to use it somewhere else too.</p><div class="cpsrv"><select id="cpto">${S.servers.filter(x=>x.id!==s.id).map(x=>`<option value="${esc(x.id)}">${esc(x.data.name)}</option>`).join('')}</select><button type="button" class="btn alt sm" data-cpbot>${ic('copy',15)} Copy bot</button></div>`:''}
  ${sbar(ed.id?'Save bot':'Create bot',ed.id?'<button type="button" class="btn bad" data-delbot>Delete bot</button>':'')}</form>`;
@@ -2320,7 +2304,7 @@ function botsSec(c,s){
  f.addEventListener('input',onEd);f.addEventListener('change',onEd);
  f.onsubmit=e=>{e.preventDefault();busy(f,async()=>{
   const clean={name:String(d.name||'Bot').trim().slice(0,32)||'Bot',emoji:String(d.emoji||'🤖').slice(0,4),color:sc(d.color,'#5865f2'),desc:String(d.desc||'').slice(0,120),
-   cmds:(d.cmds||[]).map(x=>({n:String(x.n||'').toLowerCase().replace(/[^a-z0-9_ -]/g,'').replace(/\s+/g,' ').trim().slice(0,48),d:String(x.d||'').slice(0,100),r:String(x.r||'').slice(0,2000),ai:!!x.ai,act:ACTIONS[x.act]?x.act:'reply',emb:!!x.emb,et:String(x.et||'').slice(0,256),ec:sc(x.ec,'#5865f2'),ei:/^https:\/\//.test(x.ei||'')?String(x.ei).slice(0,500):'',o:(x.o||[]).map(o=>({n:String(o.n||'').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,32),d:String(o.d||'').slice(0,100),t:OPT_LABEL[o.t]?o.t:'text',req:!!o.req,ch:(o.ch||[]).slice(0,25)})).filter(o=>o.n).slice(0,10)})).filter(x=>x.n&&(x.r||x.act!=='reply')).slice(0,50),persona:String(d.persona||'').slice(0,600),imgUrl:/^https:\/\/cdn\.discordapp\.com\//.test(d.imgUrl||'')?d.imgUrl:'',
+   cmds:(d.cmds||[]).map(x=>({n:String(x.n||'').toLowerCase().replace(/[^a-z0-9_ -]/g,'').replace(/\s+/g,' ').trim().slice(0,48),d:String(x.d||'').slice(0,100),r:String(x.r||'').slice(0,2000),act:ACTIONS[x.act]?x.act:'reply',emb:!!x.emb,et:String(x.et||'').slice(0,256),ec:sc(x.ec,'#5865f2'),ei:/^https:\/\//.test(x.ei||'')?String(x.ei).slice(0,500):'',o:(x.o||[]).map(o=>({n:String(o.n||'').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,32),d:String(o.d||'').slice(0,100),t:OPT_LABEL[o.t]?o.t:'text',req:!!o.req,ch:(o.ch||[]).slice(0,25)})).filter(o=>o.n).slice(0,10)})).filter(x=>x.n&&(x.r||x.act!=='reply')).slice(0,50),persona:String(d.persona||'').slice(0,600),imgUrl:/^https:\/\/cdn\.discordapp\.com\//.test(d.imgUrl||'')?d.imgUrl:'',
    keys:(d.keys||[]).map(x=>({k:String(x.k||'').trim().slice(0,60),r:String(x.r||'').slice(0,2000),exact:!!x.exact})).filter(x=>x.k&&x.r).slice(0,25),
    wel:{on:!!d.wel?.on,cid:String(d.wel?.cid||''),t:String(d.wel?.t||'').slice(0,2000),style:['text','embed','null'].includes(d.wel?.style)?d.wel.style:'text',title:String(d.wel?.title||'').slice(0,256),color:sc(d.wel?.color,'#e91e63'),mention:d.wel?.mention!==false,role:String(d.wel?.role||''),img:/^https:\/\//.test(d.wel?.img||'')?String(d.wel.img).slice(0,500):''},prefix:(String(d.prefix||'/').trim().replace(/\s/g,'').slice(0,3)||'/'),by:d.by||me,created:d.created||Date.now()};
   const taken=new Set(S.bots.filter(b=>b.id!==ed.id&&botPx(b)===clean.prefix).flatMap(b=>(b.data.cmds||[]).map(x=>x.n)));const dup=clean.cmds.find(x=>taken.has(x.n)||(clean.prefix==='/'&&BUILTIN[x.n]));if(dup){toast(`${clean.prefix}${dup.n} is already used by another bot`);return}
@@ -2357,34 +2341,29 @@ document.addEventListener('click',e=>{
  bx.addEventListener('input',()=>{cmdSel=0;cmdPop()});
 }
 
-/* ---- AI helper + Discord import ---- */
+
 async function discordBot(token,appId){const api='https://discord.com/api/v10';const get=async(u,h)=>{try{return await fetch(u,h?{headers:h}:undefined)}catch{throw new Error('net')}};
- if(token){if(!window.ZAP_AI)throw new Error('setup_dc');try{return await window.ZAP_AI({action:'discord',token})}catch(e){throw new Error(e.message==='setup'?'setup_dc':e.message)}}
+ if(token){if(!window.ZAP_FN)throw new Error('setup_dc');try{return await window.ZAP_FN({action:'discord',token})}catch(e){throw new Error(e.message==='setup'?'setup_dc':e.message)}}
  if(/^\d{15,22}$/.test(appId)){const r=await get(`${api}/applications/${appId}/rpc`);if(!r.ok)throw new Error('not_found');const a=await r.json();return {name:a.name,desc:a.description||'',img:a.icon?`https://cdn.discordapp.com/app-icons/${a.id}/${a.icon}.png?size=256`:'',cmds:[]}}
  throw new Error(appId?'bad_id':'not_found')}
-function aiErr(e){const m=e?.message||'';return m==='setup'?'The AI helper isn\'t set up yet. Add the zapp-ai function in Supabase.':m==='no_key'?'Add your free GEMINI_API_KEY in Supabase to turn on AI.':m==='busy'?'The AI is busy right now. Try again in a minute.':m==='bad_token'?'Discord didn\'t accept that bot token.':m==='not_found'?'Discord has no app with that ID.':m==='setup_dc'?'Copying commands with a token needs the zapp-ai function in Supabase. For now, use the Application ID.':m==='bad_id'?'An Application ID is 17 to 20 numbers long.':m==='net'?'Couldn\'t reach Discord. Check your connection and try again.':'Something went wrong. Try again.'}
+function dcErr(e){const m=e?.message||'';return m==='setup'||m==='setup_dc'?'Copying commands with a token isn\'t available right now. Use the Application ID for now.':m==='busy'?'Too many tries. Wait a minute and try again.':m==='bad_token'?'Discord didn\'t accept that bot token.':m==='not_found'?'Discord has no app with that ID.':m==='bad_id'?'An Application ID is 17 to 20 numbers long.':m==='net'?'Couldn\'t reach Discord. Check your connection and try again.':'Something went wrong. Try again.'}
 function normBot(b,extra){const hex=/^#[0-9a-f]{6}$/i;return {...JSON.parse(JSON.stringify(BOT_TPL.blank)),name:String(b.name||'New bot').slice(0,32),emoji:String(b.emoji||'🤖').slice(0,4),color:hex.test(b.color||'')?b.color:'#5865f2',desc:String(b.desc||'').slice(0,120),
- cmds:(Array.isArray(b.cmds)?b.cmds:[]).slice(0,50).map(c=>({n:String(c.n||c.name||'').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,32),d:String(c.d||'').slice(0,80),r:String(c.r||'').slice(0,2000),ai:!!c.ai})).filter(c=>c.n),
+ cmds:(Array.isArray(b.cmds)?b.cmds:[]).slice(0,50).map(c=>({n:String(c.n||c.name||'').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,32),d:String(c.d||'').slice(0,80),r:String(c.r||'').slice(0,2000)})).filter(c=>c.n),
  keys:(Array.isArray(b.keys)?b.keys:[]).slice(0,25).map(k=>({k:String(k.k||'').slice(0,60),r:String(k.r||'').slice(0,2000),exact:!!k.exact})).filter(k=>k.k),
  wel:{on:!!b.wel?.on,cid:sysChannel()||'',t:String(b.wel?.t||'').slice(0,2000)},persona:String(b.persona||'').slice(0,600),...(extra||{})}}
-async function aiBusy(btn,fn){const t=btn.innerHTML;btn.disabled=true;btn.classList.add('ld');btn.innerHTML=`<span class="aspin"></span> Working…`;try{await fn()}catch(e){toast(aiErr(e))}finally{btn.disabled=false;btn.classList.remove('ld');btn.innerHTML=t}}
+async function busyBtn(btn,fn){const t=btn.innerHTML;btn.disabled=true;btn.classList.add('ld');btn.innerHTML=`<span class="bspin"></span> Working…`;try{await fn()}catch(e){toast(dcErr(e))}finally{btn.disabled=false;btn.classList.remove('ld');btn.innerHTML=t}}
 const DCI='<svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.6 5.3A17 17 0 0 0 15.4 4l-.5 1a15.8 15.8 0 0 0-5.8 0l-.5-1a17 17 0 0 0-4.2 1.3C1.7 9.3 1 13.2 1.3 17a17 17 0 0 0 5.2 2.6l1.1-1.8a11 11 0 0 1-1.7-.8l.4-.3a12.2 12.2 0 0 0 11.4 0l.4.3c-.5.3-1.1.6-1.7.8l1.1 1.8a17 17 0 0 0 5.2-2.6c.4-4.4-.7-8.3-2.7-11.7zM8.7 14.7c-1 0-1.9-1-1.9-2.1s.8-2.1 1.9-2.1 1.9 1 1.9 2.1-.8 2.1-1.9 2.1zm6.6 0c-1 0-1.9-1-1.9-2.1s.8-2.1 1.9-2.1 1.9 1 1.9 2.1-.8 2.1-1.9 2.1z"/></svg>';
 document.addEventListener('click',e=>{
- const t=e.target.closest('[data-aibot],[data-dimport],[data-aifill],[data-rmimg],[data-cpbot]');if(!t||!SET)return;e.stopPropagation();const ds=t.dataset;
- if('aibot' in ds){const q=$('#aip')?.value.trim();if(!q){toast('Describe the bot you want first');$('#aip')?.focus();return}
-  aiBusy(t,async()=>{const r=await window.ZAP_AI({action:'bot',prompt:q});if(!r?.bot)throw new Error('ai');SET.bot={id:null,d:normBot(r.bot)};renderSettings();toast('Here\'s your bot. Check it over, then tap Create bot.')});return}
+ const t=e.target.closest('[data-dimport],[data-rmimg],[data-cpbot]');if(!t||!SET)return;e.stopPropagation();const ds=t.dataset;
  if('dimport' in ds){const token=$('#dtok')?.value.trim(),appId=$('#dapp')?.value.trim();if(!token&&!appId){toast('Paste a bot token or an Application ID');return}
-  aiBusy(t,async()=>{const r=await discordBot(token,appId);if($('#dtok'))$('#dtok').value='';
-   const img=/^https:\/\/cdn\.discordapp\.com\//.test(r.img||'')?r.img:'';let d=normBot({name:r.name,desc:String(r.desc||'').split('\n')[0],emoji:'🤖',cmds:[]},{imgUrl:img});if((r.cmds||[]).some(c=>Array.isArray(c.opts)&&c.opts.some(o=>typeof o==='string')))toast('Update the zapp-ai function in Supabase first (zappsocial.github.io/setup.html), then import again, so subcommands like /welcome setup come over right.');const fc=flattenDiscord(r.cmds||[]);d.cmds=fc.map(c=>({...c,r:c.act==='reply'?`✅ ${c.d||c.n}{opts}`:''}));if(fc.some(c=>c.act.startsWith('welcome')))d.wel={...d.wel,style:'null',title:'Welcome to {server}',color:'#e91e63',t:"We're happy to have you here.",mention:true};
-   if(d.cmds.length&&window.ZAP_AI){try{const f=await window.ZAP_AI({action:'bot',prompt:'Recreate this Discord bot for Zapp',base:{name:r.name,desc:r.desc,cmds:r.cmds}});const by={};for(const c of f?.bot?.cmds||[])by[String(c.n||'').toLowerCase()]=c;d.cmds=d.cmds.map(c=>by[c.n]&&by[c.n].r?{...c,r:String(by[c.n].r).slice(0,2000),ai:!!by[c.n].ai}:c);if(f?.bot?.persona)d.persona=String(f.bot.persona).slice(0,600)}catch{}}
+  busyBtn(t,async()=>{const r=await discordBot(token,appId);if($('#dtok'))$('#dtok').value='';
+   const img=/^https:\/\/cdn\.discordapp\.com\//.test(r.img||'')?r.img:'';let d=normBot({name:r.name,desc:String(r.desc||'').split('\n')[0],emoji:'🤖',cmds:[]},{imgUrl:img});if((r.cmds||[]).some(c=>Array.isArray(c.opts)&&c.opts.some(o=>typeof o==='string')))toast('Some subcommands could not be copied. Add them by hand below.');const fc=flattenDiscord(r.cmds||[]);d.cmds=fc.map(c=>({...c,r:c.act==='reply'?`✅ ${c.d||c.n}{opts}`:''}));if(fc.some(c=>c.act.startsWith('welcome')))d.wel={...d.wel,style:'null',title:'Welcome to {server}',color:'#e91e63',t:"We're happy to have you here.",mention:true};
    SET.bot={id:null,d};renderSettings();toast(`${d.name} imported from Discord`)});return}
- if('aifill' in ds){const d=SET.bot?.d;if(!d)return;aiBusy(t,async()=>{const f=await window.ZAP_AI({action:'bot',prompt:'Write replies for this bot',base:{name:d.name,desc:d.desc,cmds:d.cmds.map(c=>({n:c.n,d:c.d}))}});const by={};for(const c of f?.bot?.cmds||[])by[String(c.n||'').toLowerCase()]=c;d.cmds=d.cmds.map(c=>!c.r&&by[c.n]?{...c,r:String(by[c.n].r||'').slice(0,2000),ai:!!by[c.n].ai}:c);SET.dirty=true;renderSettings();toast('Replies written. Check them, then save.')});return}
  if('cpbot' in ds){const b=S.bots.find(x=>x.id===SET.bot?.id),to=$('#cpto')?.value;if(!b||!to)return;db.collection(`servers/${to}/bots`).add({...b.data,created:Date.now()}).then(()=>toast(`${b.data.name} added to ${S.servers.find(x=>x.id===to)?.data.name||'that server'}`),fail);return}
  if('rmimg' in ds){const d=SET.bot?.d;if(d){d.imgUrl='';SET.dirty=true;renderSettings()}return}
 },true);
-/* ===== notifications: sounds, unread badges, pings ===== */
 Object.assign(IP,{at:'<circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/>',copy:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>'});
-const T0=document.title||'Zap';
+const T0=document.title||'Zapp';
 S.pings={};let pingSubs=new Map(),lastDing=0,prevUnread=null,prevPing={};
 const hiddenDMs=new Set((()=>{try{return JSON.parse(localStorage.getItem('zap-hid')||'[]')}catch{return []}})());
 const mutedSrv=new Set((()=>{try{return JSON.parse(localStorage.getItem('zap-mute-srv')||'[]')}catch{return []}})());
@@ -2401,7 +2380,6 @@ const dmUnread=d=>Math.max(0,+(d.unread||{})[me]||0);
 const viewingDM=pair=>S.view?.k==='d'&&S.view.pair===pair&&!document.hidden;
 function totalUnread(){return S.dms.reduce((a,d)=>a+dmUnread(d),0)+Object.entries(S.pings).reduce((a,[sid,p])=>a+(mutedSrv.has(sid)?0:+p?.n||0),0)}
 
-/* tab title + icon like Discord: (count) Zap | #channel | Server */
 let favBase=null,favLast='';
 function tabTitle(){
  const v=S.view;let t=T0;
@@ -2442,7 +2420,6 @@ async function sendPings(t){
 }
 const badge=n=>n>0?`<i class="pbadge">${n>99?'99+':n}</i>`:'';
 
-/* ===== context menus (right-click / long-press) ===== */
 const CTX=document.createElement('div');CTX.id='ctx';CTX.setAttribute('role','menu');document.body.append(CTX);
 const CTXB=document.createElement('div');CTXB.id='ctxbg';document.body.append(CTXB);
 let ctxActs=[],ctxSuppress=0;
@@ -2545,7 +2522,6 @@ document.addEventListener('contextmenu',e=>{const c=ctxFor(e.target);if(!c)retur
  document.addEventListener('click',e=>{if(Date.now()-ctxSuppress<700&&!CTX.contains(e.target)&&!CTXB.contains(e.target)){e.stopPropagation();e.preventDefault()}},true);
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(S.view?.k==='d')markDMRead(S.view.pair);const sid=S.view?.sid,p=S.pings[sid];if(sid&&p&&(!p.cid||p.cid===S.view.cid))clearPing(sid)}});
-/* ===== bot engine v2: options, subcommands, embeds, actions, null welcome card ===== */
 const OPT_T={3:'text',4:'int',5:'bool',6:'user',7:'channel',8:'role',9:'mention',10:'num',11:'file'};
 const OPT_LABEL={text:'Text',int:'Whole number',num:'Number',bool:'True / false',user:'Member',channel:'Channel',role:'Role',mention:'Member or role',file:'Image link'};
 const ACTIONS={reply:'Reply with a message',announce:'Announce (post an embed)',purge:'Delete recent messages',welcome_setup:'Turn on welcome messages',welcome_test:'Preview the welcome',welcome_off:'Turn off welcome messages'};
@@ -2610,8 +2586,6 @@ async function runCmd2(hit){
   Object.assign(w,{on:true,cid,style:w.style||'null',title:w.title||'Welcome to {server}',color:w.color||'#e91e63',mention:w.mention!==false});if(p.vals.message)w.t=String(p.vals.message.v);if(!w.t)w.t="We're happy to have you here.";if(p.vals.role)w.role=p.vals.role.v;
   await db.doc(`servers/${s.id}/bots/${b.id}`).set({...b.data,wel:w});botEph(b.id,`✅ Welcome messages are on in **#${S.channels.find(x=>x.id===cid)?.data.name||'channel'}**${p.vals.role?` and new members get **${p.show.role}**`:''}.\nRun **${px}welcome test** to preview it.`);return}
  if(act==='welcome_test'){const w=b.data.wel;if(!w?.on||!w.cid){botEph(b.id,`Set it up first with **${px}welcome setup**.`);return}await postWelcome(s.id,b.id,w,true);botEph(b.id,`Sent a preview in **#${S.channels.find(x=>x.id===w.cid)?.data.name||'channel'}**.`);return}
- // reply
- if(c.ai){if(!window.ZAP_AI){toast('AI commands work on the Zapp website');return}const r=await window.ZAP_AI({action:'reply',bot:b.data.name,persona:c.r,input:args||'(nothing)',user:name(me)}).catch(e=>{toast(aiErr(e));return null});if(r?.text)await botSay(b.id,r.text,meta);return}
  const text=botText(fillOpts(c.r,p.show,c),args)||'…';const emb=embedFrom(c,text,p.show);
  await botSay(b.id,emb?'':text,{...meta,...(emb?{embed:emb}:{})});
 }
@@ -2625,10 +2599,8 @@ async function postWelcome(sid,bid,w,preview){
  await db.collection(`servers/${sid}/channels/${w.cid}/msgs`).add(body);
  if(!preview&&w.role){try{const r=db.doc(`servers/${sid}/members/${me}`);const x=await r.get();const cur=x.exists?x.data():{roles:[]};if(!(cur.roles||[]).includes(w.role))await r.set({...cur,roles:[...(cur.roles||[]),w.role]})}catch{}}
 }
-/* embeds */
 function embedHTML(e){if(!e||typeof e!=='object')return '';const col=sc(e.c,'#5865f2');
  const au=typeof e.au==='string'&&S.profiles[e.au]?e.au:null;return `<div class="emb" style="--ec:${col}">${au&&e.t?`<div class="ema">${avHTML(au,40,undefined,false)}<b>${fmt(String(e.t))}</b></div>`:e.t?`<div class="emt">${fmt(String(e.t))}</div>`:''}${e.d?`<div class="emd">${fmt(String(e.d))}</div>`:''}${e.card&&typeof e.card==='object'?nullCardHTML(e.card):e.img&&/^https:\/\//.test(e.img)?`<button class="img emi" data-lb="${esc(e.img)}"><img src="${esc(e.img)}" alt="" loading="lazy"></button>`:''}</div>`}
-/* the animated null welcome card: the original GIF plus live text, like the Discord bot draws it */
 const NC_BASE=window.ZAP_BOOT?location.origin+location.pathname.replace(/[^/]*$/,'')+'assets/null/':null;
 let NC=null;
 function ncLoad(){if(NC||!NC_BASE)return NC;NC={ready:false,words:{}};fetch(NC_BASE+'welcome-template.json').then(r=>r.json()).then(m=>{NC.meta=m;let left=Object.keys(m.words).length;for(const k of Object.keys(m.words)){const im=new Image();im.onload=()=>{if(--left===0)NC.ready=true};im.src=NC_BASE+'words/'+k+'.png';NC.words[k]=im}}).catch(()=>{});try{new FontFace('WelcomeCard',`url(${NC_BASE}Montserrat.ttf)`).load().then(f=>document.fonts.add(f)).catch(()=>{})}catch{}return NC}
@@ -2651,7 +2623,6 @@ function nullCardHTML(c){if(!NC_BASE)return '';ncLoad();return `<div class="ncar
  requestAnimationFrame(frame);
 }
 
-/* option panel in the composer, like Discord */
 function curOptCtx(hit){const lm=$('#box').value.match(/(?:^|\s)([a-z0-9_-]+):(\S*)$/i);const cur=lm&&(hit.c.o||[]).find(o=>o.n===lm[1].toLowerCase());return cur?{cur,q:lm[2]}:null}
 function optSuggest(o,q){q=String(q||'').toLowerCase().replace(/^[#@]/,'');const s=curServer();let list=[];
  if(o.ch?.length)list=o.ch.map(c=>({v:c.v,l:c.n}));
@@ -2684,12 +2655,11 @@ const ACT_OPTS={announce:[{n:'message',d:'What to announce (type \\n for a new l
  purge:[{n:'amount',d:'How many messages to delete (1-100)',t:'int',req:true},{n:'user',d:'Only delete messages from this user',t:'user'}],
  welcome_setup:[{n:'channel',d:'Where to post the welcome',t:'channel',req:true},{n:'message',d:'Custom text. Use {user} {username} {server} {count}',t:'text'},{n:'role',d:'Role to give new members (optional)',t:'role'}]};
 const ACT_NOTE={announce:'Posts the message as an embed. Needs Manage messages.',purge:'Deletes recent messages in the channel. Needs Manage messages.',welcome_setup:'Turns on this bot\'s welcome in the channel you pick. Needs Manage server.',welcome_test:'Posts a preview of the welcome using you.',welcome_off:'Turns this bot\'s welcome off. Needs Manage server.'};
-/* ===== repair old Discord imports, # channel picker, IDs, bot roles ===== */
 const KNOWN_SUBS={
  welcome:[{n:'setup',d:'Turn on welcome messages (or change them)',act:'welcome_setup'},{n:'test',d:'Preview the welcome message using yourself',act:'welcome_test'},{n:'off',d:'Turn welcome messages off',act:'welcome_off'}],
  giveaway:[{n:'start',d:'Start a giveaway'},{n:'end',d:'End a giveaway now and pick winners'},{n:'reroll',d:'Pick new winners for an ended giveaway'}],
  code:[{n:'create',d:'Create a redeem code'},{n:'delete',d:'Delete a redeem code'},{n:'list',d:'List all redeem codes'}],
- memory:[{n:'view',d:'See what the AI remembers about you'},{n:'forget',d:'Make the AI forget everything about you'}],
+ memory:[{n:'view',d:'See what the bot remembers about you'},{n:'forget',d:'Make the bot forget everything about you'}],
  donoroles:[{n:'get',d:'Claim a donor role you have earned'}]
 };
 function fixBot(b){
@@ -2703,14 +2673,12 @@ function fixBot(b){
  return {...b,data:d,fixed:true};
 }
 function saveFixedBots(sid){if(!can('server'))return;for(const b of S.bots)if(b.fixed){b.fixed=false;const {fixed,...rest}=b;db.doc(`servers/${sid}/bots/${b.id}`).set(b.data).catch(()=>{})}}
-/* # channel picker */
 function hashAt(){const b=$('#box');const before=b.value.slice(0,b.selectionStart??b.value.length);const m=before.match(/(^|\s)#([^\s#]{0,32})$/);return m&&S.view?.k==='s'?{q:m[2].toLowerCase(),start:before.length-m[2].length-1}:null}
 function chanPop(at){const p=$('#cmdpop');const list=S.channels.filter(c=>String(c.data.name).toLowerCase().startsWith(at.q)||String(c.data.name).toLowerCase().includes(at.q)).slice(0,25);if(!list.length){p.classList.remove('open');return true}
  p.dataset.mode='men';cmdSel=Math.min(cmdSel,list.length-1);const cat=id=>S.cats.find(x=>x.id===id)?.data.name||'';
  p.innerHTML=`<div class="cph">${ic('hash',13)} Channels${at.q?` matching <b>#${esc(at.q)}</b>`:''}</div>`+list.map((c,i)=>`<button type="button" class="${i===cmdSel?'on':''}" data-usechan="${esc(c.data.name)}"><span class="h" style="width:22px;display:grid;place-items:center;color:var(--faint)">${c.data.icon&&c.data.icon!=='#'?esc(c.data.icon):ic('hash',16)}</span><b>${esc(c.data.name)}</b><small></small><em>${esc(cat(c.data.cat))}</em></button>`).join('');
  p.classList.add('open');return true}
 function useChan(n){const b=$('#box'),at=hashAt();if(!at)return;const pos=b.selectionStart??b.value.length;b.value=b.value.slice(0,at.start)+'#'+n+' '+b.value.slice(pos);const c=at.start+n.length+2;b.focus();try{b.setSelectionRange(c,c)}catch{}$('#cmdpop')?.classList.remove('open');cmdSel=0}
-/* bot roles */
 const botRoles=b=>{const ids=b?.data?.roles||[];return S.roles.filter(r=>ids.includes(r.id))};
 async function toggleBotRole(bid,rid){const b=S.bots.find(x=>x.id===bid),s=curServer();if(!b||!s||!can('roles'))return;const ids=new Set(b.data.roles||[]);ids.has(rid)?ids.delete(rid):ids.add(rid);b.data={...b.data,roles:[...ids]};renderMembers();renderMsgs();try{await db.doc(`servers/${s.id}/bots/${bid}`).set(b.data)}catch(e){fail(e)}}
 function botItems(bid,el){const b=S.bots.find(x=>x.id===bid);if(!b)return null;const it=[{l:'View bot',i:'bot',f:()=>botCard(bid)}];
@@ -2720,7 +2688,6 @@ function botItems(bid,el){const b=S.bots.find(x=>x.id===bid);if(!b)return null;c
 document.addEventListener('click',e=>{const t=e.target.closest('[data-copyid]');if(!t)return;e.stopPropagation();e.preventDefault();copy(t.dataset.copyid,'ID copied')},true);
 document.addEventListener('click',e=>{const t=e.target.closest('[data-usechan]');if(!t)return;e.stopPropagation();e.preventDefault();useChan(t.dataset.usechan)},true);
 document.addEventListener('click',e=>{const t=e.target.closest('.chm[data-cid]');if(!t)return;e.stopPropagation();e.preventDefault();if(S.channels.find(c=>c.id===t.dataset.cid))openChannel(t.dataset.cid)},true);
-/* ===== user settings ===== */
 const USET_DEF={snd:true,sndMention:true,vol:.8,appBadge:true,theme:'dark',dense:'cozy',fs:15,rm:false,dev:true};
 let USET=(()=>{try{return {...USET_DEF,...JSON.parse(localStorage.getItem('zap-uset')||'{}')}}catch{return {...USET_DEF}}})();
 function saveUset(){try{localStorage.setItem('zap-uset',JSON.stringify(USET))}catch{}applyUset()}
@@ -2769,7 +2736,6 @@ document.addEventListener('click',e=>{
 },true);
 document.addEventListener('input',e=>{const t=e.target.closest('#ucont [data-us]');if(!t)return;const k=t.dataset.us;USET[k]=t.type==='checkbox'?t.checked:t.type==='range'?+t.value:t.value;saveUset();if(k==='fs'){const h=t.previousElementSibling;if(h)h.textContent='Text size · '+t.value+'px'}if(k==='dev')renderUset()});
 document.addEventListener('change',e=>{const t=e.target.closest('#ucont input[type=checkbox][data-us]');if(!t)return;USET[t.dataset.us]=t.checked;saveUset()});
-/* ===== server emojis ===== */
 S.semoji={};
 const emojiOf=n=>(S.view?.k==='s'&&S.semoji[n])||S.emoji[n];
 const emojiCap=()=>50+50*lvlOf(liveBoosts());
@@ -2783,7 +2749,6 @@ function emojiSec(c,s){
 }
 document.addEventListener('click',e=>{const t=e.target.closest('[data-delemo]');if(!t)return;e.stopPropagation();const n=t.dataset.delemo,s=curServer();if(!s)return;db.doc(`servers/${s.id}/emoji/${n}`).delete().then(()=>toast(':'+n+': deleted'),fail)},true);
 
-/* ===== classic-collection decorations ===== */
 const HATS3={
  fox:['Spirit fox','Fox ears and floating fox-fire'],
  dragon:['Dragon horns','Glowing runes, very ancient'],
@@ -2870,7 +2835,6 @@ const HAT3={
 Object.assign(HATS,HATS3);Object.assign(HAT2,HAT3);
 Object.assign(RAR,{'hat:fox':'Legendary','hat:dragon':'Legendary','hat:koi':'Legendary','hat:ghost':'Epic','hat:pumpkin':'Epic','hat:beanie':'Epic','hat:hearts':'Epic','hat:pixel':'Epic','hat:bow':'Rare'});
 
-/* ===== welcome v3, mod commands, custom chat colors, mascot avatars ===== */
 BOT_SYS.zapp={name:'Zapp',emoji:'⚡',color:'#ef6a3a',desc:'Built-in moderation commands.'};
 const DUR=[{n:'60 seconds',v:'60'},{n:'5 minutes',v:'300'},{n:'10 minutes',v:'600'},{n:'1 hour',v:'3600'},{n:'1 day',v:'86400'},{n:'1 week',v:'604800'}];
 const SYSBOT={id:'zapp',data:{name:'Zapp',prefix:'/',cmds:[
@@ -2899,7 +2863,6 @@ function bansSec(c,s){
 }
 document.addEventListener('click',e=>{const t=e.target.closest('[data-unban]');if(!t)return;e.stopPropagation();unban(t.dataset.unban).then(n=>{toast(n+' was unbanned');renderSettings()},fail)},true);
 const isMuted=()=>S.view?.k==='s'&&+S.members?.[me]?.mute>Date.now();
-/* mascot default avatars */
 const FACES={smile:'Smile',wink:'Wink',cool:'Cool',love:'Love',star:'Starstruck',sleepy:'Sleepy'};
 const AVFX={solid:'Solid',gradient:'Gradient',aurora:'Aurora',shine:'Shine',glow:'Glow'};
 function mascotSVG(face){
@@ -2918,11 +2881,9 @@ function custBg(d){const a=sc(d?.bgc,'#1e2a4a');return d?.bgc2?`linear-gradient(
 function bgPickers(d){return `<div class="crow bgpk"><label>Custom color <input type="color" name="bgc" value="${sc(d.bgc,'#1e2a4a')}"></label><label class="tg" style="margin:0!important;padding:6px 10px"><input type="checkbox" name="bgg"${d.bgc2?' checked':''}><span class="trk"></span><span>Fade to</span></label><input type="color" name="bgc2" value="${sc(d.bgc2,'#3a1e4a')}"></div>`}
 const readBg=f=>f.bgc?{bgc:f.bgc.value,bgc2:f.bgg?.checked?f.bgc2.value:null}:{};
 document.addEventListener('input',e=>{const t=e.target;if(!t.matches?.('input[name=bgc],input[name=bgc2],input[name=bgg]'))return;const f=t.form;if(!f)return;if(t.name==='bgc2'&&f.bgg)f.bgg.checked=true;const r=f.querySelector('input[type=radio][value=custom][name=cbg],input[type=radio][value=custom][name=bg]');if(r&&!r.checked){r.checked=true;r.dispatchEvent(new Event('change',{bubbles:true}))}if(t.closest('#mbox'))applyTheme()},true);
-/* kicked / banned: leave on your own client */
 let kickSeen=null;
 function checkKicked(){const s=curServer();const m=S.members?.[me];if(!s||!m?.kicked||kickSeen===s.id+m.kicked)return;kickSeen=s.id+m.kicked;const p={...(S.profiles[me]||{})};p.servers=(p.servers||[]).filter(x=>x!==s.id);saveMe(p).catch(()=>{});openHome();renderRail();toast(m.banned?`You were banned from ${s.data.name}`:`You were removed from ${s.data.name}`)}
 
-/* ===== Zapp mascot themes ===== */
 const AVT={classic:'Classic',kitty:'Kitty',frog:'Froggy',ninja:'Ninja',pirate:'Pirate',robot:'Robot',astro:'Astronaut',galaxy:'Galaxy',gold:'Golden'};
 const BUBBLE='M28 26h44c9 0 16 7 16 16v20c0 9-7 16-16 16H48l-15 12c-2 1-4 0-4-2v-10c-8-1-15-8-15-16V42c0-9 7-16 14-16z';
 const _mascot0=mascotSVG;
@@ -2944,7 +2905,6 @@ mascotSVG=function(face,t){
  return s.slice(0,i)+(T.back||'')+`<path d="${BUBBLE}" fill="${T.fill||'#fff'}"/>`+face0+(T.front||'')+'</svg>';
 };
 
-/* ===== owner-only admin tools ===== */
 S.admin=false;S.staff={};S.announce=null;
 const STAFF_BADGE=`<span class="btag stf" title="Zapp staff">⚡STAFF</span>`;
 const _nameHTML0=nameHTML;
@@ -2988,7 +2948,6 @@ function adminSec(c){
  };
 }
 
-/* ===== themed collections: anime, lofi, food, space, nature ===== */
 const fall=(x0,y0,x1,y1,dur,beg,inner,rot='0;200')=>`<g opacity="0"><animateTransform attributeName="transform" type="translate" values="${x0} ${y0};${(x0+x1)/2+6} ${(y0+y1)/2};${x1} ${y1}" dur="${dur}s" begin="${beg}s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.12;.8;1" dur="${dur}s" begin="${beg}s" repeatCount="indefinite"/><g>${inner}${AN('rotate',rot,dur)}</g></g>`;
 const bob=(amt,dur,beg=0)=>AN('translate',`0 0;0 ${-amt};0 0`,dur,`begin="${beg}s" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1"`);
 const sway=(deg,cx,cy,dur,beg=0)=>AN('rotate',`${-deg} ${cx} ${cy};${deg} ${cx} ${cy};${-deg} ${cx} ${cy}`,dur,`begin="${beg}s" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1"`);
@@ -3090,9 +3049,8 @@ const HAT4={
 Object.assign(HATS,HATS4);Object.assign(HAT2,HAT4);
 Object.assign(RAR,{'hat:sakura':'Epic','hat:kitsune':'Legendary','hat:manga':'Rare','hat:ahoge':'Rare','hat:nekophones':'Epic','hat:lofirain':'Epic','hat:vinyl':'Epic','hat:cassette':'Rare','hat:coffee':'Rare','hat:moonlit':'Epic','hat:plant':'Rare','hat:donut':'Rare','hat:boba':'Rare','hat:ramen':'Epic','hat:pizza':'Rare','hat:sushi':'Rare','hat:strawberry':'Epic','hat:ufo':'Legendary','hat:planet':'Epic','hat:rocket':'Legendary','hat:butterflies':'Epic','hat:mushroom':'Rare'});
 
-/* ===== shop sections ===== */
 const SHOPSEC=[
- ['featured','✨','New drops','Fresh this week',['sakura','kitsune','nekophones','vinyl','boba','ufo','beta']],
+ ['featured','🔥','New drops','Fresh this week',['sakura','kitsune','nekophones','vinyl','boba','ufo','beta']],
  ['anime','🌸','Anime','Ears, masks and manga feelings',['sakura','kitsune','manga','ahoge','nekophones','cat','catnoir','bunny','bow','fox']],
  ['lofi','🎧','Lofi','Chill beats to customize to',['lofirain','vinyl','cassette','coffee','moonlit','plant','phones','beanie']],
  ['food','🍩','Food','Snacks you can wear',['donut','boba','ramen','pizza','sushi','strawberry','pumpkin']],
@@ -3117,7 +3075,6 @@ function shopSections(tab,items){
 
 document.addEventListener('click',e=>{const j=e.target.closest('[data-jump]');if(!j)return;$('#ss-'+j.dataset.jump)?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})});
 document.addEventListener('input',e=>{if(e.target.id!=='shq')return;const q=e.target.value.trim().toLowerCase();let any=0;document.querySelectorAll('.ssec').forEach(sec=>{if(sec.id==='ss-bundles'){sec.hidden=!!q;return}let n=0;sec.querySelectorAll('.si').forEach(x=>{const ok=!q||x.dataset.n.includes(q);x.hidden=!ok;if(ok)n++});sec.hidden=!n;any+=n});const em=document.querySelector('.sempty');if(em)em.hidden=!!any});
-/* ===== Discord-style invite cards ===== */
 const INVC={};
 function invLookup(code){
  if(INVC[code])return INVC[code];
@@ -3145,7 +3102,6 @@ function fillInvCards(){document.querySelectorAll('[data-invcard]:not([data-done
 new MutationObserver(()=>{clearTimeout(window.__ivT);window.__ivT=setTimeout(fillInvCards,60)}).observe(document.body,{childList:true,subtree:true});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-invcode]');if(b)S.joinCode=b.dataset.invcode},true);
 
-/* ===== moody collection (inspired by classic shop drops) ===== */
 const feather=(f,s)=>`<path d="M0 0C-3-4-3-11 0-16C3-11 3-4 0 0Z" fill="${f}" stroke="${s}" stroke-width=".5"/><path d="M0-1V-14" stroke="${s}" stroke-width=".5"/>`;
 const HATS5={
  angel:['Angel','A glowing halo and fluttering wings'],
@@ -3192,7 +3148,6 @@ SHOPSEC[0][4].unshift('angel','raven','shattered');
 SHOPSEC.find(x=>x[0]==='spooky')[4].push('souls');
 SHOPSEC.splice(SHOPSEC.findIndex(x=>x[0]==='space'),0,['winter','❄️','Winter','Snow, frost and cozy',['frostcrown','snowpals','yulecat','beanie']]);
 
-/* ===== bundles ===== */
 const BUNDLES=[
  ['sakura','Sakura dream',['hat:sakura','plate:sakura','pfx:sakura'],'#ff7fb0'],
  ['lofi','Lofi night',['hat:moonlit','plate:starry','pfx:fireflies'],'#8f7bff'],
@@ -3207,7 +3162,6 @@ function bundleHTML(u,p,owned){
 }
 function getBundle(id){const b=BUNDLES.find(x=>x[0]===id);if(!b||!me)return;{const need=b[2].find(x=>!canWear(x));if(need){buyItem('bundle:'+id);return}}const p={...(S.profiles[me]||{})};p.owned=[...new Set([...(p.owned||[]),...b[2]])];b[2].forEach(x=>{const[c,k]=x.split(':');if(SHOPCATS[c]?.[1][k])p[c]=k});saveShop(p,b[1]+' equipped')}
 
-/* ===== item popup with color variants and live previews ===== */
 const HVAR=[['#ff4f6d','#7a6bff'],['#ffd23f','#ff8a2a'],['#3ad29f','#45b8ff'],['#f4f4f8','#b9b5c6'],['#1b1b22','#5a5a66'],['#ff73fa','#8f7bff']];
 const tintable=k=>{try{return hatSVG(k,{color:'#111111',color2:'#222222'})!==hatSVG(k,{color:'#eeeeee',color2:'#dddddd'})}catch{return false}};
 let SHOPM=null;
@@ -3241,7 +3195,6 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&SHOPM)closeItem()});
 
-/* ===== mega drop: 14 decorations, 14 nameplates, 16 profile effects ===== */
 const HATS6={
  tiara:['Tiara','Sparkling gems fit for royalty'],
  cowboy:['Cowboy hat','Yeehaw, with a little tip'],
@@ -3308,7 +3261,6 @@ SHOPSEC.find(x=>x[0]==='fantasy')[4].push('crystals');
 SHOPSEC.find(x=>x[0]==='fun')[4].push('balloons');
 SHOPSEC[0][4].unshift('jellyfish','crystals','fireorbit');
 
-/* nameplates */
 Object.assign(PLATES,{
  vapor:['Vaporwave','Pink sun, teal grid'],fire:['Inferno','Flames licking the edges'],deepsea:['Deep sea','Bubbles in the blue'],toxic:['Toxic','Radioactive green pulse'],
  holo:['Holographic','Shifts color as it moves'],candy:['Candy cane','Sweet moving stripes'],midnight:['Midnight','Deep blue with a crescent'],forest:['Enchanted forest','Mossy greens and fireflies'],
@@ -3316,13 +3268,12 @@ Object.assign(PLATES,{
  rainbow:['Rainbow','Every color, always moving'],circuit:['Circuit','Glowing traces running past']
 });
 Object.assign(RAR,{'plate:vapor':'Epic','plate:fire':'Legendary','plate:deepsea':'Epic','plate:toxic':'Rare','plate:holo':'Legendary','plate:candy':'Rare','plate:midnight':'Epic','plate:forest':'Epic','plate:bloodmoon':'Legendary','plate:glitchp':'Epic','plate:lofiroom':'Epic','plate:frost':'Rare','plate:rainbow':'Rare','plate:circuit':'Epic'});
-PSEC.plate.unshift(['new','✨','New drops',['holo','fire','bloodmoon','vapor','lofiroom']]);
+PSEC.plate.unshift(['new','🔥','New drops',['holo','fire','bloodmoon','vapor','lofiroom']]);
 PSEC.plate.find(x=>x[0]==='lofi')[3].push('lofiroom','midnight','vapor');
 PSEC.plate.find(x=>x[0]==='nature')[3].push('deepsea','forest','frost');
 PSEC.plate.find(x=>x[0]==='retro')[3].push('glitchp','circuit','holo','rainbow');
 PSEC.plate.push(['elements','🔥','Elements',['fire','toxic','bloodmoon']],['sweet','🍬','Sweet',['candy']]);
 
-/* profile effects */
 Object.assign(PFX,{
  leaves:['Autumn leaves','Red and gold leaves tumble down'],music:['Music notes','Your vibe, rising'],flutter:['Butterfly garden','Butterflies drift up'],rainbowfx:['Rainbow sparkle','A rainbow shimmer and glitter'],
  code:['Hacker','Green code raining down'],golddust:['Gold dust','Glittering gold in the air'],meteor:['Meteor shower','Shooting stars streak by'],ghostsfx:['Haunted','Little ghosts float up'],
@@ -3330,7 +3281,7 @@ Object.assign(PFX,{
  zzz:['Sleepy','Z\'s floating away'],flamesfx:['Wildfire','Flames rising from below'],nebula:['Nebula','Colorful space dust and stars'],snowflakes:['Snowflakes','Big crystal flakes falling']
 });
 Object.assign(RAR,{'pfx:leaves':'Rare','pfx:music':'Rare','pfx:flutter':'Epic','pfx:rainbowfx':'Epic','pfx:code':'Epic','pfx:golddust':'Legendary','pfx:meteor':'Legendary','pfx:ghostsfx':'Epic','pfx:coins':'Epic','pfx:pixelsfx':'Rare','pfx:rainfx':'Rare','pfx:fog':'Rare','pfx:zzz':'Rare','pfx:flamesfx':'Legendary','pfx:nebula':'Legendary','pfx:snowflakes':'Epic'});
-PSEC.pfx.unshift(['new','✨','New drops',['nebula','meteor','flamesfx','golddust','flutter']]);
+PSEC.pfx.unshift(['new','🔥','New drops',['nebula','meteor','flamesfx','golddust','flutter']]);
 PSEC.pfx.find(x=>x[0]==='lofi')[3].push('rainfx','music','zzz','fog');
 PSEC.pfx.find(x=>x[0]==='party')[3].push('coins','rainbowfx','golddust','pixelsfx');
 PSEC.pfx.find(x=>x[0]==='elements')[3].push('flamesfx','meteor','nebula');
@@ -3355,7 +3306,6 @@ pfxHTML=function(k){
  return `<div class="pfx pfx-${k}" aria-hidden="true">${h}</div>`;
 };
 
-/* ===== unread lines (per channel, per server) ===== */
 const ACT={};let READ={};try{READ=JSON.parse(localStorage.getItem('zap-read')||'{}')}catch{}
 const actSubs=new Map();
 const saveRead=()=>{try{localStorage.setItem('zap-read',JSON.stringify(READ))}catch{}};
@@ -3377,7 +3327,6 @@ function activityInit(){
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.view?.k==='s'&&S.view.cid){markRead(S.view.cid)}});
 
-/* ===== booster role + choose which role icon you show ===== */
 const BOOSTER={id:'booster',data:{name:'Server Booster',color:'#ff73fa',color2:'#b26bff',style:'gradient',icon:'💎',hoist:true,booster:true}};
 const _rolesOf0=rolesOf;
 rolesOf=function(u){const r=_rolesOf0(u);return +S.boosts?.[u]?.n>0?[...r,BOOSTER]:r};
@@ -3392,7 +3341,6 @@ function riconModal(){
   const v=f.ri.value;const ref=db.doc(`servers/${s.id}/members/${me}`);const x=await ref.get();const cur=x.exists?x.data():{roles:[]};await ref.set({...cur,ricon:v==='auto'?null:v});S.members[me]={...cur,ricon:v==='auto'?null:v};renderMembers();if(msgPath())renderMsgs();toast('Role icon updated');return true});
 }
 
-/* ===== badges (more than staff) ===== */
 const BADGES={
  staff:['Zapp Staff','#ff7a2e','<path d="M13 2 4 14h6l-1 8 9-12h-6z" fill="currentColor"/>'],
  dev:['Developer','#23d18b','<mask id="zbd"><rect width="24" height="24" fill="#fff"/><rect x="8.6" y="13.6" width="16" height="10.4" rx="5.2" fill="#000"/></mask><path d="M20.2 2.2a5.2 5.2 0 0 0-6.5 6.6L2.9 19.6a1.9 1.9 0 0 0 2.7 2.7L16.4 11.5a5.2 5.2 0 0 0 6.6-6.5l-3 3-2.9-.6-.6-2.9z" fill="currentColor" mask="url(#zbd)"/><rect x="10.2" y="15.2" width="12.8" height="7.2" rx="3.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M13.6 17.3v2.6M12.3 18.6h2.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><circle cx="18.6" cy="17.9" r=".9" fill="currentColor"/><circle cx="20.4" cy="19.5" r=".9" fill="currentColor"/>'],
@@ -3411,7 +3359,6 @@ const badgeIcon=(k,sz=15)=>{const b=BADGES[k];return b?`<span class="zbdg" style
 const badgesOf=u=>{const v=S.staff?.[u];return Array.isArray(v)?v:v?['staff']:[]};
 nameHTML=function(u,p){const bs=badgesOf(u);return _nameHTML0(u,p)+(bs.length?`<span class="zbdgs">${bs.slice(0,4).map(k=>badgeIcon(k)).join('')}</span>`:'')};
 
-/* ===== admin panel, bigger ===== */
 const _adminInit0=adminInit;
 adminInit=function(){
  if(!me)return;
@@ -3504,13 +3451,11 @@ async function admUser(){
   }admUser()}catch(er){fail(er)}};
 }
 
-/* ===== shop: drawn icons instead of emoji ===== */
 const SI={featured:'<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>',bundles:'<path d="M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7C10 3 6 4 7 6.5 8 8 12 7 12 7zM12 7c2-4 6-3 5-.5C16 8 12 7 12 7z"/>',noirs:'<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>',anime:'<path d="M12 12c-2-3-1-7 0-8 1 1 2 5 0 8zm0 0c3-2 7-1 8 0-1 1-5 2-8 0zm0 0c2 3 1 7 0 8-1-1-2-5 0-8zm0 0c-3 2-7 1-8 0 1-1 5-2 8 0z"/>',dressup:'<path d="M3 17h18M6 17l1-9c.3-2 2-3 5-3s4.7 1 5 3l1 9M7 13h10"/>',critters:'<circle cx="6" cy="10" r="2"/><circle cx="10" cy="6" r="2"/><circle cx="14" cy="6" r="2"/><circle cx="18" cy="10" r="2"/><path d="M12 11c-3 0-5 3-5 5.5 0 2 2 2.5 5 2.5s5-.5 5-2.5c0-2.5-2-5.5-5-5.5z"/>',lofi:'<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>',food:'<path d="M5 8h14l-1.5 12h-11zM9 8V5a3 3 0 0 1 6 0v3"/>',fantasy:'<path d="M3 18 2 7l5 4 5-7 5 7 5-4-1 11zM3 21h18"/>',winter:'<path d="M12 2v20M4 7l16 10M4 17 20 7M9 3l3 3 3-3M9 21l3-3 3 3"/>',space:'<circle cx="12" cy="12" r="5"/><path d="M3 15c-1.5 2 .5 3 4 2.5S15 15 19 12s3.5-5 1-5"/>',elements:'<path d="M12 22c4 0 7-3 7-7 0-5-5-7-5-12-3 2-4 5-4 7-1-1-2-2-2-4-2 2-3 5-3 9 0 4 3 7 7 7z"/>',cyber:'<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3M15 12h.01M17.5 13.5h.01"/>',nature:'<path d="M5 19c0-8 5-14 15-15-1 10-7 15-15 15zM5 19l7-7"/>',spooky:'<path d="M5 20V10a7 7 0 0 1 14 0v10l-2.3-2-2.4 2-2.3-2-2.3 2-2.4-2z"/><circle cx="9.5" cy="10" r=".8"/><circle cx="14.5" cy="10" r=".8"/>',fun:'<ellipse cx="12" cy="9" rx="5" ry="6"/><path d="M12 15l-1 2h2l-1-2M12 17c0 2-2 3-1 5"/>',party:'<ellipse cx="12" cy="9" rx="5" ry="6"/><path d="M12 15l-1 2h2l-1-2M12 17c0 2-2 3-1 5"/>',exclusive:'<path d="M6 3h12l4 6-10 12L2 9zM2 9h20M9 3l3 18 3-18"/>',retro:'<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3M15 12h.01M17.5 13.5h.01"/>',sweet:'<path d="M12 4a5 5 0 0 1 5 5c0 4-5 11-5 11S7 13 7 9a5 5 0 0 1 5-5z"/>',new:'<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>',more:'<rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/>'};
 const sIco=id=>`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${SI[id]||SI.more}</svg>`;
 
 document.addEventListener('click',e=>{if(e.target.closest('[data-riconm]')){$('#smenu')?.classList.remove('open');riconModal()}});
 
-/* ===== channel settings: permissions, message rules, notices, personal options ===== */
 const CHLIMIT={0:'No limit (4000)',2000:'2000 characters',500:'500 characters',200:'200 characters',100:'100 characters'};
 const CHTTL={0:'Never',3600:'After 1 hour',86400:'After 24 hours',604800:'After 7 days',2592000:'After 30 days'};
 let CHMUTE=new Set();try{CHMUTE=new Set(JSON.parse(localStorage.getItem('zap-mute-ch')||'[]'))}catch{}
@@ -3551,12 +3496,10 @@ document.addEventListener('change',e=>{const t=e.target;if(t.name!=='priv'&&t.na
 async function dupChannel(c){const sid=S.view?.sid;if(!sid)return;const now=Date.now();const ref=await db.collection(`servers/${sid}/channels`).add({...c.data,name:(c.data.name+'-copy').slice(0,40),created:now,pos:(c.data.pos||now)+1});toast('Channel duplicated');openChannel(ref.id)}
 function chanLink(cid){return (window.ZAP_BOOT?location.origin+location.pathname:'')+`#ch-${S.view.sid}-${cid}`}
 window.addEventListener('hashchange',()=>{const m=location.hash.match(/^#ch-([\w-]+)-([\w-]+)$/);if(!m)return;try{history.replaceState(null,'',location.pathname+location.search)}catch{}if(mySids().has(m[1])){openServer(m[1]);setTimeout(()=>{if(S.channels.find(c=>c.id===m[2]))openChannel(m[2])},900)}});
-/* pinned notice bar */
 function updNotice(){let el=$('#chnote');if(!el){el=document.createElement('div');el.id='chnote';$('#top')?.after(el)}const v=S.view;const c=v?.k==='s'?S.channels.find(x=>x.id===v.cid)?.data:null;
  const parts=[];if(c?.note)parts.push(`<span>${ic('mega',15)}${fmt(c.note)}</span>`);if(c&&!canSendIn(c))parts.push(`<span class="ro">${ic('shield',14)}You can read this channel but can't send messages.</span>`);if(c?.media)parts.push(`<span class="ro">${ic('clip',14)}Media channel: attach an image or file to post.</span>`);
  el.innerHTML=parts.join('');el.hidden=!parts.length;$('#msgs')?.classList.toggle('blurimg',!!c?.blur)}
 document.addEventListener('click',e=>{const im=e.target.closest('#msgs.blurimg .att img,#msgs.blurimg .att video');if(im&&!im.classList.contains('shown')){e.preventDefault();e.stopPropagation();im.classList.add('shown')}},true);
-/* auto-delete old messages */
 let ttlBusy=false;
 function ttlSweep(){const v=S.view;const c=v?.k==='s'?S.channels.find(x=>x.id===v.cid)?.data:null;if(!c?.ttl||ttlBusy||!can('messages'))return;const cut=Date.now()-c.ttl*1000;const old=S.msgs.filter(d=>(d.data.ts||0)<cut).slice(0,20);if(!old.length)return;ttlBusy=true;Promise.all(old.map(d=>db.doc(msgPath()+'/'+d.id).delete().catch(()=>{}))).finally(()=>ttlBusy=false)}
 
@@ -3565,7 +3508,6 @@ renderMsgs=function(){const v=S.view;const c=v?.k==='s'?S.channels.find(x=>x.id=
 const _tr0=toggleReact;
 toggleReact=function(mid,key){const c=S.view?.k==='s'?S.channels.find(x=>x.id===S.view.cid)?.data:null;if(c?.noReact&&!can('messages')){toast('Reactions are turned off in this channel');return}return _tr0(mid,key)};
 
-/* ===== paid avatar decorations (Stripe) ===== */
 S.purch=new Set();S.purchBoosts=0;S.shopcfg={freeIds:['hat:beta'],prices:{hat:299,plate:299,pfx:299,bundle:599,boost:249}};
 const PRICE_DEF={hat:299,plate:299,pfx:299,bundle:599,boost:249};
 const isPaid=id=>/^(hat|plate|pfx):/.test(String(id))&&!(S.shopcfg.freeIds||['hat:beta']).includes(String(id));
@@ -3594,16 +3536,13 @@ async function grantPurch(u,ids){const hats=ids.filter(x=>/^(hat|plate|pfx):/.te
 const _adminInitP=adminInit;adminInit=function(){_adminInitP();payInit()};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-buy]');if(!b)return;e.stopPropagation();buyItem(b.dataset.buy)},true);
 
-/* ===== decoration polish: angel = wings + halo, no stray sparkles, framed object decorations ===== */
 const hatParts=(k,c,c2)=>{const s=_hatSVG0(k,{hatc:c,hatc2:c2,color:c,color2:c2});const m=s.match(/<defs>([\s\S]*?)<\/defs>([\s\S]*)<\/svg>$/);return m?[m[1],m[2]]:['','']};
 const _hatSVG0=hatSVG;
 HATS.angel=['Angel','Feathered wings and a glowing halo'];
 HAT2.angel=(c,c2)=>{const w=hatParts('wings',c,c2),h=hatParts('halo',c,c2);
  return [w[0]+h[0],`<g style="filter:drop-shadow(0 0 3px #ffffffaa)">${w[1]}</g><g style="filter:drop-shadow(0 0 3px #ffe27a) drop-shadow(0 0 7px #ffcf3a99)"><g>${h[1]}<animateTransform attributeName="transform" type="translate" values="0 0;0 -2.4;0 0" dur="2.6s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1"/></g></g>`]};
-/* sparkles only where they are the point of the design */
 const KEEP_SPK=new Set(['sparkle','moonlit','frostcrown','beta','galaxy','tiara','crystals','planet','rocket']);
 const SPK_RE=/<path(?: class="[^"]*")? d="M[-\d.]+ [-\d.]+Q[-\d.]+ [-\d.]+ [-\d.]+ [-\d.]+Q[-\d.]+ [-\d.]+ [-\d.]+ [-\d.]+Q[-\d.]+ [-\d.]+ [-\d.]+ [-\d.]+Q[-\d.]+ [-\d.]+ [-\d.]+ [-\d.]+Z" fill="[^"]*"\/>/g;
-/* object decorations get a designed frame so they read as one piece, not a floating sticker */
 const FRAME={pizza:['#ffc84a','#e2281e'],donut:['#ff9cc8','#c7853e'],boba:['#e6c29a','#ff5f8f'],coffee:['#d9a47a','#6b3f22'],cassette:['#ff6f8f','#6b5bff'],vinyl:['#3a3a46','#8f7bff'],plant:['#8be08f','#2f7a3a'],sushi:['#ff8a55','#f4efe4'],ramen:['#ff5a4d','#f2c36b'],ufo:['#b6ff9a','#3aa8e8'],planet:['#ffd76a','#6b5bff'],rocket:['#ff4f6d','#45b8ff'],bee:['#ffd23f','#3a2f1a'],jellyfish:['#ff9ce8','#8f7bff'],ghost:['#ece9ff','#8f80e8'],balloons:['#ff4f6d','#45b8ff'],snowpals:['#dff4ff','#7fbbe8'],butterflies:['#ff9ce8','#7fc8ff'],lofirain:['#9fd8ff','#4a5a80'],hearts:['#ff7fa8','#c8103f'],moonlit:['#ffe8a3','#2f3b78'],kitsune:['#ff4a52','#f4f0f6'],manga:['#ff3b55','#7fd8ff'],yulecat:['#e0313b','#2c2c36'],raven:['#4a4a58','#c4161c'],catpaws:['#ffc2d6','#ff7fa6'],fireorbit:['#ff7a00','#ffd23f'],crystals:['#7fd8ff','#ff73fa'],music:['#c9b8ff','#7a6bff']};
 function frameSVG(k){const f=FRAME[k];if(!f)return '';const id='zf'+k;
  return {d:`<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${f[0]}"/><stop offset="1" stop-color="${f[1]}"/></linearGradient>`,
@@ -3626,7 +3565,7 @@ $('#msgs').innerHTML=homeHTML();
 async function resolveNames(ids){if(!U?.profiles||!ids.length)return;try{const ps=await U.profiles(ids);for(const id of ids)S.names[id]=ps?.[id]?.name||'';renderSide();renderMembers();renderMe();renderHead();if(msgPath())renderMsgs()}catch{}}
 let made=false,unMade=false;
 (async()=>{
- const use=n=>window.claude?.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
+ const use=n=>Promise.resolve(null);
  if(window.ZAP_BOOT){[db,U,A,R]=await ZAP_BOOT();DESK=null}else [db,U,A,R,DESK]=await Promise.all(['db','user','assets','room','desktop'].map(use));
  installState=await DESK?.install?.state?.().catch(()=>null)??null;
  if(!db){$('#mename').textContent='Signed out';$('#mestat').textContent='Sign in to chat';return}
@@ -3657,7 +3596,6 @@ let made=false,unMade=false;
 }
 </script>
 <style>
-/* ===== boosts ===== */
 :root{--bst:#ff6bd6;--bst2:#9b6bff;--bstg:linear-gradient(120deg,#ff6bd6,#b46bff 55%,#6b8bff)}
 .bgoal{margin:6px 6px 10px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--bst) 9%,var(--bg3));border:1px solid color-mix(in srgb,var(--bst) 22%,transparent);cursor:pointer;transition:transform .25s var(--ease),border-color .2s,background .2s}
 .bgoal:hover{transform:translateY(-1px);border-color:color-mix(in srgb,var(--bst) 45%,transparent)}
@@ -3700,7 +3638,6 @@ let made=false,unMade=false;
 .gburst i:nth-child(3n){color:#b46bff}.gburst i:nth-child(4n){color:#7fd8ff}
 @keyframes gb{0%{opacity:1;transform:translate(-50%,-50%) rotate(var(--a)) translateY(0) scale(.3)}60%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) rotate(var(--a)) translateY(calc(var(--d) * -1)) rotate(var(--r)) scale(1)}}
 #mbox.boostm .mh h3{background:var(--bstg);-webkit-background-clip:text;background-clip:text;color:transparent}
-/* level perks */
 .srv.bl1{box-shadow:0 0 0 2px var(--bg1),0 0 0 4px color-mix(in srgb,var(--bst) 70%,transparent),0 0 16px color-mix(in srgb,var(--bst) 45%,transparent);animation:bring 3.2s ease-in-out infinite}
 @keyframes bring{50%{box-shadow:0 0 0 2px var(--bg1),0 0 0 4px color-mix(in srgb,var(--bst2) 80%,transparent),0 0 22px color-mix(in srgb,var(--bst2) 55%,transparent)}}
 #sidehead.shine::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,#ffffff40 48%,transparent 60%);background-size:250% 100%;animation:shine 4.5s ease-in-out infinite;pointer-events:none}
@@ -3710,7 +3647,6 @@ let made=false,unMade=false;
 .jcard.jban{position:relative;overflow:hidden;color:#fff;border-radius:14px}
 .jcard.jban::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#000c,#0005);z-index:0}
 .jcard.jban>*{position:relative;z-index:1}.jcard.jban small{color:#fffc}
-/* system + bot messages */
 .btag{display:inline-flex;align-items:center;gap:2px;margin-left:6px;padding:1px 5px 1px 4px;border-radius:5px;background:#5865f2;color:#fff;font:800 10px Inter,sans-serif;letter-spacing:.02em;vertical-align:2px;line-height:15px}
 .botav{cursor:pointer}
 .m .botav{grid-row:span 2;margin-top:2px}
@@ -3728,7 +3664,6 @@ let made=false,unMade=false;
 .ephq{margin-top:6px;padding:6px 10px;border-radius:8px;background:var(--bg0);color:var(--faint);font-size:14px;white-space:pre-wrap;word-break:break-word}
 .ephn{display:flex;align-items:center;gap:5px;margin-top:6px;font-size:12px;color:var(--faint)}
 .ephn button{color:var(--acc2,#9aa4ff);font-size:12px}.ephn button:hover{text-decoration:underline}
-/* slash popup */
 #cmdpop{display:none;margin:0 0 6px;background:var(--bg2);border:1px solid var(--line2);border-radius:12px;padding:6px;box-shadow:0 -8px 30px #0005;max-height:300px;overflow-y:auto;animation:pop .2s var(--ease)}
 #cmdpop.open{display:block}
 .cph{font-size:12px;color:var(--faint);padding:4px 8px 6px;display:flex;align-items:center;gap:4px}
@@ -3737,7 +3672,6 @@ let made=false,unMade=false;
 #cmdpop button small{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #cmdpop button em{font-style:normal;font-size:12px;color:var(--faint)}
 #cmdpop button.on,#cmdpop button:hover{background:var(--bg4)}
-/* bots settings */
 .bots{display:grid;gap:8px;margin-top:14px}
 .botc{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:var(--bg3);text-align:start;transition:background .15s,transform .2s var(--ease)}
 .botc:hover{background:var(--bg4);transform:translateX(2px)}
@@ -3764,7 +3698,6 @@ let made=false,unMade=false;
 .bcl{display:grid;gap:6px;text-align:start;margin-top:8px}
 .bcl button{display:flex;gap:10px;align-items:baseline;padding:8px 10px;border-radius:8px;background:var(--bg3);transition:background .15s}
 .bcl button:hover{background:var(--bg4)}.bcl small{color:var(--mute)}
-/* automod settings */
 .amc{background:var(--bg3);border-radius:12px;padding:4px 14px;margin-top:12px}
 .amc textarea{margin:0 0 12px}
 .amr{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;margin:0;border-bottom:1px solid var(--line);cursor:pointer}
@@ -3775,10 +3708,8 @@ input.tgl{appearance:none;-webkit-appearance:none;width:42px;height:24px;border-
 input.tgl::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--mute);transition:transform .3s var(--ease),background .25s}
 input.tgl:checked{background:#2ea562;border-color:#2ea562}
 input.tgl:checked::after{transform:translateX(18px);background:#fff}
-/* member list bots */
 #mem .it .botav{width:34px;height:34px;font-size:16px}
 
-/* ===== sleeker, smoother ===== */
 :root{--ease2:cubic-bezier(.2,.9,.25,1.15)}
 #msgs.swap>*{animation:swapin .32s var(--ease) both}
 @keyframes swapin{from{opacity:0;transform:translateY(6px)}}
@@ -3821,7 +3752,6 @@ input.tgl:checked::after{transform:translateX(18px);background:#fff}
 .bgoal:not(.big) .bgtt{flex-wrap:wrap;row-gap:1px}
 .bgoal:not(.big) .bgtt span{flex-basis:100%;padding-left:20px;font-size:11.5px}
 
-/* advanced decorations */
 .hat-zap{filter:drop-shadow(0 0 2px #7fd8ff) drop-shadow(0 0 7px #3d7bffaa)}
 .hat-zap .zr{animation:zdash 2.2s linear infinite}
 @keyframes zdash{to{stroke-dashoffset:-72}}
@@ -3858,19 +3788,13 @@ input.tgl:checked::after{transform:translateX(18px);background:#fff}
 .hat-bubbles{filter:drop-shadow(0 0 2px #7fd8ff66)}
 @media (prefers-reduced-motion:reduce){.hat animate,.hat animateTransform,.hat animateMotion{display:none}}
 
-.aibox{margin-top:16px;padding:14px;border-radius:14px;background:linear-gradient(135deg,color-mix(in srgb,#9b6bff 16%,var(--bg3)),color-mix(in srgb,#3d8bfd 10%,var(--bg3)));border:1px solid color-mix(in srgb,#9b6bff 35%,transparent);position:relative;overflow:hidden}
-.aibox::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 40%,#ffffff12 50%,transparent 60%);background-size:250% 100%;animation:shine 6s ease-in-out infinite;pointer-events:none}
-.aih{display:flex;align-items:center;gap:8px;margin-bottom:8px}.aih .ic{color:#c3a6ff}
-.aibox textarea{margin:0;background:var(--bg1)}
-.aibar{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-top:10px}
-.btn.aig{background:linear-gradient(120deg,#9b6bff,#3d8bfd);background-size:200% 100%;animation:slide 4s linear infinite;box-shadow:0 6px 18px #7a5cff55}
-.btn .aspin{width:14px;height:14px;border-radius:50%;border:2px solid #fff6;border-top-color:#fff;animation:spin .7s linear infinite}
+.rowbar{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-top:10px}
+.btn .bspin{width:14px;height:14px;border-radius:50%;border:2px solid #fff6;border-top-color:#fff;animation:spin .7s linear infinite}
 .dimp{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--bg3);border:1px solid var(--line)}
 .dimp summary{cursor:pointer;display:flex;align-items:center;gap:8px;font-weight:600;color:var(--ink);list-style:none}
 .dimp summary::-webkit-details-marker{display:none}
 .dimp summary .ic{color:#7d8bff}
 .dimp[open] summary{margin-bottom:6px}
-.aiflag{color:#c3a6ff}
 .bimg{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);margin-top:8px}
 .bimg img{width:28px;height:28px;border-radius:50%}
 
@@ -3883,7 +3807,6 @@ input.tgl:checked::after{transform:translateX(18px);background:#fff}
 .tplcmds i{font-style:normal;font:600 11.5px ui-monospace,SFMono-Regular,Menlo,monospace;color:color-mix(in srgb,var(--tc) 70%,var(--ink));background:color-mix(in srgb,var(--tc) 13%,var(--bg1));padding:3px 7px;border-radius:6px}
 .tplb{border-style:dashed!important;background:transparent!important}
 
-/* unread badges */
 .srv{position:relative}
 .pbadge{position:absolute;right:-3px;bottom:-3px;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:99px;background:#f23f43;color:#fff;font:800 12px/18px Figtree,Inter,sans-serif;box-shadow:0 0 0 3px var(--bg1);border:0!important;font-style:normal;text-align:center;border:3px solid var(--bg1);z-index:3;animation:bpop .4s var(--ease2,cubic-bezier(.2,.9,.25,1.15))}
 @keyframes bpop{from{transform:scale(0)}}
@@ -3896,7 +3819,6 @@ input.tgl:checked::after{transform:translateX(18px);background:#fff}
 .dmi.unr>span>span,.dmi.unr .nm{font-weight:800}
 .dmi.unr{color:var(--ink)}
 .chl .it:has(.pbadge) span:not(.h){color:var(--ink);font-weight:700}
-/* context menu */
 #ctx{position:fixed;z-index:120;min-width:200px;max-width:260px;background:#111214;border:1px solid #ffffff10;border-radius:10px;padding:6px;box-shadow:0 12px 36px #000a;display:none;transform-origin:top left}
 #ctx.open{display:block;animation:cxin .16s cubic-bezier(.2,.9,.25,1.1)}
 @keyframes cxin{from{opacity:0;transform:scale(.94)}}
@@ -3929,14 +3851,12 @@ input.tgl:checked::after{transform:translateX(18px);background:#fff}
 .pxin{width:70px!important;text-align:center;font:700 16px ui-monospace,Menlo,monospace}
 .cpsrv{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}.cpsrv select{margin:0;flex:1;min-width:160px}
 
-/* embeds */
 .emb{margin-top:6px;max-width:520px;border-left:4px solid var(--ec,#5865f2);background:color-mix(in srgb,var(--bg3) 90%,#000);border-radius:6px;padding:10px 14px 12px;animation:up .3s var(--ease) both}
 .emt{font-weight:700;color:var(--ink);font-size:15px;margin-bottom:4px}
 .emd{font-size:14.5px;color:color-mix(in srgb,var(--ink) 88%,var(--mute));white-space:pre-wrap;word-break:break-word;line-height:1.45}
 .emi{display:block;margin-top:10px;border-radius:8px;overflow:hidden;max-width:100%}.emi img{display:block;max-width:100%;max-height:300px}
 .ncard{position:relative;margin-top:10px;width:min(100%,420px);aspect-ratio:420/169;border-radius:8px;overflow:hidden;background:#111}
 .ncard img,.ncard canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-/* option panel */
 .ophint{padding:4px 8px 8px;font-size:13px;color:var(--mute)}.ophint b{color:var(--ink)}.ophint small{display:block;margin-top:2px}
 .opills{display:flex;flex-wrap:wrap;gap:6px;padding:2px 6px 6px}
 #cmdpop .opl{width:auto;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:7px 11px;border-radius:10px;background:var(--bg3);border:1px solid var(--line2)}
@@ -3944,7 +3864,6 @@ input.tgl:checked::after{transform:translateX(18px);background:#fff}
 #cmdpop .opl small{font-size:11.5px;max-width:220px;white-space:normal}
 #cmdpop .opl.req{border-color:color-mix(in srgb,var(--acc) 45%,var(--line2))}
 #cmdpop .opl.on,#cmdpop .opl:hover{background:var(--bg4)}
-/* command editor */
 .brw select{margin:0;flex:1 1 180px;min-width:150px}
 .cmdnote{flex-basis:100%;margin:0;font-size:12.5px;padding:8px 10px;border-radius:8px;background:var(--bg1)}
 .copts{flex-basis:100%;margin-top:2px}.copts summary{cursor:pointer;font-size:13px;color:var(--mute);padding:4px 0}
@@ -3956,7 +3875,6 @@ input.tgl:checked::after{transform:translateX(18px);background:#fff}
 .chm:hover{background:color-mix(in srgb,var(--acc2,#7a8bff) 40%,transparent)}
 .idrow{display:flex;gap:8px;align-items:center}.idrow input{margin:0;flex:1;font:13px ui-monospace,Menlo,monospace;color:var(--mute)}
 
-/* user settings */
 .th-mid{--bg0:#000;--bg1:#060607;--bg2:#0d0d0f;--bg3:#161619;--bg4:#202024}
 .tx{font-size:var(--mfs,15px)}
 .dense .m{padding-top:1px;padding-bottom:1px}.dense .m.first{margin-top:6px}.dense .m>.av,.dense .m>.botav{width:32px!important;height:32px!important;font-size:13px}.dense .m{grid-template-columns:32px minmax(0,1fr)}
@@ -3969,7 +3887,6 @@ input.tgl:checked::after{transform:translateX(18px);background:#fff}
 .segc{display:inline-flex;gap:4px;background:var(--bg1);padding:4px;border-radius:10px;flex-wrap:wrap}.segc button{padding:8px 14px;border-radius:7px;color:var(--mute);font-weight:600;font-size:14px;transition:background .15s,color .15s}.segc button.on{background:var(--bg4);color:var(--ink)}
 .thpick{display:flex;gap:10px;flex-wrap:wrap}.thp{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;color:var(--mute)}.thp>i{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line2);transition:transform .2s var(--ease)}.thp>i>i{width:26px;height:26px;border-radius:50%}.thp.on>i{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 30%,transparent)}.thp:hover>i{transform:scale(1.05)}.thp.on span{color:var(--ink);font-weight:600}
 .fsprev{margin-top:12px;border-radius:12px;background:var(--bg1);border:1px solid var(--line)}
-/* server emoji */
 .emcap{margin-top:12px;font-size:14px;color:var(--mute)}.emcap b{color:var(--ink)}
 .emup{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0}.emup input{margin:0;flex:1 1 160px}
 .emlist{display:grid;gap:4px}.emi2{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:10px;background:var(--bg3)}.emi2 img{width:32px;height:32px;object-fit:contain}.emi2 span{font-weight:600;font-family:ui-monospace,Menlo,monospace;font-size:13.5px}.emi2 small{flex:1;color:var(--faint)}
@@ -4078,7 +3995,6 @@ input.tgl:checked::after{transform:translateX(18px);background:#fff}
 @media (max-width:700px){.smw{flex-direction:column;overflow:auto}.sml{width:auto}.smr{min-height:380px}}
 @media (prefers-reduced-motion:reduce){.smr::before{animation:none}}
 .smcard .card,.bunc .card{position:relative;top:auto;left:auto;right:auto;margin:0;width:300px;animation:none}
-/* mega drop nameplates */
 .pl-vapor{background-image:repeating-linear-gradient(0deg,#ff71ce33 0 1px,transparent 1px 8px),radial-gradient(circle at 80% 110%,#ffb86b 0 18%,#ff71ce 19% 30%,transparent 31%),linear-gradient(120deg,#01cdfe,#7a4cff 55%,#ff71ce)!important;background-size:100% 8px,100% 100%,200% 200%!important;animation:pvap 6s linear infinite}
 @keyframes pvap{to{background-position:0 8px,0 0,100% 0}}
 .pl-fire{background-image:radial-gradient(ellipse 18px 26px at 10% 120%,#ffd23f,transparent),radial-gradient(ellipse 16px 30px at 35% 125%,#ff7a00,transparent),radial-gradient(ellipse 20px 28px at 60% 120%,#ffd23f,transparent),radial-gradient(ellipse 16px 30px at 85% 125%,#ff7a00,transparent),linear-gradient(0deg,#ff3d00,#5a0800)!important;background-size:60px 100%,70px 100%,50px 100%,80px 100%,100% 100%!important;animation:pfire 1.4s linear infinite}
@@ -4103,7 +4019,6 @@ input.tgl:checked::after{transform:translateX(18px);background:#fff}
 .pl-rainbow{background-image:linear-gradient(90deg,#ff4f6d,#ffb020,#ffe14d,#3ad29f,#45b8ff,#7a6bff,#ff4f6d)!important;background-size:200% 100%!important;animation:slide 3s linear infinite}
 .pl-circuit{background-image:linear-gradient(90deg,transparent 0 40%,#00e5ff 45% 55%,transparent 60%),repeating-linear-gradient(90deg,#00e5ff22 0 1px,transparent 1px 14px),repeating-linear-gradient(0deg,#00e5ff22 0 1px,transparent 1px 10px),linear-gradient(90deg,#001a1f,#003640)!important;background-size:200% 2px,100% 100%,100% 100%,100% 100%!important;background-repeat:no-repeat,repeat,repeat,no-repeat!important;background-position:0 70%,0 0,0 0,0 0!important;animation:pcirc 2s linear infinite}
 @keyframes pcirc{from{background-position:200% 70%,0 0,0 0,0 0}to{background-position:-100% 70%,0 0,0 0,0 0}}
-/* mega drop profile effects */
 .pfx-leaves i{top:-8%!important;--a:petal;width:calc(14px * var(--s));height:calc(14px * var(--s))}
 .pfx-music i{top:auto!important;bottom:-8%;--a:heart;width:calc(16px * var(--s));height:calc(16px * var(--s));filter:drop-shadow(0 0 4px #b98cff)}
 .pfx-flutter i{top:auto!important;bottom:-8%;--a:heart;width:calc(20px * var(--s));height:calc(16px * var(--s))}
@@ -4157,7 +4072,6 @@ input.tgl:checked::after{transform:translateX(18px);background:#fff}
 .bdgt.on{opacity:1;border-color:var(--bc,var(--acc));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 40%,transparent)}
 .bdglist{display:flex;flex-direction:column;gap:6px;margin-top:10px}.bdgrow{display:flex;gap:12px;align-items:center;padding:10px;border-radius:10px;background:var(--bg3)}.bdgrow small{display:block;color:var(--mute)}
 #admres h4{margin:18px 0 6px}#admres select{flex:1;min-width:0}
-/* shop polish */
 .ssh .se{color:var(--sa);background:color-mix(in srgb,var(--sa) 14%,var(--bg3));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sa) 30%,transparent)}
 .schips button{display:inline-flex;align-items:center;gap:6px}.schips button svg{color:var(--mute)}
 .si{background:var(--bg3);box-shadow:none}.si:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--ink) 18%,var(--line))}
@@ -4179,5 +4093,7 @@ input.tgl:checked::after{transform:translateX(18px);background:#fff}
 .chl .it.priv .h{position:relative}.chl .it.priv .h::after{content:"";position:absolute;right:-3px;bottom:-1px;width:7px;height:7px;border-radius:2px;background:var(--mute);box-shadow:0 0 0 2px var(--bg1)}
 .chl .it.hid{opacity:.55}
 .chl .it.mut{opacity:.45}
-.price.paid{color:#3ad29f;font-weight:800}.buyb{background:#248046!important;color:#fff!important}.buyb:hover{background:#1a6334!important}.paynote{margin:8px 0 0;color:var(--mute);font-size:12.5px}.prgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;align-items:end}.prgrid label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--mute);margin:0}.prgrid .btn{height:40px}.m .acts{display:none!important}@media (hover:none){.m{padding-right:0}}</style>
+.price.paid{color:#3ad29f;font-weight:800}.buyb{background:#248046!important;color:#fff!important}.buyb:hover{background:#1a6334!important}.paynote{margin:8px 0 0;color:var(--mute);font-size:12.5px}.prgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;align-items:end}.prgrid label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--mute);margin:0}.prgrid .btn{height:40px}.m .acts{display:none!important}@media (hover:none){.m{padding-right:0}}.it>span:is(.chb,.pbadge,.sicon,.tagb,.rio):not(.av):not(.h){flex:none;min-width:auto;overflow:visible}
+@media (max-width:700px),(pointer:coarse){.hint{display:none}}
+</style>
 </body></html>

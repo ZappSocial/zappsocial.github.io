@@ -1,3 +1,5 @@
-# Zap
+# Zapp
 
-A Discord-style chat app with every perk free. Open the site and follow the setup screen.
+Chat with friends on Zapp: servers, DMs, role icons and profile styles, all free.
+
+https://zapp-social.com
