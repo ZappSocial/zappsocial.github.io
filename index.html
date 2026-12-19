@@ -3573,7 +3573,7 @@ const ownsIt=(id,owned)=>isPaid(id)?S.purch.has(id):!!owned?.has(id);
 const canWear=id=>!isPaid(id)||S.purch.has(id);
 const priceOf=id=>{const k=String(id||'hat').split(':')[0];return +(S.shopcfg.prices||{})[k]||PRICE_DEF[k]||299};
 const priceTag=id=>'$'+(priceOf(id)/100).toFixed(2);
-const boostSlots=()=>S.purchBoosts||0;
+const boostSlots=()=>S.admin?1e9:(S.purchBoosts||0);
 let buying=false;
 async function buyItem(id){
  if(!me)return;if(buying)return;
@@ -3593,6 +3593,22 @@ function payInit(){
 async function grantPurch(u,ids){const hats=ids.filter(x=>/^(hat|plate|pfx):/.test(x));if(!hats.length)return;const ref=db.doc('purchases/'+u);const x=await ref.get().catch(()=>null);const cur=x?.exists?x.data():{items:[],log:[]};await ref.set({...cur,items:[...new Set([...(cur.items||[]),...hats])],log:[...(cur.log||[]),{gift:me,items:hats,ts:Date.now()}].slice(-200)})}
 const _adminInitP=adminInit;adminInit=function(){_adminInitP();payInit()};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-buy]');if(!b)return;e.stopPropagation();buyItem(b.dataset.buy)},true);
+
+/* ===== decoration polish: angel = wings + halo, no stray sparkles, framed object decorations ===== */
+const hatParts=(k,c,c2)=>{const s=_hatSVG0(k,{hatc:c,hatc2:c2,color:c,color2:c2});const m=s.match(/<defs>([\s\S]*?)<\/defs>([\s\S]*)<\/svg>$/);return m?[m[1],m[2]]:['','']};
+const _hatSVG0=hatSVG;
+HATS.angel=['Angel','Feathered wings and a glowing halo'];
+HAT2.angel=(c,c2)=>{const w=hatParts('wings',c,c2),h=hatParts('halo',c,c2);
+ return [w[0]+h[0],`<g style="filter:drop-shadow(0 0 3px #ffffffaa)">${w[1]}</g><g style="filter:drop-shadow(0 0 3px #ffe27a) drop-shadow(0 0 7px #ffcf3a99)"><g>${h[1]}<animateTransform attributeName="transform" type="translate" values="0 0;0 -2.4;0 0" dur="2.6s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1"/></g></g>`]};
+/* sparkles only where they are the point of the design */
+const KEEP_SPK=new Set(['sparkle','moonlit','frostcrown','beta','galaxy','tiara','crystals','planet','rocket']);
+const SPK_RE=/<path(?: class="[^"]*")? d="M[-\d.]+ [-\d.]+Q[-\d.]+ [-\d.]+ [-\d.]+ [-\d.]+Q[-\d.]+ [-\d.]+ [-\d.]+ [-\d.]+Q[-\d.]+ [-\d.]+ [-\d.]+ [-\d.]+Q[-\d.]+ [-\d.]+ [-\d.]+ [-\d.]+Z" fill="[^"]*"\/>/g;
+/* object decorations get a designed frame so they read as one piece, not a floating sticker */
+const FRAME={pizza:['#ffc84a','#e2281e'],donut:['#ff9cc8','#c7853e'],boba:['#e6c29a','#ff5f8f'],coffee:['#d9a47a','#6b3f22'],cassette:['#ff6f8f','#6b5bff'],vinyl:['#3a3a46','#8f7bff'],plant:['#8be08f','#2f7a3a'],sushi:['#ff8a55','#f4efe4'],ramen:['#ff5a4d','#f2c36b'],ufo:['#b6ff9a','#3aa8e8'],planet:['#ffd76a','#6b5bff'],rocket:['#ff4f6d','#45b8ff'],bee:['#ffd23f','#3a2f1a'],jellyfish:['#ff9ce8','#8f7bff'],ghost:['#ece9ff','#8f80e8'],balloons:['#ff4f6d','#45b8ff'],snowpals:['#dff4ff','#7fbbe8'],butterflies:['#ff9ce8','#7fc8ff'],lofirain:['#9fd8ff','#4a5a80'],hearts:['#ff7fa8','#c8103f'],moonlit:['#ffe8a3','#2f3b78'],kitsune:['#ff4a52','#f4f0f6'],manga:['#ff3b55','#7fd8ff'],yulecat:['#e0313b','#2c2c36'],raven:['#4a4a58','#c4161c'],catpaws:['#ffc2d6','#ff7fa6'],fireorbit:['#ff7a00','#ffd23f'],crystals:['#7fd8ff','#ff73fa'],music:['#c9b8ff','#7a6bff']};
+function frameSVG(k){const f=FRAME[k];if(!f)return '';const id='zf'+k;
+ return {d:`<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${f[0]}"/><stop offset="1" stop-color="${f[1]}"/></linearGradient>`,
+  g:`<g class="zframe"><circle cx="50" cy="50" r="37.6" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="5"/><circle cx="50" cy="50" r="37.6" fill="none" stroke="url(#${id})" stroke-width="3.4"/><circle cx="50" cy="50" r="35.7" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width=".7"/><circle cx="50" cy="50" r="37.6" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="10 226" transform="rotate(-130 50 50)"><animate attributeName="stroke-dashoffset" values="0;-236" dur="7s" repeatCount="indefinite"/></circle></g>`}}
+hatSVG=function(k,p){let s=_hatSVG0(k,p);if(!KEEP_SPK.has(k))s=s.replace(SPK_RE,'');const fr=frameSVG(k);if(fr)s=s.replace('<defs>','<defs>'+fr.d).replace('</defs>','</defs>'+fr.g);return s};
 
 const box=$('#box');
 box.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}else if(e.key==='Escape'&&replyTo){replyTo=null;renderReply()}});
